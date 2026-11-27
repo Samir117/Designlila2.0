@@ -12,6 +12,7 @@ frontend/
 │   │   ├── core/                   # API, configuración y SEO singleton
 │   │   ├── features/
 │   │   │   ├── admin/              # Panel y acceso administrativo
+│   │   │   ├── blog/               # API y páginas públicas de artículos
 │   │   │   ├── catalog/            # Tipos y acceso a catálogo
 │   │   │   ├── not-found/
 │   │   │   └── storefront/         # Tienda, producto, contenido y checkout
@@ -119,7 +120,9 @@ El build estático se versiona para que cPanel sirva los archivos sin Node.js. E
 
 ## Administración de catálogo
 
-- `/admin/login` autentica contra la API PHP con sesión HttpOnly y CSRF. Productos, categorías y dashboard requieren sesión; la API vuelve a validar los permisos de cada operación.
+- `/admin/login` autentica contra la API PHP con sesión HttpOnly y CSRF. Productos, categorías, blog y dashboard requieren sesión; la API vuelve a validar los permisos de cada operación.
+- El panel del blog está en `/admin/blog`: lista y filtra artículos, guarda borradores, publica o programa y edita contenido, portada por URL/ruta, organización y SEO. El contenido es texto plano; aún no hay carga de imágenes ni editor de formato enriquecido.
+- Las páginas públicas `/blog` y `/blog/:slug` consumen la API y se mantienen `noindex` hasta aprobar la revisión SEO y resolver la actualización del HTML estático/sitemap tras publicar contenido.
 - En `/admin/products` se pueden crear, consultar, editar y desactivar productos; ajustar precio regular y precio de oferta, categoría, texto, imagen por URL/ruta, producto destacado y metadatos SEO. En `/admin/categories` se pueden crear, editar y desactivar categorías.
 - Los cambios se guardan por API en MariaDB: cambiar datos no requiere volver a compilar ni desplegar el frontend. La web consume el catálogo activo de la API.
 - El precio de oferta actual no tiene fechas de inicio/fin ni programación automática. Las imágenes se asocian mediante URL HTTPS o ruta del sitio; la carga de archivos desde el ordenador no está implementada.

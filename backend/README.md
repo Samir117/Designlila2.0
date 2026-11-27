@@ -1,6 +1,6 @@
 # Design Lila API
 
-API REST para la tienda y su panel administrativo. Está implementada para PHP 8.4 y MariaDB 10.11, utiliza PDO y trabaja sobre las tablas existentes: no ejecuta migraciones ni modifica el esquema.
+API REST para la tienda y su panel administrativo. Está implementada para PHP 8.4 y MariaDB 10.11 y utiliza PDO. No ejecuta migraciones automáticamente; los cambios de esquema se entregan como SQL para revisión y aplicación explícita.
 
 ## Requisitos y configuración
 
@@ -87,6 +87,8 @@ No se requiere CSRF para solicitudes de lectura (`GET`). El usuario obtiene acce
 | `GET /api/v1/categories` | Categorías activas |
 | `GET /api/v1/products` | Catálogo paginado |
 | `GET /api/v1/products/{slug}` | Detalle, imágenes, variantes y disponibilidad |
+| `GET /api/v1/blog` | Artículos publicados y programados cuya fecha ya llegó |
+| `GET /api/v1/blog/{slug}` | Detalle de un artículo público |
 | `POST /api/v1/orders` | Checkout de invitado |
 | `POST /api/v1/payments/report` | Reportar pago y adjuntar comprobante |
 
@@ -142,6 +144,8 @@ Todos requieren sesión y permiso correspondiente. Las operaciones que cambian d
 | `POST /api/v1/admin/products` | `productos.crear` |
 | `PUT /api/v1/admin/products/{id}` | `productos.editar` |
 | `DELETE /api/v1/admin/products/{id}` | `productos.eliminar` |
+| `GET /api/v1/admin/blog`, `GET /api/v1/admin/blog/{id}` | `blog.gestionar` |
+| `POST /api/v1/admin/blog`, `PUT /api/v1/admin/blog/{id}`, `DELETE /api/v1/admin/blog/{id}` | `blog.gestionar` |
 | `GET /api/v1/admin/orders`, `GET /api/v1/admin/orders/{id}` | `pedidos.ver` |
 | `POST /api/v1/admin/orders/{id}/status` | `pedidos.gestionar` |
 | `GET /api/v1/admin/payments`, `POST /api/v1/admin/payments/{id}/approve`, `POST /api/v1/admin/payments/{id}/reject`, `GET /api/v1/admin/payments/{id}/receipt` | `pagos.validar` |
@@ -154,6 +158,16 @@ Todos requieren sesión y permiso correspondiente. Las operaciones que cambian d
 | `GET /api/v1/admin/roles`, `GET /api/v1/admin/users`, `POST /api/v1/admin/users`, `PUT /api/v1/admin/users/{id}` | `usuarios.gestionar` |
 
 Los listados paginados aceptan `page` y `per_page` (máximo 100); pedidos, pagos y envíos también aceptan `status`, y los listados de productos/clientes/inventario admiten búsqueda según el módulo.
+
+### Blog
+
+El panel permite guardar borradores, publicar artículos y programar su publicación. El editor guarda el cuerpo como texto plano y la portada como URL HTTPS o ruta del sitio; no carga archivos ni almacena HTML enriquecido. Los artículos programados se vuelven públicos al alcanzar `publicado_at`, sin requerir un proceso cron.
+
+El módulo requiere aplicar manualmente `backend/database/migrations/20261126_create_blog.sql` sobre MariaDB después de respaldar la base de datos. Ejecuta primero las consultas de preflight que aparecen al inicio del archivo: confirma que `usuarios.id` sea `INT UNSIGNED` y pertenezca a InnoDB, y que existan las columnas requeridas de `permisos`, `roles` y `rol_permisos`. Si los resultados no coinciden, detente y ajusta la migración al esquema real antes de ejecutar el resto. El archivo crea `articulos_blog` con relación foránea al autor, registra el permiso `blog.gestionar` y lo asigna a los roles `Superadministrador` y `Administrador`; al final consulta la tabla, relación y permisos creados. No se ejecuta durante las solicitudes de la API. Una vez aplicada, las rutas administrativas requieren sesión, CSRF para escritura y ese permiso.
+
+El cuerpo de `POST /api/v1/admin/blog` y `PUT /api/v1/admin/blog/{id}` usa `title`, `slug`, `excerpt`, `content`, `category`, `tags` (lista de textos), `cover_image`, `cover_image_alt`, `meta_title`, `meta_description`, `status` (`borrador`, `publicado` o `programado`) y `published_at` en formato `YYYY-MM-DDTHH:mm` para programación. El título y el slug son obligatorios; publicar requiere contenido; el slug debe ser único.
+
+Las rutas públicas Angular `/blog` y `/blog/{slug}` están conectadas a estos endpoints y permanecen en `noindex` hasta completar la revisión SEO del sitio. Las páginas estáticas de producción y el sitemap no se actualizan automáticamente al publicar un artículo; debe resolverse ese flujo antes de habilitar indexación.
 
 ### Gestión de productos e inventario
 

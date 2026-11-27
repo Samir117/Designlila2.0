@@ -7,6 +7,7 @@ namespace DesignLila\Http;
 use DesignLila\Admin\AdminService;
 use DesignLila\Auth\AdminAuth;
 use DesignLila\Auth\Session;
+use DesignLila\Blog\BlogService;
 use DesignLila\Catalog\CatalogService;
 use DesignLila\Orders\CommerceService;
 use DesignLila\Support\HttpException;
@@ -64,6 +65,14 @@ final class ApiRoutes
             JsonResponse::success(CatalogService::getProduct($params['slug']));
         });
 
+        $router->get('/api/v1/blog', static function (): never {
+            JsonResponse::success(BlogService::listPosts(Request::query()));
+        });
+
+        $router->get('/api/v1/blog/{slug}', static function (array $params): never {
+            JsonResponse::success(BlogService::getPostBySlug($params['slug']));
+        });
+
         $router->post('/api/v1/orders', static function (): never {
             JsonResponse::success(CommerceService::createGuestOrder(Request::json()), 201);
         });
@@ -117,6 +126,34 @@ final class ApiRoutes
             $authorize('productos.eliminar');
             CatalogService::deactivateProduct(self::routeId($params));
             JsonResponse::success(['deactivated' => true]);
+        });
+
+        $router->get('/api/v1/admin/blog', static function () use ($authorize): never {
+            $authorize('blog.gestionar');
+            JsonResponse::success(BlogService::listPosts(Request::query(), true));
+        });
+
+        $router->get('/api/v1/admin/blog/{id}', static function (array $params) use ($authorize): never {
+            $authorize('blog.gestionar');
+            JsonResponse::success(BlogService::getAdminPost(self::routeId($params)));
+        });
+
+        $router->post('/api/v1/admin/blog', static function () use ($authorize): never {
+            $user = $authorize('blog.gestionar');
+            JsonResponse::success(BlogService::savePost(Request::json(), (int) $user['id']), 201);
+        });
+
+        $router->put('/api/v1/admin/blog/{id}', static function (array $params) use ($authorize): never {
+            $user = $authorize('blog.gestionar');
+            JsonResponse::success(
+                BlogService::savePost(Request::json(), (int) $user['id'], self::routeId($params))
+            );
+        });
+
+        $router->delete('/api/v1/admin/blog/{id}', static function (array $params) use ($authorize): never {
+            $authorize('blog.gestionar');
+            BlogService::deletePost(self::routeId($params));
+            JsonResponse::success(['deleted' => true]);
         });
 
         $router->get('/api/v1/admin/orders', static function () use ($authorize): never {

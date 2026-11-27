@@ -20,6 +20,30 @@ export const STOREFRONT_ROUTES: Routes = [
         },
       },
       {
+        path: 'blog',
+        loadComponent: () =>
+          import('../blog/pages/blog-list-page').then(
+            (module) => module.BlogListPage,
+          ),
+        title: 'Ideas y novedades | Blog Design Lila',
+        data: {
+          seo: {
+            description:
+              'Inspiración, novedades e historias detrás de las creaciones de Design Lila.',
+            indexable: false,
+          },
+        },
+      },
+      {
+        path: 'blog/:slug',
+        loadComponent: () =>
+          import('../blog/pages/blog-post-page').then(
+            (module) => module.BlogPostPage,
+          ),
+        title: 'Artículo | Blog Design Lila',
+        data: { seo: { indexable: false } },
+      },
+      {
         path: 'product/:slug',
         loadComponent: () =>
           import('./pages/product/product-page').then(
