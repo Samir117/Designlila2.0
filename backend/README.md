@@ -100,7 +100,8 @@ No se requiere CSRF para solicitudes de lectura (`GET`). El usuario obtiene acce
 
 | Método y ruta | Uso |
 |---|---|
-| `GET /api/v1/config` | Datos públicos de tienda y tarifa configurada |
+| `GET /api/v1/config` | Datos públicos de tienda |
+| `GET /api/v1/shipping-rates` | Destinos y tarifas de envío activas |
 | `GET /api/v1/categories` | Categorías activas |
 | `GET /api/v1/products` | Catálogo paginado |
 | `GET /api/v1/products/{slug}` | Detalle, imágenes, variantes y disponibilidad |
@@ -115,7 +116,8 @@ Los registros de catálogo se devuelven con los nombres de columna existentes en
 
 ### Checkout
 
-El servidor vuelve a consultar precio, estado y disponibilidad; nunca confía en precios enviados por el navegador. `shipping` es obligatorio si el carrito contiene al menos un producto físico; los pedidos solo digitales no requieren dirección, registro de envío ni tarifa. Los carritos mixtos sí requieren envío. El coste del envío se lee de `configuracion.costo_envio_base` y se cobra solo cuando `requires_shipping` es `true`. Configúralo antes de habilitar pedidos físicos; si falta o no es válido, esos checkouts responden 503.
+El servidor vuelve a consultar precio, estado y disponibilidad; nunca confía en precios enviados por el navegador. `shipping` es obligatorio si el carrito contiene al menos un producto físico; los pedidos solo digitales no requieren dirección, registro de envío ni tarifa. Los carritos mixtos sí requieren envío. Para un pedido físico o mixto, el servidor busca una tarifa activa por combinación de ciudad y departamento en `tarifas_envio_ciudad`. Si no existe, el checkout responde 422 y no crea el pedido. La tarifa se guarda como `costo_envio` en el pedido y se suma al total; el subtotal conserva solo el importe de los productos. Los pedidos solo digitales siempre tienen `costo_envio = 0`.
+Usa `GET /api/v1/shipping-rates` para mostrar destinos y precios activos en el checkout. `POST /api/v1/orders` recalcula la tarifa en el servidor al crear el pedido, por lo que un precio enviado por el navegador nunca se considera válido.
 Aunque `impuesto_porcentaje` se entrega en la configuración pública y puede administrarse, actualmente no se suma al total: el esquema existente no conserva la tasa aplicada al pedido. Mantén ese valor en `0` hasta acordar la regla fiscal y cómo guardar su snapshot.
 
 Ejemplo de `POST /api/v1/orders`:
@@ -176,6 +178,8 @@ Todos requieren sesión y permiso correspondiente. Las operaciones que cambian d
 | `GET /api/v1/admin/inventory`, `GET /api/v1/admin/inventory/movements` | `inventario.gestionar` |
 | `POST /api/v1/admin/inventory/adjustments` | `inventario.ajustar` |
 | `GET /api/v1/admin/settings`, `PUT /api/v1/admin/settings` | `configuracion.gestionar` |
+| `GET /api/v1/admin/shipping-rates`, `POST /api/v1/admin/shipping-rates` | Listar y crear tarifas de envío; `configuracion.gestionar` |
+| `PUT /api/v1/admin/shipping-rates/{id}`, `DELETE /api/v1/admin/shipping-rates/{id}` | Actualizar o desactivar una tarifa; `configuracion.gestionar` |
 | `GET /api/v1/admin/metrics` | `metricas.ver` |
 | `GET /api/v1/admin/roles`, `GET /api/v1/admin/users`, `POST /api/v1/admin/users`, `PUT /api/v1/admin/users/{id}` | `usuarios.gestionar` |
 
@@ -256,7 +260,11 @@ El stock inicial y los cambios posteriores se realizan con `POST /api/v1/admin/i
 
 Para una variante, incluye `variant_id`. Cada ajuste registra el usuario y los valores anterior/nuevo en `movimientos_inventario`. El CRUD de productos no permite editar cantidades directamente.
 
-La tarifa se configura con `PUT /api/v1/admin/settings`, por ejemplo `{ "key": "costo_envio_base", "value": "12000.00", "description": "Tarifa fija de envío" }`.
+### Tarifas de envío por ciudad
+
+Ejecuta una sola vez `backend/database/migrations/20261202_create_city_shipping_rates.sql` en la base de datos de pruebas antes de habilitar el checkout físico. Después, configura las ciudades y departamentos cubiertos desde `/admin/shipping-rates`; cada combinación debe tener una tarifa activa para que el checkout pueda crear pedidos físicos. La API empareja ciudad y departamento, ya que el nombre de una ciudad puede repetirse en distintos departamentos.
+
+Los productos digitales no tienen tarifa adicional. En pedidos mixtos se aplica una sola tarifa del destino al envío físico; los archivos digitales se entregan por separado después de aprobar el pago. No elimines la antigua clave `configuracion.costo_envio_base` si existe: el checkout ya no la utiliza.
 
 Los usuarios administrativos se crean con `POST /api/v1/admin/users` y `{ "name": "...", "email": "...", "password": "...", "role_ids": [1] }`. La contraseña debe tener entre 12 y 200 caracteres. `PUT /api/v1/admin/users/{id}` acepta los mismos campos, excepto que `password` puede omitirse para conservarla; `active` permite habilitar o deshabilitar la cuenta. No se permite editar la cuenta propia desde este módulo.
 

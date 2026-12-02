@@ -15,6 +15,7 @@ import { AdminAuthService } from '../data-access/admin-auth.service';
           <a routerLink="/admin/dashboard">Resumen</a>
           <a routerLink="/admin/products">Productos</a>
           <a routerLink="/admin/categories">Categorías</a>
+          <a routerLink="/admin/shipping-rates">Tarifas de envío</a>
           <a routerLink="/admin/blog">Blog</a>
           <span>{{ user.name }}</span>
           <button type="button" (click)="logout()" [disabled]="loggingOut">

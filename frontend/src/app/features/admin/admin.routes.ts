@@ -52,6 +52,16 @@ export const ADMIN_ROUTES: Routes = [
         data: { seo: { indexable: false } },
       },
       {
+        path: 'shipping-rates',
+        canActivate: [adminAuthGuard],
+        loadComponent: () =>
+          import('./pages/admin-shipping-rates-page').then(
+            (module) => module.AdminShippingRatesPage,
+          ),
+        title: 'Tarifas de envío | Administración | Design Lila',
+        data: { seo: { indexable: false } },
+      },
+      {
         path: 'blog/new',
         canActivate: [adminAuthGuard],
         loadComponent: () =>

@@ -25,6 +25,7 @@ Migrar completamente la tienda Design Lila desde WordPress a una aplicación pro
 - El build de Angular se genera localmente en `frontend/deploy/browser` y se versiona para cPanel. `.cpanel.yml` despliega backend y frontend solamente a `dev.designlila.com`; no publicar en el dominio principal sin autorización expresa.
 - Angular usa prerenderizado estático (SSG) para portada, productos y categorías activas desde la API. El build predeterminado es staging `noindex`; el build de producción es explícito y genera sitemap solo para HTML indexable.
 - El panel Angular implementa login con sesión/CSRF y CRUD administrativo para productos simples y con variantes, precios de oferta y categorías, usando los endpoints existentes de la API. Los cambios de catálogo se guardan en MariaDB sin redesplegar el frontend.
+- El panel incluye gestión de tarifas de envío por ciudad y departamento. Los pedidos físicos requieren una tarifa activa para su destino; los pedidos digitales no pagan envío.
 - El módulo Blog incluye panel Angular, API PHP y páginas públicas. La migración `backend/database/migrations/20261126_create_blog.sql` ya se aplicó en `designli_database`; el postflight confirmó la tabla, la FK del autor y el permiso para los roles administrativos. El editor guarda texto plano y referencias de portada por URL/ruta, no sube archivos.
 - Limitaciones del catálogo administrativo: imágenes se gestionan por URL/ruta, no mediante carga de archivos; las ofertas no tienen programación por fecha; el stock requiere el endpoint de ajustes de inventario. Los cambios no regeneran HTML prerenderizado ni sitemap.
 - Las plantillas visuales de los componentes están actualmente dentro de los archivos TypeScript (propiedad `template`/`styles`); Angular no genera un `.html` fuente por componente. El build SSG genera HTML compilado por ruta, no por componente.
@@ -36,6 +37,7 @@ Migrar completamente la tienda Design Lila desde WordPress a una aplicación pro
 - Los pagos se validan manualmente.
 - El cliente adjunta un comprobante.
 - Los envíos se gestionan manualmente.
+- Las tarifas de envío físico se configuran por ciudad y departamento desde el administrador. Los productos digitales no tienen tarifa; en carritos mixtos solo se cobra el envío físico. El desglose muestra el subtotal de productos, el envío por separado y el total.
 - El administrador gestiona pedidos, pagos, inventario, envíos y métricas.
 
 ## Política de inventario CONFIRMADA
@@ -132,7 +134,8 @@ La política de descuento de inventario está confirmada.
 La migración SEO sigue pendiente de aprobación de URLs y redirecciones, aunque la infraestructura SSG ya está preparada. El entorno de pruebas siempre debe quedar `noindex`; el build de producción indexable no debe desplegarse hasta migrar el contenido real, conciliar los slugs con el inventario y aprobar las redirecciones. No publicar la migración ni cambiar slugs sin esa revisión.
 
 ## Próximos pasos pendientes
-- **Pendiente: configurar la tarifa base de envío.** El dump inicial no contenía `configuracion.costo_envio_base`; la usuaria dejó la tarifa pendiente. Definirla antes de habilitar el checkout físico, pues el backend responde 503 si falta.
+- **Pendiente: aplicar la migración de tarifas por ciudad y configurar destinos.** Ejecutar `backend/database/migrations/20261202_create_city_shipping_rates.sql` en la base de datos; luego cargar desde el administrador la tarifa de cada combinación ciudad/departamento antes de habilitar pedidos físicos. Si no existe tarifa activa, el checkout rechaza el pedido. Los pedidos solo digitales no cobran envío.
+- Integrar el checkout público con `GET /api/v1/shipping-rates` y mostrar el resumen como subtotal de productos, envío por ciudad (solo si hay artículos físicos) y total. El checkout frontend actual es todavía un placeholder.
 - **Pendiente: validar Blog de extremo a extremo.** La migración y el postflight están completos; falta ejecutar validación PHP y pruebas integradas en un entorno con PHP 8.4 y conexión a `designli_database`.
 - **Implementado en código, pendiente de validación integrada:** CRUD `delivery_type`, carga de PDF/ZIP privados, checkout físico/digital/mixto, envío y stock físico, concesión de descargas al aprobar pagos, email SMTP con reintento, descarga con límite/expiración/auditoría, y revocación al cancelar/reembolsar. Ejecutar validaciones en PHP 8.4, Composer y MariaDB antes de declarar estable el contrato.
 - Configurar SMTP, `APP_BASE_URL` HTTPS y `DOWNLOAD_TOKEN_SECRET` en el `.env` del servidor; no compartir ni versionar estos secretos.

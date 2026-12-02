@@ -238,6 +238,27 @@
         }
       }
     },
+    "/api/v1/shipping-rates": {
+      "get": {
+        "tags": [
+          "Catálogo público"
+        ],
+        "summary": "Listar destinos con tarifa de envío activa",
+        "operationId": "listPublicShippingRates",
+        "description": "Devuelve tarifas por ciudad y departamento. Los pedidos solo digitales no aplican estas tarifas.",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/api/v1/categories": {
       "get": {
         "tags": [
@@ -426,6 +447,7 @@
         ],
         "summary": "Crear pedido de invitado",
         "operationId": "createGuestOrder",
+        "description": "Para pedidos físicos o mixtos, el servidor calcula el envío según ciudad y departamento. Los pedidos solo digitales no requieren dirección ni tienen costo de envío; el subtotal incluye solo productos y el envío se suma por separado al total.",
         "requestBody": {
           "$ref": "#/components/requestBodies/Order"
         },
@@ -1515,7 +1537,7 @@
         ],
         "summary": "Guardar un ajuste de configuración",
         "operationId": "saveAdminSetting",
-        "description": "Permiso requerido: configuracion.gestionar. Solo se permiten claves públicas; costo_envio_base es un monto no negativo con hasta dos decimales.",
+        "description": "Permiso requerido: configuracion.gestionar. Solo se permiten claves públicas. Las tarifas de envío se administran en /api/v1/admin/shipping-rates.",
         "security": [
           {
             "csrfToken": []
@@ -1524,6 +1546,112 @@
         "requestBody": {
           "$ref": "#/components/requestBodies/Setting"
         },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/shipping-rates": {
+      "get": {
+        "tags": [
+          "Administración · Operación"
+        ],
+        "summary": "Listar tarifas por ciudad",
+        "operationId": "listAdminShippingRates",
+        "description": "Permiso requerido: configuracion.gestionar. Incluye tarifas activas e inactivas.",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Administración · Operación"
+        ],
+        "summary": "Crear tarifa por ciudad",
+        "operationId": "createAdminShippingRate",
+        "description": "Permiso requerido: configuracion.gestionar. La ciudad se identifica junto con el departamento.",
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/ShippingRate"
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Created"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/shipping-rates/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "put": {
+        "tags": [
+          "Administración · Operación"
+        ],
+        "summary": "Actualizar tarifa por ciudad",
+        "operationId": "updateAdminShippingRate",
+        "description": "Permiso requerido: configuracion.gestionar.",
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/ShippingRate"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Administración · Operación"
+        ],
+        "summary": "Desactivar tarifa por ciudad",
+        "operationId": "deactivateAdminShippingRate",
+        "description": "Permiso requerido: configuracion.gestionar. Conserva la tarifa en pedidos históricos.",
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ],
         "responses": {
           "200": {
             "$ref": "#/components/responses/Success"
@@ -1846,6 +1974,16 @@
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/SettingInput"
+            }
+          }
+        }
+      },
+      "ShippingRate": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ShippingRateInput"
             }
           }
         }
@@ -2646,8 +2784,7 @@
               "whatsapp",
               "direccion_tienda",
               "politica_envios",
-              "politica_devoluciones",
-              "costo_envio_base"
+              "politica_devoluciones"
             ]
           },
           "value": {
@@ -2655,8 +2792,7 @@
               "string",
               "integer",
               "null"
-            ],
-            "description": "Para costo_envio_base se requiere un monto no negativo con hasta dos decimales."
+            ]
           },
           "description": {
             "type": [
@@ -2664,6 +2800,37 @@
               "null"
             ],
             "maxLength": 255
+          }
+        }
+      },
+      "ShippingRateInput": {
+        "type": "object",
+        "required": [
+          "city",
+          "department",
+          "shipping_cost"
+        ],
+        "properties": {
+          "city": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "department": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "shipping_cost": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "pattern": "^(0|[1-9][0-9]{0,9})(\\.[0-9]{1,2})?$"
+          },
+          "active": {
+            "type": "boolean",
+            "default": true
           }
         }
       },

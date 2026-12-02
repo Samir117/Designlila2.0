@@ -12,6 +12,7 @@ use DesignLila\Catalog\CatalogService;
 use DesignLila\Catalog\DigitalFileService;
 use DesignLila\Orders\CommerceService;
 use DesignLila\Orders\DigitalDownloadsService;
+use DesignLila\Shipping\ShippingRateService;
 use DesignLila\Support\HttpException;
 use DesignLila\Support\Input;
 
@@ -53,6 +54,10 @@ final class ApiRoutes
 
         $router->get('/api/v1/config', static function (): never {
             JsonResponse::success(AdminService::publicSettings());
+        });
+
+        $router->get('/api/v1/shipping-rates', static function (): never {
+            JsonResponse::success(ShippingRateService::publicRates());
         });
 
         $router->get('/api/v1/categories', static function (): never {
@@ -297,6 +302,29 @@ final class ApiRoutes
             $authorize('configuracion.gestionar');
             AdminService::saveSetting(Request::json());
             JsonResponse::success(['updated' => true]);
+        });
+
+        $router->get('/api/v1/admin/shipping-rates', static function () use ($authorize): never {
+            $authorize('configuracion.gestionar');
+            JsonResponse::success(ShippingRateService::adminRates());
+        });
+
+        $router->post('/api/v1/admin/shipping-rates', static function () use ($authorize): never {
+            $authorize('configuracion.gestionar');
+            JsonResponse::success(ShippingRateService::save(Request::json()), 201);
+        });
+
+        $router->put('/api/v1/admin/shipping-rates/{id}', static function (array $params) use ($authorize): never {
+            $authorize('configuracion.gestionar');
+            JsonResponse::success(
+                ShippingRateService::save(Request::json(), self::routeId($params)),
+            );
+        });
+
+        $router->delete('/api/v1/admin/shipping-rates/{id}', static function (array $params) use ($authorize): never {
+            $authorize('configuracion.gestionar');
+            ShippingRateService::deactivate(self::routeId($params));
+            JsonResponse::success(['deactivated' => true]);
         });
 
         $router->get('/api/v1/admin/metrics', static function () use ($authorize): never {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DesignLila\Orders;
 
 use DesignLila\Database\Connection;
+use DesignLila\Shipping\ShippingRateService;
 use DesignLila\Support\MailDeliveryException;
 use DesignLila\Support\HttpException;
 use DesignLila\Support\Input;
@@ -160,7 +161,7 @@ final class CommerceService
                 $department = Input::string($shipping, 'department', 100);
                 $postalCode = Input::string($shipping, 'postal_code', 20, false);
                 $country = Input::string($shipping + ['country' => 'Colombia'], 'country', 100);
-                $shippingFee = self::configuredShippingFee($pdo);
+                $shippingFee = ShippingRateService::costCents($city, $department);
             } else {
                 $recipient = mb_substr(trim($name . ' ' . ($lastName ?? '')), 0, 150);
                 $address = $complement = $city = $department = $postalCode = $country = null;
@@ -971,18 +972,6 @@ final class CommerceService
         }
 
         return $base;
-    }
-
-    private static function configuredShippingFee(PDO $pdo): int
-    {
-        $statement = $pdo->prepare('SELECT valor FROM configuracion WHERE clave = :key LIMIT 1');
-        $statement->execute(['key' => 'costo_envio_base']);
-        $value = $statement->fetchColumn();
-        if (!is_string($value) || !preg_match('/^(0|[1-9][0-9]{0,9})(?:\.([0-9]{1,2}))?$/D', $value, $matches)) {
-            throw new HttpException('Shipping fee is not configured.', 503);
-        }
-
-        return ((int) $matches[1] * 100) + (int) str_pad($matches[2] ?? '', 2, '0');
     }
 
     private static function findOrCreateCustomer(
