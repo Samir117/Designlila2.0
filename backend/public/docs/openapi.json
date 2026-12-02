@@ -1,0 +1,2751 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Design Lila API",
+    "version": "1.0.0",
+    "license": { "name": "Propietaria", "identifier": "LicenseRef-Proprietary" },
+    "description": "Contratos REST de Design Lila. Todas las respuestas JSON siguen el formato { success, data } o { success, error }. Las rutas administrativas usan la cookie de sesión HttpOnly designlila_admin; para mutaciones se requiere además el token CSRF en X-CSRF-Token. Inicia sesión desde esta misma página para que el navegador conserve la cookie; consulta GET /api/v1/auth/csrf o el resultado del login y autoriza el esquema csrfToken para probar mutaciones. Los endpoints administrativos también requieren el permiso indicado en cada operación."
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Mismo origen en el que se publica esta documentación"
+    }
+  ],
+  "security": [],
+  "tags": [
+    {
+      "name": "Autenticación",
+      "description": "Sesión administrativa, login, logout y comprobaciones de servicio."
+    },
+    {
+      "name": "Catálogo público",
+      "description": "Configuración pública, categorías y productos visibles en la tienda."
+    },
+    {
+      "name": "Blog público",
+      "description": "Lectura de artículos publicados."
+    },
+    {
+      "name": "Pedidos públicos",
+      "description": "Creación de pedidos de invitado y reporte de pagos."
+    },
+    {
+      "name": "Descargas",
+      "description": "Entrega de archivos digitales mediante enlaces autorizados."
+    },
+    {
+      "name": "Administración · Catálogo",
+      "description": "Gestión de categorías, productos y archivos digitales."
+    },
+    {
+      "name": "Administración · Blog",
+      "description": "Gestión y publicación de artículos."
+    },
+    {
+      "name": "Administración · Pedidos",
+      "description": "Consulta y actualización de pedidos."
+    },
+    {
+      "name": "Administración · Pagos",
+      "description": "Validación de pagos y descarga de comprobantes."
+    },
+    {
+      "name": "Administración · Operación",
+      "description": "Envíos, clientes, inventario, configuración y métricas."
+    },
+    {
+      "name": "Administración · Usuarios",
+      "description": "Roles y cuentas del panel administrativo."
+    }
+  ],
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "tags": [
+          "Autenticación"
+        ],
+        "summary": "Comprobar disponibilidad de la API",
+        "operationId": "getApiHealth",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/health/database": {
+      "get": {
+        "tags": [
+          "Autenticación"
+        ],
+        "summary": "Comprobar conexión con la base de datos",
+        "operationId": "getDatabaseHealth",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/csrf": {
+      "get": {
+        "tags": [
+          "Autenticación"
+        ],
+        "summary": "Obtener token CSRF",
+        "operationId": "getCsrfToken",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/setup": {
+      "post": {
+        "tags": [
+          "Autenticación"
+        ],
+        "summary": "Configurar el primer administrador",
+        "operationId": "setupFirstAdmin",
+        "description": "Solo funciona mientras no exista ningún usuario y APP_SETUP_TOKEN esté configurado. No publiques el token de configuración.",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/SetupAdmin"
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Created"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": [
+          "Autenticación"
+        ],
+        "summary": "Iniciar sesión administrativa",
+        "operationId": "adminLogin",
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/Login"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "tags": [
+          "Autenticación"
+        ],
+        "summary": "Consultar la sesión actual",
+        "operationId": "getCurrentAdmin",
+        "description": "Requiere una sesión administrativa activa.",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "tags": [
+          "Autenticación"
+        ],
+        "summary": "Cerrar sesión",
+        "operationId": "adminLogout",
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/config": {
+      "get": {
+        "tags": [
+          "Catálogo público"
+        ],
+        "summary": "Consultar configuración pública de la tienda",
+        "operationId": "getPublicSettings",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/categories": {
+      "get": {
+        "tags": [
+          "Catálogo público"
+        ],
+        "summary": "Listar categorías activas",
+        "operationId": "listPublicCategories",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/products": {
+      "get": {
+        "tags": [
+          "Catálogo público"
+        ],
+        "summary": "Listar productos publicados",
+        "operationId": "listPublicProducts",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PerPage"
+          },
+          {
+            "$ref": "#/components/parameters/Search"
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Slug de categoría"
+          },
+          {
+            "name": "featured",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                0,
+                1
+              ]
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "newest",
+                "name",
+                "price_asc",
+                "price_desc"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/products/{slug}": {
+      "get": {
+        "tags": [
+          "Catálogo público"
+        ],
+        "summary": "Consultar un producto por slug",
+        "operationId": "getPublicProduct",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/blog": {
+      "get": {
+        "tags": [
+          "Blog público"
+        ],
+        "summary": "Listar artículos publicados",
+        "operationId": "listPublicBlogPosts",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Search"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/blog/{slug}": {
+      "get": {
+        "tags": [
+          "Blog público"
+        ],
+        "summary": "Consultar un artículo publicado",
+        "operationId": "getPublicBlogPost",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/orders": {
+      "post": {
+        "tags": [
+          "Pedidos públicos"
+        ],
+        "summary": "Crear pedido de invitado",
+        "operationId": "createGuestOrder",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/Order"
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Created"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/payments/report": {
+      "post": {
+        "tags": [
+          "Pedidos públicos"
+        ],
+        "summary": "Reportar un pago",
+        "operationId": "reportPayment",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/PaymentReport"
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Created"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/digital-downloads/{token}": {
+      "get": {
+        "tags": [
+          "Descargas"
+        ],
+        "summary": "Descargar archivo digital autorizado",
+        "operationId": "downloadDigitalFile",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Archivo digital",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/categories": {
+      "get": {
+        "tags": [
+          "Administración · Catálogo"
+        ],
+        "summary": "Listar todas las categorías",
+        "operationId": "listAdminCategories",
+        "description": "Permiso requerido: categorias.gestionar.",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Administración · Catálogo"
+        ],
+        "summary": "Crear categoría",
+        "operationId": "createCategory",
+        "description": "Permiso requerido: categorias.gestionar.",
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/Category"
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Created"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/categories/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "put": {
+        "tags": [
+          "Administración · Catálogo"
+        ],
+        "summary": "Actualizar categoría",
+        "operationId": "updateCategory",
+        "description": "Permiso requerido: categorias.gestionar.",
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/Category"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Administración · Catálogo"
+        ],
+        "summary": "Desactivar categoría",
+        "operationId": "deactivateCategory",
+        "description": "Permiso requerido: categorias.gestionar.",
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/products": {
+      "get": {
+        "tags": [
+          "Administración · Catálogo"
+        ],
+        "summary": "Listar productos para administración",
+        "operationId": "listAdminProducts",
+        "description": "Permiso requerido: productos.ver.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PerPage"
+          },
+          {
+            "$ref": "#/components/parameters/Search"
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Administración · Catálogo"
+        ],
+        "summary": "Crear producto",
+        "operationId": "createProduct",
+        "description": "Permiso requerido: productos.crear. El stock inicial debe registrarse después mediante ajustes de inventario.",
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/Product"
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Created"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/products/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Administración · Catálogo"
+        ],
+        "summary": "Consultar producto para administración",
+        "operationId": "getAdminProduct",
+        "description": "Permiso requerido: productos.ver.",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Administración · Catálogo"
+        ],
+        "summary": "Actualizar producto",
+        "operationId": "updateProduct",
+        "description": "Permiso requerido: productos.editar. El modo de inventario no se puede cambiar después de crear el producto; los cambios de stock se hacen por el endpoint de ajustes.",
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/Product"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Administración · Catálogo"
+        ],
+        "summary": "Desactivar producto",
+        "operationId": "deactivateProduct",
+        "description": "Permiso requerido: productos.eliminar.",
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/products/{id}/digital-files": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Administración · Catálogo"
+        ],
+        "summary": "Listar archivos digitales del producto",
+        "operationId": "listDigitalFiles",
+        "description": "Permiso requerido: productos.ver.",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Administración · Catálogo"
+        ],
+        "summary": "Subir archivo digital",
+        "operationId": "uploadDigitalFile",
+        "description": "Permiso requerido: productos.editar. Solo para productos digitales. Máximo 25 MiB; los ZIP también tienen límites de contenido.",
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/DigitalFileUpload"
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Created"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/products/{id}/digital-files/{fileId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        },
+        {
+          "name": "fileId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      ],
+      "patch": {
+        "tags": [
+          "Administración · Catálogo"
+        ],
+        "summary": "Activar o desactivar archivo digital",
+        "operationId": "setDigitalFileActive",
+        "description": "Permiso requerido: productos.editar.",
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/DigitalFileState"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/blog": {
+      "get": {
+        "tags": [
+          "Administración · Blog"
+        ],
+        "summary": "Listar artículos del blog",
+        "operationId": "listAdminBlogPosts",
+        "description": "Permiso requerido: blog.gestionar.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Search"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "borrador",
+                "publicado",
+                "programado"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Administración · Blog"
+        ],
+        "summary": "Crear artículo",
+        "operationId": "createBlogPost",
+        "description": "Permiso requerido: blog.gestionar.",
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/BlogPost"
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Created"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/blog/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Administración · Blog"
+        ],
+        "summary": "Consultar artículo para administración",
+        "operationId": "getAdminBlogPost",
+        "description": "Permiso requerido: blog.gestionar.",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Administración · Blog"
+        ],
+        "summary": "Actualizar artículo",
+        "operationId": "updateBlogPost",
+        "description": "Permiso requerido: blog.gestionar.",
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/BlogPost"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Administración · Blog"
+        ],
+        "summary": "Eliminar artículo",
+        "operationId": "deleteBlogPost",
+        "description": "Permiso requerido: blog.gestionar.",
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/orders": {
+      "get": {
+        "tags": [
+          "Administración · Pedidos"
+        ],
+        "summary": "Listar pedidos",
+        "operationId": "listAdminOrders",
+        "description": "Permiso requerido: pedidos.ver.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PerPage"
+          },
+          {
+            "$ref": "#/components/parameters/Search"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/orders/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Administración · Pedidos"
+        ],
+        "summary": "Consultar pedido",
+        "operationId": "getAdminOrder",
+        "description": "Permiso requerido: pedidos.ver.",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/orders/{id}/status": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "post": {
+        "tags": [
+          "Administración · Pedidos"
+        ],
+        "summary": "Cambiar estado del pedido",
+        "operationId": "changeOrderStatus",
+        "description": "Permiso requerido: pedidos.gestionar. La transición debe estar permitida por el flujo de pedidos.",
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/OrderStatus"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/orders/{id}/digital-delivery/resend": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "post": {
+        "tags": [
+          "Administración · Pedidos"
+        ],
+        "summary": "Reenviar entrega digital",
+        "operationId": "resendDigitalDelivery",
+        "description": "Permiso requerido: pedidos.gestionar.",
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/payments": {
+      "get": {
+        "tags": [
+          "Administración · Pagos"
+        ],
+        "summary": "Listar reportes de pago",
+        "operationId": "listAdminPayments",
+        "description": "Permiso requerido: pagos.validar.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PerPage"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pendiente",
+                "reportado",
+                "aprobado",
+                "rechazado",
+                "reembolsado"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/payments/{id}/approve": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "post": {
+        "tags": [
+          "Administración · Pagos"
+        ],
+        "summary": "Aprobar pago",
+        "operationId": "approvePayment",
+        "description": "Permiso requerido: pagos.validar.",
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/Comment"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/payments/{id}/reject": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "post": {
+        "tags": [
+          "Administración · Pagos"
+        ],
+        "summary": "Rechazar pago",
+        "operationId": "rejectPayment",
+        "description": "Permiso requerido: pagos.validar.",
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/Comment"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/payments/{id}/receipt": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Administración · Pagos"
+        ],
+        "summary": "Descargar comprobante de pago",
+        "operationId": "downloadPaymentReceipt",
+        "description": "Permiso requerido: pagos.validar.",
+        "responses": {
+          "200": {
+            "description": "Archivo del comprobante",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/orders/{id}/shipping": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "patch": {
+        "tags": [
+          "Administración · Pedidos"
+        ],
+        "summary": "Actualizar datos de envío",
+        "operationId": "updateOrderShipping",
+        "description": "Permiso requerido: envios.gestionar.",
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/Shipping"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/shipments": {
+      "get": {
+        "tags": [
+          "Administración · Operación"
+        ],
+        "summary": "Listar envíos",
+        "operationId": "listShipments",
+        "description": "Permiso requerido: envios.gestionar.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PerPage"
+          },
+          {
+            "$ref": "#/components/parameters/Search"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/customers": {
+      "get": {
+        "tags": [
+          "Administración · Operación"
+        ],
+        "summary": "Listar clientes",
+        "operationId": "listCustomers",
+        "description": "Permiso requerido: clientes.ver.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PerPage"
+          },
+          {
+            "$ref": "#/components/parameters/Search"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/inventory": {
+      "get": {
+        "tags": [
+          "Administración · Operación"
+        ],
+        "summary": "Consultar inventario",
+        "operationId": "listInventory",
+        "description": "Permiso requerido: inventario.gestionar.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PerPage"
+          },
+          {
+            "$ref": "#/components/parameters/Search"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/inventory/movements": {
+      "get": {
+        "tags": [
+          "Administración · Operación"
+        ],
+        "summary": "Consultar movimientos de inventario",
+        "operationId": "listInventoryMovements",
+        "description": "Permiso requerido: inventario.gestionar.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PerPage"
+          },
+          {
+            "name": "product_id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "order_id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/inventory/adjustments": {
+      "post": {
+        "tags": [
+          "Administración · Operación"
+        ],
+        "summary": "Ajustar inventario",
+        "operationId": "adjustInventory",
+        "description": "Permiso requerido: inventario.ajustar. El delta debe ser distinto de cero; los productos digitales no admiten ajustes.",
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/InventoryAdjustment"
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Created"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/settings": {
+      "get": {
+        "tags": [
+          "Administración · Operación"
+        ],
+        "summary": "Listar configuración editable",
+        "operationId": "listAdminSettings",
+        "description": "Permiso requerido: configuracion.gestionar.",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Administración · Operación"
+        ],
+        "summary": "Guardar un ajuste de configuración",
+        "operationId": "saveAdminSetting",
+        "description": "Permiso requerido: configuracion.gestionar. Solo se permiten claves públicas; costo_envio_base es un monto no negativo con hasta dos decimales.",
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/Setting"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/metrics": {
+      "get": {
+        "tags": [
+          "Administración · Operación"
+        ],
+        "summary": "Consultar métricas del panel",
+        "operationId": "getAdminMetrics",
+        "description": "Permiso requerido: metricas.ver.",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/roles": {
+      "get": {
+        "tags": [
+          "Administración · Usuarios"
+        ],
+        "summary": "Listar roles y permisos",
+        "operationId": "listAdminRoles",
+        "description": "Permiso requerido: usuarios.gestionar.",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users": {
+      "get": {
+        "tags": [
+          "Administración · Usuarios"
+        ],
+        "summary": "Listar usuarios administrativos",
+        "operationId": "listAdminUsers",
+        "description": "Permiso requerido: usuarios.gestionar.",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Administración · Usuarios"
+        ],
+        "summary": "Crear usuario administrativo",
+        "operationId": "createAdminUser",
+        "description": "Permiso requerido: usuarios.gestionar. La contraseña debe tener entre 12 y 200 caracteres.",
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/AdminUserCreate"
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Created"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "put": {
+        "tags": [
+          "Administración · Usuarios"
+        ],
+        "summary": "Actualizar usuario administrativo",
+        "operationId": "updateAdminUser",
+        "description": "Permiso requerido: usuarios.gestionar. No se puede editar la propia cuenta desde esta ruta. La contraseña es opcional; si se envía, debe tener entre 12 y 200 caracteres.",
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/AdminUserUpdate"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "csrfToken": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-CSRF-Token",
+        "description": "Obtén el token desde GET /api/v1/auth/csrf o desde la respuesta del login. La cookie de sesión HttpOnly se envía automáticamente desde el mismo origen."
+      }
+    },
+    "parameters": {
+      "Id": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "Page": {
+        "name": "page",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1
+        }
+      },
+      "PerPage": {
+        "name": "per_page",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 25
+        }
+      },
+      "Search": {
+        "name": "search",
+        "in": "query",
+        "schema": {
+          "type": "string",
+          "maxLength": 100
+        }
+      }
+    },
+    "requestBodies": {
+      "SetupAdmin": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/SetupAdminInput"
+            }
+          }
+        }
+      },
+      "Login": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/LoginInput"
+            }
+          }
+        }
+      },
+      "Category": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CategoryInput"
+            }
+          }
+        }
+      },
+      "Product": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ProductInput"
+            }
+          }
+        }
+      },
+      "BlogPost": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/BlogPostInput"
+            }
+          }
+        }
+      },
+      "Order": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/OrderInput"
+            }
+          }
+        }
+      },
+      "PaymentReport": {
+        "required": true,
+        "content": {
+          "multipart/form-data": {
+            "schema": {
+              "$ref": "#/components/schemas/PaymentReportInput"
+            }
+          }
+        }
+      },
+      "DigitalFileUpload": {
+        "required": true,
+        "content": {
+          "multipart/form-data": {
+            "schema": {
+              "$ref": "#/components/schemas/DigitalFileUploadInput"
+            }
+          }
+        }
+      },
+      "DigitalFileState": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/DigitalFileStateInput"
+            }
+          }
+        }
+      },
+      "OrderStatus": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/OrderStatusInput"
+            }
+          }
+        }
+      },
+      "Comment": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CommentInput"
+            }
+          }
+        }
+      },
+      "Shipping": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ShippingInput"
+            }
+          }
+        }
+      },
+      "InventoryAdjustment": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/InventoryAdjustmentInput"
+            }
+          }
+        }
+      },
+      "Setting": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/SettingInput"
+            }
+          }
+        }
+      },
+      "AdminUserCreate": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AdminUserCreateInput"
+            }
+          }
+        }
+      },
+      "AdminUserUpdate": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AdminUserUpdateInput"
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "Success": {
+        "description": "Solicitud exitosa.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/SuccessEnvelope"
+            }
+          }
+        }
+      },
+      "Created": {
+        "description": "Recurso creado.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/SuccessEnvelope"
+            }
+          }
+        }
+      },
+      "Error": {
+        "description": "Error de validación, autenticación, permisos, conflicto o servidor.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorEnvelope"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "SuccessEnvelope": {
+        "type": "object",
+        "required": [
+          "success",
+          "data"
+        ],
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": true
+          },
+          "data": {}
+        }
+      },
+      "ErrorEnvelope": {
+        "type": "object",
+        "required": [
+          "success",
+          "error"
+        ],
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": false
+          },
+          "error": {
+            "type": "object",
+            "required": [
+              "message"
+            ],
+            "properties": {
+              "message": {
+                "type": "string"
+              },
+              "details": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      },
+      "SetupAdminInput": {
+        "type": "object",
+        "required": [
+          "setup_token",
+          "name",
+          "email",
+          "password"
+        ],
+        "properties": {
+          "setup_token": {
+            "type": "string",
+            "minLength": 32,
+            "writeOnly": true
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 190
+          },
+          "password": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 200,
+            "writeOnly": true
+          }
+        }
+      },
+      "LoginInput": {
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 190
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 200,
+            "writeOnly": true
+          }
+        }
+      },
+      "CategoryInput": {
+        "type": "object",
+        "required": [
+          "name",
+          "slug"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 180
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 65535
+          },
+          "image": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 255
+          },
+          "parent_id": {
+            "type": [
+              "integer",
+              "string",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "meta_title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 255
+          },
+          "meta_description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 320
+          },
+          "order": {
+            "type": "integer",
+            "default": 0
+          }
+        }
+      },
+      "ProductImageInput": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "alt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 255
+          },
+          "primary": {
+            "type": "boolean"
+          },
+          "sort_order": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "path"
+        ]
+      },
+      "ProductVariantInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "integer",
+              "string"
+            ],
+            "minimum": 1
+          },
+          "sku": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "attributes": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "price": {
+            "type": [
+              "string",
+              "integer",
+              "null"
+            ],
+            "pattern": "^(0|[1-9][0-9]{0,9})(\\.[0-9]{1,2})?$"
+          },
+          "stock": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Solo para variantes nuevas; cambios posteriores deben hacerse mediante ajustes."
+          },
+          "minimum_stock": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "sku",
+          "name"
+        ]
+      },
+      "ProductInput": {
+        "type": "object",
+        "required": [
+          "sku",
+          "name",
+          "slug",
+          "price"
+        ],
+        "properties": {
+          "category_id": {
+            "type": [
+              "integer",
+              "string",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "sku": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 220
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 65535
+          },
+          "short_description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "price": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "pattern": "^(0|[1-9][0-9]{0,9})(\\.[0-9]{1,2})?$"
+          },
+          "sale_price": {
+            "type": [
+              "string",
+              "integer",
+              "null"
+            ],
+            "pattern": "^(0|[1-9][0-9]{0,9})(\\.[0-9]{1,2})?$"
+          },
+          "stock_control": {
+            "type": "boolean"
+          },
+          "stock": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0
+          },
+          "minimum_stock": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0
+          },
+          "weight": {
+            "type": [
+              "string",
+              "number",
+              "null"
+            ]
+          },
+          "meta_title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 255
+          },
+          "meta_description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 320
+          },
+          "featured": {
+            "type": "boolean"
+          },
+          "inventory_mode": {
+            "type": "string",
+            "enum": [
+              "simple",
+              "variantes"
+            ],
+            "default": "simple"
+          },
+          "delivery_type": {
+            "type": "string",
+            "enum": [
+              "fisico",
+              "digital"
+            ],
+            "default": "fisico"
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductImageInput"
+            }
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductVariantInput"
+            }
+          }
+        }
+      },
+      "BlogPostInput": {
+        "type": "object",
+        "required": [
+          "title",
+          "slug"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 220
+          },
+          "excerpt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 1000000
+          },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cover_image": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "cover_image_alt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 255
+          },
+          "meta_title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 255
+          },
+          "meta_description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 320
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "borrador",
+              "publicado",
+              "programado"
+            ],
+            "default": "borrador"
+          },
+          "published_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Obligatorio y futuro cuando status=programado."
+          }
+        }
+      },
+      "OrderItemInput": {
+        "type": "object",
+        "required": [
+          "product_id",
+          "quantity"
+        ],
+        "properties": {
+          "product_id": {
+            "type": [
+              "integer",
+              "string"
+            ],
+            "minimum": 1
+          },
+          "variant_id": {
+            "type": [
+              "integer",
+              "string",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99
+          }
+        }
+      },
+      "OrderInput": {
+        "type": "object",
+        "required": [
+          "customer",
+          "items"
+        ],
+        "properties": {
+          "customer": {
+            "type": "object",
+            "required": [
+              "name",
+              "email",
+              "phone"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 150
+              },
+              "last_name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 150
+              },
+              "email": {
+                "type": "string",
+                "format": "email",
+                "maxLength": 190
+              },
+              "phone": {
+                "type": "string",
+                "maxLength": 30
+              },
+              "document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 40
+              }
+            }
+          },
+          "shipping": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Requerido si el pedido contiene productos físicos.",
+            "required": [
+              "recipient",
+              "address",
+              "city",
+              "department"
+            ],
+            "properties": {
+              "recipient": {
+                "type": "string",
+                "maxLength": 150
+              },
+              "address": {
+                "type": "string",
+                "maxLength": 255
+              },
+              "complement": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 255
+              },
+              "city": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "department": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "postal_code": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 20
+              },
+              "country": {
+                "type": "string",
+                "maxLength": 100,
+                "default": "Colombia"
+              }
+            }
+          },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 30,
+            "items": {
+              "$ref": "#/components/schemas/OrderItemInput"
+            }
+          }
+        }
+      },
+      "PaymentReportInput": {
+        "type": "object",
+        "required": [
+          "order_reference",
+          "email",
+          "method",
+          "receipt"
+        ],
+        "properties": {
+          "order_reference": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 190
+          },
+          "method": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "transaction_reference": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120
+          },
+          "receipt": {
+            "type": "string",
+            "format": "binary"
+          }
+        }
+      },
+      "DigitalFileUploadInput": {
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary"
+          },
+          "variant_id": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "description": "Opcional; usar para asociar el archivo a una variante."
+          }
+        }
+      },
+      "DigitalFileStateInput": {
+        "type": "object",
+        "required": [
+          "active"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "OrderStatusInput": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Estado destino permitido por el flujo de pedidos."
+          },
+          "comment": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 65535
+          }
+        }
+      },
+      "CommentInput": {
+        "type": "object",
+        "properties": {
+          "comment": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 65535
+          }
+        }
+      },
+      "ShippingInput": {
+        "type": "object",
+        "properties": {
+          "carrier": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120
+          },
+          "tracking_number": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120
+          },
+          "observations": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 65535
+          }
+        }
+      },
+      "InventoryAdjustmentInput": {
+        "type": "object",
+        "required": [
+          "product_id",
+          "delta"
+        ],
+        "properties": {
+          "product_id": {
+            "type": [
+              "integer",
+              "string"
+            ],
+            "minimum": 1
+          },
+          "variant_id": {
+            "type": [
+              "integer",
+              "string",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "delta": {
+            "type": "integer",
+            "minimum": -1000000,
+            "maximum": 1000000,
+            "not": {
+              "const": 0
+            }
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 65535
+          }
+        }
+      },
+      "SettingInput": {
+        "type": "object",
+        "required": [
+          "key"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "nombre_tienda",
+              "moneda",
+              "pais",
+              "impuesto_porcentaje",
+              "email_contacto",
+              "telefono_contacto",
+              "whatsapp",
+              "direccion_tienda",
+              "politica_envios",
+              "politica_devoluciones",
+              "costo_envio_base"
+            ]
+          },
+          "value": {
+            "type": [
+              "string",
+              "integer",
+              "null"
+            ],
+            "description": "Para costo_envio_base se requiere un monto no negativo con hasta dos decimales."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 255
+          }
+        }
+      },
+      "AdminUserCreateInput": {
+        "type": "object",
+        "required": [
+          "name",
+          "email",
+          "password",
+          "role_ids"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 190
+          },
+          "password": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 200,
+            "writeOnly": true
+          },
+          "role_ids": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": [
+                "integer",
+                "string"
+              ],
+              "minimum": 1
+            }
+          }
+        }
+      },
+      "AdminUserUpdateInput": {
+        "type": "object",
+        "required": [
+          "name",
+          "email",
+          "role_ids"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 190
+          },
+          "password": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 200,
+            "writeOnly": true
+          },
+          "role_ids": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": [
+                "integer",
+                "string"
+              ],
+              "minimum": 1
+            }
+          },
+          "active": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      }
+    }
+  }
+}

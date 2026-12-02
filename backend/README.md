@@ -81,6 +81,12 @@ Los errores usan `success: false` y `error.message`; algunas respuestas incluyen
 
 La tienda y el API deben compartir origen en producción. Las sesiones administrativas usan cookie `HttpOnly`, `SameSite=Strict` y Secure en HTTPS; no se habilita CORS abierto.
 
+### Swagger UI y contrato OpenAPI
+
+La documentación interactiva está en `backend/public/docs/` y usa el contrato versionado `backend/public/docs/openapi.json`. Con el document root del sitio apuntando a `backend/public`, abre `/docs/`; el JSON de OpenAPI también queda disponible en `/docs/openapi.json`. Swagger UI se carga desde jsDelivr, por lo que el navegador necesita acceso a Internet para mostrar la interfaz.
+
+El contrato cubre los endpoints de salud, autenticación, tienda pública y administración. Para probar operaciones administrativas desde Swagger UI, inicia sesión en el mismo origen, conserva la cookie de sesión y autoriza el esquema `csrfToken` con un token reciente obtenido de `/api/v1/auth/csrf` o de la respuesta del login. Cada operación indica el permiso administrativo requerido. La página lleva `noindex` y no se debe usar para publicar documentación SEO.
+
 ### Sesión administrativa y CSRF
 
 1. `GET /api/v1/auth/csrf` crea una sesión y devuelve `{ "token": "..." }`.

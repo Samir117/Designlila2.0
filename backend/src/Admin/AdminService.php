@@ -57,13 +57,18 @@ final class AdminService
         if (!in_array($key, self::PUBLIC_SETTINGS, true)) {
             throw new HttpException('This setting cannot be modified through the API.', 422);
         }
-        $value = Input::string($input, 'value', 65535, false, false);
         if ($key === 'costo_envio_base') {
-            $cents = Input::moneyCents(['value' => $value]);
+            $cents = Input::moneyCents($input, 'value');
+            if ($cents === null) {
+                throw new HttpException('Shipping cost is required.', 422);
+            }
             $value = Input::moneyFromCents($cents);
-        } elseif ($key === 'impuesto_porcentaje' && $value !== null
-            && !preg_match('/^(0|[1-9][0-9]{0,2})(?:\.[0-9]{1,2})?$/D', $value)) {
-            throw new HttpException('Tax percentage must be between 0 and 999.99.', 422);
+        } else {
+            $value = Input::string($input, 'value', 65535, false, false);
+            if ($key === 'impuesto_porcentaje' && $value !== null
+                && !preg_match('/^(0|[1-9][0-9]{0,2})(?:\.[0-9]{1,2})?$/D', $value)) {
+                throw new HttpException('Tax percentage must be between 0 and 999.99.', 422);
+            }
         }
 
         $statement = Connection::get()->prepare(

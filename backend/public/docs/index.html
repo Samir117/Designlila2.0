@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#7e3399" />
+    <title>API Design Lila · Documentación</title>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14/swagger-ui.css"
+      integrity="sha384-wxLW6kwyHktdDGr6Pv1zgm/VGJh99lfUbzSn6HNHBENZlCN7W602k9VkGdxuFvPn"
+      crossorigin="anonymous"
+    />
+    <style>
+      body {
+        margin: 0;
+        background: #f5f5f5;
+        color: #1e1e1e;
+        font-family: "Segoe UI", Arial, sans-serif;
+      }
+
+      .topbar {
+        display: none;
+      }
+
+      .swagger-ui .info .title {
+        color: #7e3399;
+      }
+
+      .swagger-ui .scheme-container {
+        box-shadow: none;
+      }
+
+      .load-error {
+        max-width: 760px;
+        margin: 48px auto;
+        padding: 24px;
+        border: 1px solid #e8c5f0;
+        border-radius: 12px;
+        background: #fff;
+        line-height: 1.5;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="swagger-ui" aria-label="Documentación de la API"></main>
+    <noscript>
+      <p class="load-error">Activa JavaScript para consultar la documentación interactiva.</p>
+    </noscript>
+    <script
+      src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14/swagger-ui-bundle.js"
+      integrity="sha384-wmyclcVGX/WhUkdkATwhaK1X1JtiNrr2EoYJ+diV3vj4v6OC5yCeSu+yW13SYJep"
+      crossorigin="anonymous"
+    ></script>
+    <script>
+      if (window.SwaggerUIBundle) {
+        window.ui = SwaggerUIBundle({
+          url: "./openapi.json",
+          dom_id: "#swagger-ui",
+          deepLinking: true,
+          displayRequestDuration: true,
+          filter: true,
+          persistAuthorization: false,
+          requestInterceptor: (request) => {
+            request.credentials = "same-origin";
+            return request;
+          },
+        });
+      } else {
+        document.getElementById("swagger-ui").innerHTML =
+          '<p class="load-error">No se pudo cargar Swagger UI. Revisa la conexión a Internet y vuelve a intentarlo.</p>';
+      }
+    </script>
+  </body>
+</html>
