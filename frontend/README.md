@@ -73,6 +73,43 @@ Variantes disponibles: `primary` (morado), `outline` (blanco con borde y texto m
 
 Los controles permanecen HTML nativo y son compatibles con `ngModel` o Reactive Forms. Cada componente standalone debe importar `ActionButton` y/o `FormField` desde `shared/ui`; los tokens y estados de foco están centralizados, y los estilos de campo aceptan los inputs nativos, select, textarea y fecha. Las etiquetas envuelven el control para asociarlo accesiblemente; el mensaje de error usa `role="alert"`.
 
+#### Iconos reutilizables
+
+`AppIcon` usa Lucide desde un CDN fijado a la versión `1.86.0`; no agrega una dependencia npm ni peso de iconos al bundle de Angular. Requiere conexión a `unpkg.com`. Usa el nombre Lucide en kebab-case, uno de los tamaños estándar y uno de los colores del sistema:
+
+```html
+<app-icon name="search" size="sm" color="accent" />
+<app-icon name="shopping-bag" size="md" color="heading" label="Bolsa de compras" />
+<app-icon [name]="iconName" size="lg" color="muted" />
+```
+
+Los tamaños son `sm` (16 px), `md` (24 px), `lg` (32 px) y `xl` (40 px). Los colores admitidos son `accent`, `heading`, `body`, `muted`, `success`, `danger`, `background` y `lilac`. Sin `label`, el icono es decorativo para lectores de pantalla; con `label`, se anuncia como imagen. El componente está exportado desde `shared/ui/index.ts`.
+
+#### Buscador reutilizable
+
+`AppSearch` proporciona un campo de búsqueda accesible sin botón; al pulsar Enter, el evento `search` emite el texto recortado. `[(value)]` permite sincronizarlo con el componente que lo usa. El icono es opcional; cuando se indica, `iconPosition` acepta `start` (antes del campo) o `end` (después del campo):
+
+```html
+<app-search
+  label="Buscar productos"
+  placeholder="Nombre del producto"
+  iconName="search"
+  iconPosition="start"
+  iconSize="sm"
+  [(value)]="searchTerm"
+  (search)="searchProducts($event)"
+/>
+
+<app-search
+  label="Buscar artículos"
+  [iconName]="null"
+  iconPosition="end"
+  (search)="searchArticles($event)"
+/>
+```
+
+`iconName` puede ser cualquier nombre Lucide válido o `null` para no mostrar icono. `iconPosition` admite `start` y `end`; `iconSize` y `iconColor` reutilizan las opciones de `AppIcon`. Importa `AppSearch` desde `shared/ui/index.ts` en el componente standalone que lo utilice.
+
 ## Desarrollo local
 
 Requiere Node.js compatible con Angular 21 (Node 20.19+, 22.12+ o 24+) y npm.

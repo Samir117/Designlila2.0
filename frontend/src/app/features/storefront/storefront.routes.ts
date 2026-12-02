@@ -4,31 +4,18 @@ import { StorefrontLayout } from './ui/storefront-layout';
 export const STOREFRONT_ROUTES: Routes = [
   {
     path: '',
-    pathMatch: 'full',
-    loadComponent: () =>
-      import('../home/page/inicio/inicio').then((module) => module.Inicio),
-    title: 'Inicio | Design Lila',
-    data: {
-      seo: {
-        description: 'Página de inicio de Design Lila en desarrollo.',
-        indexable: false,
-      },
-    },
-  },
-  {
-    path: '',
     component: StorefrontLayout,
     children: [
       {
         path: '',
+        pathMatch: 'full',
         loadComponent: () =>
-          import('./pages/home/home-page').then((module) => module.HomePage),
-        title: 'Papelería y regalos personalizados | Design Lila',
+          import('../home/page/inicio/inicio').then((module) => module.Inicio),
+        title: 'Inicio | Design Lila',
         data: {
           seo: {
-            description:
-              'Detalles personalizados para celebrar momentos especiales.',
-            indexable: true,
+            description: 'Página de inicio de Design Lila en desarrollo.',
+            indexable: false,
           },
         },
       },

@@ -2,10 +2,9 @@
 
 :root {
   color-scheme: light;
-  font-family: "Segoe UI", Arial, sans-serif;
+  font-family: "Imprima", Arial, sans-serif;
   color: var(--color-body);
   background: var(--color-background);
-  font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 
@@ -24,9 +23,8 @@
   --color-danger: #a12626;
   --color-danger-soft: #fff8f8;
 
-  --font-display: Georgia, "Times New Roman", serif;
-  --font-body: "Segoe UI", Arial, sans-serif;
-  --content-width: 1180px;
+  --font-display: "Imprima", Arial, sans-serif;
+  --font-body: "Imprima", Arial, sans-serif;
   --radius-card: 24px;
   --radius-pill: 999px;
 }

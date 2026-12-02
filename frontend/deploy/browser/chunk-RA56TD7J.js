@@ -1,0 +1,1 @@
+import{$a as t,Ha as n,ab as o,sb as a}from"./chunk-47XQKKX5.js";var c=class i{static \u0275fac=function(e){return new(e||i)};static \u0275cmp=n({type:i,selectors:[["app-inicio"]],decls:2,vars:0,template:function(e,m){e&1&&(t(0,"p"),a(1,"inicio works!"),o())},encapsulation:2})};export{c as Inicio};

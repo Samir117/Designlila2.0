@@ -1,23 +1,15 @@
 import { Component } from '@angular/core';
-import { RouterLink, RouterOutlet } from '@angular/router';
+import { RouterOutlet } from '@angular/router';
+import { NavbarComponent } from '../../../shared/ui/navbar.component/navbar.component';
 
 @Component({
   selector: 'app-storefront-layout',
   standalone: true,
-  imports: [RouterLink, RouterOutlet],
+  imports: [NavbarComponent, RouterOutlet],
   template: `
     <a class="skip-link" href="#main-content">Saltar al contenido</a>
     <div class="storefront">
-      <header class="site-header">
-        <a class="brand" routerLink="/" aria-label="Design Lila, inicio">
-          <span class="brand-mark" aria-hidden="true">dl</span>
-          <span>Design Lila</span>
-        </a>
-        <nav aria-label="Navegación principal">
-          <a routerLink="/" fragment="catalogo">Tienda</a>
-          <a routerLink="/blog/">Ideas</a>
-        </nav>
-      </header>
+      <app-navbar />
       <main id="main-content" tabindex="-1">
         <router-outlet />
       </main>
