@@ -4,6 +4,19 @@ import { StorefrontLayout } from './ui/storefront-layout';
 export const STOREFRONT_ROUTES: Routes = [
   {
     path: '',
+    pathMatch: 'full',
+    loadComponent: () =>
+      import('../home/page/inicio/inicio').then((module) => module.Inicio),
+    title: 'Inicio | Design Lila',
+    data: {
+      seo: {
+        description: 'Página de inicio de Design Lila en desarrollo.',
+        indexable: false,
+      },
+    },
+  },
+  {
+    path: '',
     component: StorefrontLayout,
     children: [
       {
