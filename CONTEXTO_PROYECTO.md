@@ -25,7 +25,7 @@ Migrar completamente la tienda Design Lila desde WordPress a una aplicación pro
 - El build de Angular se genera localmente en `frontend/deploy/browser` y se versiona para cPanel. `.cpanel.yml` despliega backend y frontend solamente a `dev.designlila.com`; no publicar en el dominio principal sin autorización expresa.
 - Angular usa prerenderizado estático (SSG) para portada, productos y categorías activas desde la API. El build predeterminado es staging `noindex`; el build de producción es explícito y genera sitemap solo para HTML indexable.
 - El panel Angular implementa login con sesión/CSRF y CRUD administrativo para productos simples y con variantes, precios de oferta y categorías, usando los endpoints existentes de la API. Los cambios de catálogo se guardan en MariaDB sin redesplegar el frontend.
-- El módulo Blog incluye panel Angular, API PHP y páginas públicas. Su migración SQL está en `backend/database/migrations/20261126_create_blog.sql`, pero debe revisarse y aplicarse manualmente; no se ha ejecutado sobre la base de datos. El editor guarda texto plano y referencias de portada por URL/ruta, no sube archivos.
+- El módulo Blog incluye panel Angular, API PHP y páginas públicas. La migración `backend/database/migrations/20261126_create_blog.sql` ya se aplicó en `designli_database`; el postflight confirmó la tabla, la FK del autor y el permiso para los roles administrativos. El editor guarda texto plano y referencias de portada por URL/ruta, no sube archivos.
 - Limitaciones del catálogo administrativo: imágenes se gestionan por URL/ruta, no mediante carga de archivos; las ofertas no tienen programación por fecha; el stock requiere el endpoint de ajustes de inventario. Los cambios no regeneran HTML prerenderizado ni sitemap.
 - Las plantillas visuales de los componentes están actualmente dentro de los archivos TypeScript (propiedad `template`/`styles`); Angular no genera un `.html` fuente por componente. El build SSG genera HTML compilado por ruta, no por componente.
 
@@ -74,8 +74,8 @@ Cada movimiento debe quedar registrado en movimientos_inventario.
 ## Base de datos
 Nombre: designli_database.
 
-Tiene 19 tablas físicas y 2 vistas.
-La tabla de artículos del blog aún no existe en esa base. La migración `backend/database/migrations/20261126_create_blog.sql` está preparada, pero debe aplicarse manualmente después del respaldo y de validar las consultas de preflight que incluye.
+El dump inicial del 2 de diciembre de 2026 tenía 19 tablas físicas y 2 vistas. Después se aplicaron en `designli_database` las migraciones de Blog y pedidos digitales, agregando cuatro tablas; la base queda con 23 tablas físicas y 2 vistas.
+La usuaria ejecutó ambas migraciones y compartió el postflight y un dump actualizado: las cuatro tablas nuevas son InnoDB; existen los campos `tipo_entrega` y `requiere_envio`; las direcciones son nullable; las claves foráneas e índices están presentes; `blog.gestionar` está asignado a `Administrador` y `Superadministrador`; y los cuatro CHECK constraints defensivos están activos. La revisión final no detectó ajustes adicionales de esquema. No se conectó directamente al servidor.
 
 Tablas principales:
 - categorias
@@ -97,6 +97,10 @@ Tablas principales:
 - pedido_historial_estados
 - envios
 - redirecciones_seo
+- articulos_blog
+- producto_archivos_digitales
+- pedido_descargas
+- pedido_descargas_eventos
 
 Vistas:
 - vw_inventario_productos
@@ -122,13 +126,17 @@ Las tablas comerciales todavía no tienen productos ni pedidos de prueba.
 - Ventas
 
 ## Estado del proyecto
-La fase de diseño y ajustes principales de la base de datos está terminada.
+La fase de diseño y ajustes principales de la base de datos está terminada. Las migraciones de Blog y pedidos digitales, el postflight y el dump actualizado fueron revisados el 2 de diciembre de 2026; no quedan cambios de esquema pendientes para comenzar el backend.
 Las relaciones de pedidos, pagos y movimientos de inventario están verificadas.
 La política de descuento de inventario está confirmada.
 La migración SEO sigue pendiente de aprobación de URLs y redirecciones, aunque la infraestructura SSG ya está preparada. El entorno de pruebas siempre debe quedar `noindex`; el build de producción indexable no debe desplegarse hasta migrar el contenido real, conciliar los slugs con el inventario y aprobar las redirecciones. No publicar la migración ni cambiar slugs sin esa revisión.
 
 ## Próximos pasos pendientes
-- **Pendiente: base de datos del Blog.** Respaldar la base de pruebas; ejecutar primero las consultas de preflight de `backend/database/migrations/20261126_create_blog.sql`; confirmar `usuarios.id` como `INT UNSIGNED` en InnoDB y las columnas de `permisos`, `roles` y `rol_permisos`; luego ejecutar el script completo y comprobar sus consultas postflight. No ejecutar en producción sin autorización.
+- **Pendiente: configurar la tarifa base de envío.** El dump inicial no contenía `configuracion.costo_envio_base`; la usuaria dejó la tarifa pendiente. Definirla antes de habilitar el checkout físico, pues el backend responde 503 si falta.
+- **Pendiente: validar Blog de extremo a extremo.** La migración y el postflight están completos; falta ejecutar validación PHP y pruebas integradas en un entorno con PHP 8.4 y conexión a `designli_database`.
+- **Implementado en código, pendiente de validación integrada:** CRUD `delivery_type`, carga de PDF/ZIP privados, checkout físico/digital/mixto, envío y stock físico, concesión de descargas al aprobar pagos, email SMTP con reintento, descarga con límite/expiración/auditoría, y revocación al cancelar/reembolsar. Ejecutar validaciones en PHP 8.4, Composer y MariaDB antes de declarar estable el contrato.
+- Configurar SMTP, `APP_BASE_URL` HTTPS y `DOWNLOAD_TOKEN_SECRET` en el `.env` del servidor; no compartir ni versionar estos secretos.
+- Implementar el módulo frontend de gestión de pedidos y archivos digitales después de validar los contratos del backend físico/digital.
 - Completar la integración de SEO antes de cambiar slugs o publicar la migración: recopilar las URLs indexadas actuales, metadatos, sitemap.xml, robots.txt, canonicales, datos estructurados y reglas de redirección; contrastarlos con las rutas del nuevo sitio.
 - Replicar en Angular la salida SEO necesaria para las páginas públicas y conservar las URLs actuales cuando sea posible.
 - Antes de producción, resolver y probar cómo mantener sincronizados el HTML prerenderizado, canonicales/metadatos y `sitemap.xml` cada vez que el catálogo cambie desde el administrador, sin una subida manual ni un redeploy de frontend. Evaluar mecanismo compatible con el hosting (por ejemplo regeneración/publicación automática segura o SSR) y demostrar creación, edición, cambio de precio, baja lógica y categoría con respuesta HTML rastreable actualizada. No habilitar indexación de producción hasta completar esta validación.

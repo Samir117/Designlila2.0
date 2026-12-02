@@ -4,6 +4,7 @@ deployment:
     - export DEPLOYPATH=/home/designli/dev.designlila.com
     - /bin/mkdir -p $DEPLOYPATH/backend
     - /bin/cp -R backend/. $DEPLOYPATH/backend/
+    - cd $DEPLOYPATH/backend && composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
     - /bin/rm -f $DEPLOYPATH/backend/public/db-check-temporary.php
     - /bin/rm -rf $DEPLOYPATH/backend/public/frontend-hosting-probe $DEPLOYPATH/backend/public/angular-hosting-probe
     - /bin/cp -R frontend/deploy/browser/. $DEPLOYPATH/backend/public/

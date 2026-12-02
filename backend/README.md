@@ -4,7 +4,8 @@ API REST para la tienda y su panel administrativo. Está implementada para PHP 8
 
 ## Requisitos y configuración
 
-- PHP 8.4 con `pdo_mysql`, `mbstring` y `fileinfo`.
+- PHP 8.4 con `pdo_mysql`, `mbstring`, `fileinfo` y `zip`.
+- Composer para instalar PHPMailer, usado por la entrega de correo SMTP.
 - Acceso a la base de datos MariaDB existente.
 - Document root del sitio apuntando a `backend/public`; conserva `.env` y `storage` fuera de la raíz pública.
 
@@ -14,6 +15,16 @@ En local, copia `.env.example` a `.env` dentro de `backend` y completa las varia
 APP_DEBUG=false
 APP_SETUP_TOKEN=
 SESSION_COOKIE_SECURE=true
+APP_BASE_URL=https://example.com
+DOWNLOAD_TOKEN_SECRET=
+
+MAIL_HOST=
+MAIL_PORT=587
+MAIL_USERNAME=
+MAIL_PASSWORD=
+MAIL_ENCRYPTION=tls
+MAIL_FROM_ADDRESS=
+MAIL_FROM_NAME=Design Lila
 
 DB_HOST=localhost
 DB_PORT=3306
@@ -23,7 +34,7 @@ DB_PASSWORD=
 DB_CHARSET=utf8mb4
 ```
 
-No agregues `.env`, comprobantes, credenciales ni el volcado SQL a Git. Si Composer está instalado, ejecuta `composer dump-autoload` desde `backend`; sin `vendor/`, el punto de entrada usa el autoloader incluido.
+No agregues `.env`, archivos de clientes, credenciales ni el volcado SQL a Git. Ejecuta `composer install --no-dev` desde `backend`; el despliegue cPanel también instala las dependencias. El `DOWNLOAD_TOKEN_SECRET` debe tener al menos 32 caracteres aleatorios y mantenerse estable para poder reenviar enlaces ya emitidos; cambiarlo no invalida los enlaces enviados, pero impedirá reconstruirlos para un reenvío. Configura SMTP y los secretos directamente en el `.env` del servidor, nunca en el repositorio ni en el chat. La tienda/API deben usar HTTPS para que los enlaces de descarga solo viajen cifrados.
 
 Prueba local de conexión:
 
@@ -91,13 +102,14 @@ No se requiere CSRF para solicitudes de lectura (`GET`). El usuario obtiene acce
 | `GET /api/v1/blog/{slug}` | Detalle de un artículo público |
 | `POST /api/v1/orders` | Checkout de invitado |
 | `POST /api/v1/payments/report` | Reportar pago y adjuntar comprobante |
+| `GET /api/v1/digital-downloads/{token}` | Descargar un archivo digital con acceso autorizado |
 
 El catálogo admite `page`, `per_page` (máximo 100), `category` (slug), `search`, `featured=1` y `sort` (`newest`, `name`, `price_asc`, `price_desc`). La respuesta paginada contiene `items` y `pagination`. `in_stock` es un indicador booleano numérico; no revela las unidades disponibles.
-Los registros de catálogo se devuelven con los nombres de columna existentes en español (`nombre`, `precio`, `categoria_id`, etc.); los campos agregados incluyen `categoria`, `in_stock` e `imagen`. Los detalles incluyen `images` y `variants`; `atributos` de cada variante se serializa como objeto JSON.
+Los registros de catálogo se devuelven con los nombres de columna existentes en español (`nombre`, `precio`, `categoria_id`, `tipo_entrega`, etc.); los campos agregados incluyen `categoria`, `in_stock` e `imagen`. Los detalles incluyen `images` y `variants`; `atributos` de cada variante se serializa como objeto JSON.
 
 ### Checkout
 
-El servidor vuelve a consultar precio, estado y disponibilidad; nunca confía en precios enviados por el navegador. El coste del envío se lee de `configuracion.costo_envio_base`. Configúralo en el panel antes de habilitar pedidos; si falta o no es válido, el checkout responde 503.
+El servidor vuelve a consultar precio, estado y disponibilidad; nunca confía en precios enviados por el navegador. `shipping` es obligatorio si el carrito contiene al menos un producto físico; los pedidos solo digitales no requieren dirección, registro de envío ni tarifa. Los carritos mixtos sí requieren envío. El coste del envío se lee de `configuracion.costo_envio_base` y se cobra solo cuando `requires_shipping` es `true`. Configúralo antes de habilitar pedidos físicos; si falta o no es válido, esos checkouts responden 503.
 Aunque `impuesto_porcentaje` se entrega en la configuración pública y puede administrarse, actualmente no se suma al total: el esquema existente no conserva la tasa aplicada al pedido. Mantén ese valor en `0` hasta acordar la regla fiscal y cómo guardar su snapshot.
 
 Ejemplo de `POST /api/v1/orders`:
@@ -127,7 +139,8 @@ Ejemplo de `POST /api/v1/orders`:
 }
 ```
 
-Los artículos deben tener entre 1 y 99 unidades (máximo 30 líneas). La respuesta contiene referencia, desglose y total calculados por el servidor. El pedido crea una instantánea de nombres, SKU, precio y variante. El stock **no se descuenta al crear el pedido**; se valida otra vez y se descuenta transaccionalmente al aprobar el pago. No se reserva stock entre esos dos momentos.
+Los artículos deben tener entre 1 y 99 unidades (máximo 30 líneas). La respuesta contiene referencia, `requires_shipping`, desglose y total calculados por el servidor. El pedido guarda instantáneas de nombres, SKU, precio, variante y tipo de entrega. El stock físico **no se descuenta al crear el pedido**; se valida otra vez y se descuenta transaccionalmente al aprobar el pago. Los productos digitales no consultan ni modifican inventario. No se reserva stock entre esos dos momentos.
+Para una compra solo digital, omite la propiedad `shipping`; para un carrito mixto incluye los datos completos de envío.
 
 ### Reporte de pago
 
@@ -144,10 +157,13 @@ Todos requieren sesión y permiso correspondiente. Las operaciones que cambian d
 | `POST /api/v1/admin/products` | `productos.crear` |
 | `PUT /api/v1/admin/products/{id}` | `productos.editar` |
 | `DELETE /api/v1/admin/products/{id}` | `productos.eliminar` |
+| `GET /api/v1/admin/products/{id}/digital-files` | `productos.ver` |
+| `POST /api/v1/admin/products/{id}/digital-files`, `PATCH /api/v1/admin/products/{id}/digital-files/{fileId}` | `productos.editar` |
 | `GET /api/v1/admin/blog`, `GET /api/v1/admin/blog/{id}` | `blog.gestionar` |
 | `POST /api/v1/admin/blog`, `PUT /api/v1/admin/blog/{id}`, `DELETE /api/v1/admin/blog/{id}` | `blog.gestionar` |
 | `GET /api/v1/admin/orders`, `GET /api/v1/admin/orders/{id}` | `pedidos.ver` |
 | `POST /api/v1/admin/orders/{id}/status` | `pedidos.gestionar` |
+| `POST /api/v1/admin/orders/{id}/digital-delivery/resend` | `pedidos.gestionar` |
 | `GET /api/v1/admin/payments`, `POST /api/v1/admin/payments/{id}/approve`, `POST /api/v1/admin/payments/{id}/reject`, `GET /api/v1/admin/payments/{id}/receipt` | `pagos.validar` |
 | `GET /api/v1/admin/shipments`, `PATCH /api/v1/admin/orders/{id}/shipping` | `envios.gestionar` |
 | `GET /api/v1/admin/customers` | `clientes.ver` |
@@ -163,17 +179,44 @@ Los listados paginados aceptan `page` y `per_page` (máximo 100); pedidos, pagos
 
 El panel permite guardar borradores, publicar artículos y programar su publicación. El editor guarda el cuerpo como texto plano y la portada como URL HTTPS o ruta del sitio; no carga archivos ni almacena HTML enriquecido. Los artículos programados se vuelven públicos al alcanzar `publicado_at`, sin requerir un proceso cron.
 
-El módulo requiere aplicar manualmente `backend/database/migrations/20261126_create_blog.sql` sobre MariaDB después de respaldar la base de datos. Ejecuta primero las consultas de preflight que aparecen al inicio del archivo: confirma que `usuarios.id` sea `INT UNSIGNED` y pertenezca a InnoDB, y que existan las columnas requeridas de `permisos`, `roles` y `rol_permisos`. Si los resultados no coinciden, detente y ajusta la migración al esquema real antes de ejecutar el resto. El archivo crea `articulos_blog` con relación foránea al autor, registra el permiso `blog.gestionar` y lo asigna a los roles `Superadministrador` y `Administrador`; al final consulta la tabla, relación y permisos creados. No se ejecuta durante las solicitudes de la API. Una vez aplicada, las rutas administrativas requieren sesión, CSRF para escritura y ese permiso.
+La migración `backend/database/migrations/20261126_create_blog.sql` ya se aplicó en `designli_database` y su postflight confirmó `articulos_blog`, la relación con `usuarios` y el permiso `blog.gestionar` para `Superadministrador` y `Administrador`. **No vuelvas a ejecutarla en esa base.** Para inicializar otra base, compara primero el esquema, respáldala y ejecuta el script una vez; sus referencias apuntan explícitamente a `designli_database`, así que cambia ese nombre si el nuevo entorno usa otro esquema.
 
 El cuerpo de `POST /api/v1/admin/blog` y `PUT /api/v1/admin/blog/{id}` usa `title`, `slug`, `excerpt`, `content`, `category`, `tags` (lista de textos), `cover_image`, `cover_image_alt`, `meta_title`, `meta_description`, `status` (`borrador`, `publicado` o `programado`) y `published_at` en formato `YYYY-MM-DDTHH:mm` para programación. El título y el slug son obligatorios; publicar requiere contenido; el slug debe ser único.
 
 Las rutas públicas Angular `/blog` y `/blog/{slug}` están conectadas a estos endpoints y permanecen en `noindex` hasta completar la revisión SEO del sitio. Las páginas estáticas de producción y el sitemap no se actualizan automáticamente al publicar un artículo; debe resolverse ese flujo antes de habilitar indexación.
 
+### Productos y pedidos digitales
+
+La migración `backend/database/migrations/20261202_add_digital_products_and_order_downloads.sql` ya se aplicó en `designli_database` y el postflight confirmó sus tablas, columnas, nulabilidad y claves foráneas. **No vuelvas a ejecutarla en esa base.** `tipo_entrega` es independiente de `inventory_mode`; cada línea conserva su tipo. Los pedidos digitales no necesitan dirección ni registro de envío; los carritos mixtos sí. El inventario se descuenta solo para líneas físicas al aprobar el pago. Los accesos se conceden por archivo y línea, no por unidad, y permiten cinco descargas en 30 días. Se admiten archivos compartidos por producto y archivos específicos de variante.
+
+Para inicializar otra base:
+
+1. Haz un respaldo de la base de pruebas.
+2. Ejecuta solo `backend/database/preflight/20261202_check_blog_and_digital_schema.sql`. El dump compartido muestra que las tablas referenciadas usan InnoDB y que sus IDs son `BIGINT UNSIGNED`; la migración propuesta ya alinea las nuevas FK con ese tipo. Confirma que el servidor conserve esos motores, tipos y columnas antes de aplicar cambios.
+3. Si cualquier nombre, tipo o motor difiere, detente y ajusta la migración; no ejecutes el resto a ciegas.
+4. Cambia las referencias explícitas de `designli_database` en el preflight y la migración al nombre del nuevo esquema, ejecuta el script una sola vez y comprueba las consultas postflight.
+
+#### Productos y archivos
+
+El CRUD de productos acepta `delivery_type` (`fisico` o `digital`), independiente de `inventory_mode` (`simple` o `variantes`). Si `delivery_type` es `digital`, `stock_control` debe ser `false`; el panel de inventario excluye esos productos y el endpoint de ajustes los rechaza. Los productos antiguos conservan `fisico` por defecto. El tipo de entrega no se puede cambiar después de que el producto aparezca en un pedido.
+
+El detalle administrativo de un producto digital incluye `digital_files`. También se pueden listar en `GET /api/v1/admin/products/{id}/digital-files`. Para subir un archivo, envía `multipart/form-data` a `POST /api/v1/admin/products/{id}/digital-files` con el campo `file`; opcionalmente incluye `variant_id` para asociarlo a una variante. Los archivos compartidos se guardan sin `variant_id`. Solo se aceptan PDF y ZIP hasta 25 MiB; el ZIP se inspecciona para rechazar ejecutables, scripts y archivos comprimidos anidados. En el servidor habilita `ext-zip` y permite cargas de al menos 25 MiB (`upload_max_filesize=26M`, `post_max_size=27M`). Cada archivo otorga cinco descargas durante 30 días. Los archivos se guardan en `backend/storage/digital-products`, fuera de `public`; la API nunca devuelve su ruta privada.
+
+`PATCH /api/v1/admin/products/{id}/digital-files/{fileId}` recibe `{"active": false}` para dejar de ofrecer un archivo a nuevas compras. La desactivación no elimina el archivo ni interrumpe accesos ya concedidos.
+
+#### Entrega y acceso
+
+Al aprobar un pago, el backend concede accesos dentro de la misma transacción del pago y envía automáticamente los enlaces por SMTP. El enlace contiene un token HMAC que se valida contra el hash guardado; no se almacena el token en claro. Mantén `DOWNLOAD_TOKEN_SECRET` estable. Configura `APP_BASE_URL` como el origen HTTPS del sitio, y completa `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_ENCRYPTION` (`tls` o `ssl`), `MAIL_FROM_ADDRESS` y `MAIL_FROM_NAME` en el `.env` del servidor.
+
+Si el pago queda aprobado pero falla el SMTP, la API responde 502 con `payment_status: "aprobado"` y el endpoint de reenvío en `error.details`; el error no revierte el pago. `POST /api/v1/admin/orders/{id}/digital-delivery/resend` permite reintentar sin restablecer el contador ni cambiar la vigencia. `GET /api/v1/digital-downloads/{token}` exige pago aprobado, pedido no cancelado/reembolsado, acceso vigente, archivo intacto y descargas disponibles; registra los eventos en `pedido_descargas_eventos` y transmite el archivo como adjunto.
+
+Cancelar o reembolsar revoca los accesos. Al marcar un pedido como `reembolsado`, el operador debe haber realizado primero el reembolso por el medio de pago utilizado; el backend registra el estado, no ejecuta la transacción financiera. El stock físico se restaura automáticamente si el reembolso ocurre antes del despacho. Después del despacho, el stock se ajusta manualmente cuando la devolución haya sido recibida. Los reembolsos aparecen como `estado: "reembolsado"` en pagos.
+
 ### Gestión de productos e inventario
 
 Las categorías aceptan `name`, `slug`, `parent_id`, `description`, `image`, `meta_title`, `meta_description` y `order`.
 
-Los productos aceptan `category_id`, `sku`, `name`, `slug`, `description`, `short_description`, `price`, `sale_price`, `stock_control`, `minimum_stock`, `weight`, `meta_title`, `meta_description`, `featured` e `inventory_mode`. Montos (`price`, `sale_price`) deben ser cadenas decimales. Los productos admiten inventario `simple` o `variantes`; el modo no se puede cambiar después de crear el producto. Para editar variantes se envía la lista `variants`, por ejemplo:
+Los productos aceptan `category_id`, `sku`, `name`, `slug`, `description`, `short_description`, `price`, `sale_price`, `stock_control`, `minimum_stock`, `weight`, `meta_title`, `meta_description`, `featured`, `inventory_mode` y `delivery_type`. Montos (`price`, `sale_price`) deben ser cadenas decimales. `inventory_mode` admite `simple` o `variantes` y no se cambia después de crear el producto; `delivery_type` admite `fisico` o `digital`. Para un producto digital envía `stock_control: false`. Para editar variantes se envía la lista `variants`, por ejemplo:
 
 ```json
 {
@@ -215,7 +258,10 @@ Los usuarios administrativos se crean con `POST /api/v1/admin/users` y `{ "name"
 
 - Transiciones de pedido: `POST /api/v1/admin/orders/{id}/status` con `{ "status": "...", "comment": "..." }`. Las transiciones inválidas responden 409.
 - Aprobar/rechazar pago: `POST /api/v1/admin/payments/{id}/approve` o `/reject`, opcionalmente con `{ "comment": "..." }`.
-- Al aprobar, el servidor valida y descuenta stock dentro de una transacción; si no hay existencias suficientes, no confirma el pago ni aplica movimientos parciales.
+- Al aprobar, el servidor valida y descuenta el stock físico dentro de una transacción; si no hay existencias suficientes o faltan archivos digitales activos, no confirma el pago ni aplica movimientos parciales. La aprobación devuelve `digital_delivery: "sent"` o `"not_applicable"`.
+- Si el correo falla después de confirmar el pago, responde 502 con el pago ya aprobado y una ruta de reintento en `error.details`; no vuelvas a aprobar el mismo reporte.
+- Marca un pedido como `reembolsado` solo después de completar el reembolso externo. Antes del despacho, el stock físico se restaura automáticamente; después, la devolución se registra con el endpoint de ajuste de inventario cuando el producto regrese.
+- `GET /api/v1/admin/orders/{id}` incluye `digital_downloads` con nombre de archivo, expiración, contador y estado del acceso; nunca devuelve tokens ni rutas privadas.
 - Envío: `PATCH /api/v1/admin/orders/{id}/shipping` con `status` (`en_preparacion`, `listo_para_envio`, `enviado`, `entregado`) y opcionalmente `carrier`, `tracking_number` y `observations`. El estado del pedido y sus fechas de envío se actualizan juntos.
 
 ## Despliegue en cPanel
@@ -224,9 +270,9 @@ El archivo `.cpanel.yml` publica el backend y el build estático incluido del fr
 
 1. Desde `frontend`, ejecuta `npm ci` y `npm run build`; verifica que `frontend/deploy/browser/index.html` tenga HTML prerenderizado y conserve `noindex, nofollow`.
 2. Haz commit y push a `main`, incluyendo el artefacto generado en `frontend/deploy/browser`.
-3. En cPanel, ejecuta **Update from Remote** y luego **Deploy HEAD Commit**. El archivo de despliegue tiene como destino únicamente el entorno `dev.designlila.com`.
+3. En cPanel, ejecuta **Update from Remote** y luego **Deploy HEAD Commit**. El archivo de despliegue tiene como destino únicamente el entorno `dev.designlila.com`; Composer debe estar disponible en el entorno de despliegue.
 4. Conserva el document root del subdominio en `/home/designli/dev.designlila.com/backend/public`.
-5. Crea `/home/designli/dev.designlila.com/backend/.env` con las credenciales de la base de pruebas; cPanel no lo reemplaza durante el despliegue.
+5. Crea `/home/designli/dev.designlila.com/backend/.env` con las credenciales de la base de pruebas, los secretos de descarga y la configuración SMTP; cPanel no lo reemplaza durante el despliegue.
 6. Verifica `https://dev.designlila.com/`, `https://dev.designlila.com/admin/login`, `https://dev.designlila.com/api/v1/health` y `https://dev.designlila.com/api/v1/health/database`.
 
 El push por sí solo no despliega los cambios: el paso de despliegue se inicia desde cPanel. No apuntes este flujo al dominio principal; cualquier despliegue de producción requiere autorización expresa de la usuaria.

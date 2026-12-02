@@ -72,7 +72,7 @@ final class CatalogService
         $sql = "SELECT p.id, p.categoria_id, c.nombre AS categoria, p.sku, p.nombre, p.slug,
                        p.descripcion, p.descripcion_corta, p.precio, p.precio_oferta,
                        p.controlar_stock, p.peso, p.meta_title, p.meta_description,
-                       p.destacado, p.modo_inventario, p.created_at{$inventoryColumns},
+                       p.destacado, p.modo_inventario, p.tipo_entrega, p.created_at{$inventoryColumns},
                        CASE WHEN p.controlar_stock = 0 THEN 1
                             WHEN p.modo_inventario = 'simple' THEN (p.stock > 0)
                             ELSE EXISTS (
@@ -101,7 +101,7 @@ final class CatalogService
         $sql = 'SELECT p.id, p.categoria_id, c.nombre AS categoria, p.sku, p.nombre, p.slug,
                        p.descripcion, p.descripcion_corta, p.precio, p.precio_oferta,
                        p.controlar_stock, p.peso, p.meta_title, p.meta_description,
-                       p.destacado, p.modo_inventario, p.created_at,
+                       p.destacado, p.modo_inventario, p.tipo_entrega, p.created_at,
                        CASE WHEN p.controlar_stock = 0 THEN 1
                             WHEN p.modo_inventario = \'simple\' THEN (p.stock > 0)
                             ELSE EXISTS (
@@ -260,6 +260,7 @@ final class CatalogService
                 'meta_description' => $existing['meta_description'],
                 'featured' => $existing['destacado'],
                 'inventory_mode' => $existing['modo_inventario'],
+                'delivery_type' => $existing['tipo_entrega'],
             ], $input);
             if ($existing !== null && isset($input['inventory_mode']) && $input['inventory_mode'] !== $existing['modo_inventario']) {
                 throw new HttpException('Inventory mode cannot be changed after product creation.', 409);
@@ -284,7 +285,23 @@ final class CatalogService
             if ($salePrice !== null && $salePrice >= $price) {
                 throw new HttpException('Sale price must be lower than the regular price.', 422);
             }
-            $stockControl = Input::boolean($data, 'stock_control', true);
+            $deliveryType = $data['delivery_type'] ?? 'fisico';
+            if (!in_array($deliveryType, ['fisico', 'digital'], true)) {
+                throw new HttpException('Invalid delivery type.', 422);
+            }
+            if ($existing !== null && $deliveryType !== $existing['tipo_entrega']) {
+                $orders = $pdo->prepare(
+                    'SELECT 1 FROM detalle_pedido WHERE producto_id = :id LIMIT 1'
+                );
+                $orders->execute(['id' => $id]);
+                if ($orders->fetchColumn() !== false) {
+                    throw new HttpException('Delivery type cannot be changed after the product has been ordered.', 409);
+                }
+            }
+            $stockControl = Input::boolean($data, 'stock_control', $deliveryType !== 'digital');
+            if ($deliveryType === 'digital' && $stockControl) {
+                throw new HttpException('Digital products cannot control stock.', 422);
+            }
             $stock = Input::integer($data + ['stock' => 0], 'stock', 0, 4294967295);
             if ($existing === null && $stock !== 0) {
                 throw new HttpException('Set initial stock through the inventory adjustment endpoint.', 422);
@@ -316,22 +333,23 @@ final class CatalogService
                 'sale_price' => $salePrice === null ? null : Input::moneyFromCents($salePrice),
                 'stock_control' => (int) $stockControl,
                 'stock' => $mode === 'variantes' ? 0 : $stock,
-                'minimum_stock' => $mode === 'variantes' ? 0 : $minimumStock,
+                'minimum_stock' => $mode === 'variantes' || $deliveryType === 'digital' ? 0 : $minimumStock,
                 'weight' => $weight,
                 'meta_title' => $metaTitle,
                 'meta_description' => $metaDescription,
                 'featured' => (int) $featured,
                 'inventory_mode' => $mode,
+                'delivery_type' => $deliveryType,
             ];
 
             if ($id === null) {
                 $statement = $pdo->prepare(
                     'INSERT INTO productos
                      (categoria_id, sku, nombre, slug, descripcion, descripcion_corta, precio, precio_oferta,
-                      controlar_stock, stock, stock_minimo, peso, meta_title, meta_description, destacado, modo_inventario, estado)
+                     controlar_stock, stock, stock_minimo, peso, meta_title, meta_description, destacado, modo_inventario, tipo_entrega, estado)
                      VALUES
                      (:category_id, :sku, :name, :slug, :description, :short_description, :price, :sale_price,
-                      :stock_control, :stock, :minimum_stock, :weight, :meta_title, :meta_description, :featured, :inventory_mode, 1)'
+                     :stock_control, :stock, :minimum_stock, :weight, :meta_title, :meta_description, :featured, :inventory_mode, :delivery_type, 1)'
                 );
                 $statement->execute($values);
                 $id = (int) $pdo->lastInsertId();
@@ -342,7 +360,8 @@ final class CatalogService
                      descripcion = :description, descripcion_corta = :short_description, precio = :price,
                      precio_oferta = :sale_price, controlar_stock = :stock_control, stock = :stock,
                      stock_minimo = :minimum_stock, peso = :weight, meta_title = :meta_title,
-                     meta_description = :meta_description, destacado = :featured, modo_inventario = :inventory_mode
+                     meta_description = :meta_description, destacado = :featured, modo_inventario = :inventory_mode,
+                     tipo_entrega = :delivery_type
                      WHERE id = :id'
                 );
                 $statement->execute($values);
@@ -419,6 +438,7 @@ final class CatalogService
         );
         $variants->execute(['id' => $id]);
         $product['variants'] = self::decodeVariantAttributes($variants->fetchAll());
+        $product['digital_files'] = DigitalFileService::listForProduct($id);
 
         return $product;
     }

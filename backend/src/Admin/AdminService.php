@@ -144,18 +144,24 @@ final class AdminService
     {
         [$page, $perPage] = self::pagination($query);
         $search = isset($query['search']) ? mb_substr($query['search'], 0, 100) : '';
-        $where = $search === '' ? '' : ' WHERE sku LIKE :search_sku OR nombre LIKE :search_name OR categoria LIKE :search_category';
+        $where = $search === ''
+            ? " WHERE p.tipo_entrega = 'fisico'"
+            : " WHERE p.tipo_entrega = 'fisico' AND (v.sku LIKE :search_sku OR v.nombre LIKE :search_name OR v.categoria LIKE :search_category)";
         $pattern = '%' . $search . '%';
         $parameters = $search === '' ? [] : [
             'search_sku' => $pattern, 'search_name' => $pattern, 'search_category' => $pattern,
         ];
         $pdo = Connection::get();
-        $count = $pdo->prepare("SELECT COUNT(*) FROM vw_inventario_productos{$where}");
+        $inventoryFrom = 'FROM vw_inventario_productos v
+                          LEFT JOIN producto_variantes pv ON pv.id = v.variante_id
+                          JOIN productos p ON p.id = COALESCE(pv.producto_id, v.id)';
+        $count = $pdo->prepare("SELECT COUNT(*) {$inventoryFrom}{$where}");
         $count->execute($parameters);
         $total = (int) $count->fetchColumn();
         $statement = $pdo->prepare(
-            "SELECT id, sku, nombre, stock, stock_minimo, controlar_stock, categoria, estado_inventario, variante_id
-             FROM vw_inventario_productos{$where} ORDER BY nombre, variante_id
+            "SELECT v.id, v.sku, v.nombre, v.stock, v.stock_minimo, v.controlar_stock,
+                    v.categoria, v.estado_inventario, v.variante_id
+             {$inventoryFrom}{$where} ORDER BY v.nombre, v.variante_id
              LIMIT {$perPage} OFFSET " . (($page - 1) * $perPage)
         );
         $statement->execute($parameters);
@@ -181,12 +187,15 @@ final class AdminService
         $pdo->beginTransaction();
         try {
             $productQuery = $pdo->prepare(
-                'SELECT id, controlar_stock, modo_inventario, stock FROM productos WHERE id = :id FOR UPDATE'
+                'SELECT id, controlar_stock, modo_inventario, tipo_entrega, stock FROM productos WHERE id = :id FOR UPDATE'
             );
             $productQuery->execute(['id' => $productId]);
             $product = $productQuery->fetch();
             if (!is_array($product)) {
                 throw new HttpException('Product not found.', 404);
+            }
+            if ($product['tipo_entrega'] !== 'fisico') {
+                throw new HttpException('Digital products do not use inventory adjustments.', 409);
             }
             if ((int) $product['controlar_stock'] !== 1) {
                 throw new HttpException('Stock control is disabled for this product.', 409);

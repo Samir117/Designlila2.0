@@ -9,7 +9,9 @@ use DesignLila\Auth\AdminAuth;
 use DesignLila\Auth\Session;
 use DesignLila\Blog\BlogService;
 use DesignLila\Catalog\CatalogService;
+use DesignLila\Catalog\DigitalFileService;
 use DesignLila\Orders\CommerceService;
+use DesignLila\Orders\DigitalDownloadsService;
 use DesignLila\Support\HttpException;
 use DesignLila\Support\Input;
 
@@ -81,6 +83,10 @@ final class ApiRoutes
             JsonResponse::success(CommerceService::reportPayment(Request::input(), Request::file('receipt')), 201);
         });
 
+        $router->get('/api/v1/digital-downloads/{token}', static function (array $params): never {
+            DigitalDownloadsService::stream($params['token']);
+        });
+
         $router->get('/api/v1/admin/categories', static function () use ($authorize): never {
             $authorize('categorias.gestionar');
             JsonResponse::success(CatalogService::listCategories(true));
@@ -110,6 +116,33 @@ final class ApiRoutes
         $router->get('/api/v1/admin/products/{id}', static function (array $params) use ($authorize): never {
             $authorize('productos.ver');
             JsonResponse::success(CatalogService::getAdminProduct(self::routeId($params)));
+        });
+
+        $router->get('/api/v1/admin/products/{id}/digital-files', static function (array $params) use ($authorize): never {
+            $authorize('productos.ver');
+            JsonResponse::success(DigitalFileService::listForProduct(self::routeId($params)));
+        });
+
+        $router->post('/api/v1/admin/products/{id}/digital-files', static function (array $params) use ($authorize): never {
+            $authorize('productos.editar');
+            JsonResponse::success(
+                DigitalFileService::upload(
+                    self::routeId($params),
+                    Request::input(),
+                    Request::file('file'),
+                ),
+                201,
+            );
+        });
+
+        $router->patch('/api/v1/admin/products/{id}/digital-files/{fileId}', static function (array $params) use ($authorize): never {
+            $authorize('productos.editar');
+            DigitalFileService::setActive(
+                self::routeId($params),
+                self::routeId($params, 'fileId'),
+                Input::boolean(Request::json(), 'active'),
+            );
+            JsonResponse::success(['updated' => true]);
         });
 
         $router->post('/api/v1/admin/products', static function () use ($authorize): never {
@@ -175,6 +208,12 @@ final class ApiRoutes
             JsonResponse::success(['updated' => true]);
         });
 
+        $router->post('/api/v1/admin/orders/{id}/digital-delivery/resend', static function (array $params) use ($authorize): never {
+            $authorize('pedidos.gestionar');
+            DigitalDownloadsService::resendForOrder(self::routeId($params));
+            JsonResponse::success(['digital_delivery' => 'sent']);
+        });
+
         $router->get('/api/v1/admin/payments', static function () use ($authorize): never {
             $authorize('pagos.validar');
             JsonResponse::success(CommerceService::listPayments(Request::query()));
@@ -182,24 +221,24 @@ final class ApiRoutes
 
         $router->post('/api/v1/admin/payments/{id}/approve', static function (array $params) use ($authorize): never {
             $user = $authorize('pagos.validar');
-            CommerceService::reviewPayment(
+            $result = CommerceService::reviewPayment(
                 self::routeId($params),
                 (int) $user['id'],
                 true,
                 Input::string(Request::json(), 'comment', 65535, false),
             );
-            JsonResponse::success(['status' => 'aprobado']);
+            JsonResponse::success($result);
         });
 
         $router->post('/api/v1/admin/payments/{id}/reject', static function (array $params) use ($authorize): never {
             $user = $authorize('pagos.validar');
-            CommerceService::reviewPayment(
+            $result = CommerceService::reviewPayment(
                 self::routeId($params),
                 (int) $user['id'],
                 false,
                 Input::string(Request::json(), 'comment', 65535, false),
             );
-            JsonResponse::success(['status' => 'rechazado']);
+            JsonResponse::success($result);
         });
 
         $router->get('/api/v1/admin/payments/{id}/receipt', static function (array $params) use ($authorize): never {
@@ -287,9 +326,9 @@ final class ApiRoutes
     }
 
     /** @param array<string, string> $params */
-    private static function routeId(array $params): int
+    private static function routeId(array $params, string $key = 'id'): int
     {
-        $id = filter_var($params['id'] ?? null, FILTER_VALIDATE_INT);
+        $id = filter_var($params[$key] ?? null, FILTER_VALIDATE_INT);
         if ($id === false || $id < 1) {
             throw new HttpException('Invalid route identifier.', 422);
         }

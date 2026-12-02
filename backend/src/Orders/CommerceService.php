@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DesignLila\Orders;
 
 use DesignLila\Database\Connection;
+use DesignLila\Support\MailDeliveryException;
 use DesignLila\Support\HttpException;
 use DesignLila\Support\Input;
 use PDO;
@@ -28,8 +29,13 @@ final class CommerceService
         $customer = $input['customer'] ?? null;
         $shipping = $input['shipping'] ?? null;
         $items = $input['items'] ?? null;
-        if (!is_array($customer) || !is_array($shipping) || !is_array($items) || !array_is_list($items)) {
-            throw new HttpException('Customer, shipping and items are required.', 422);
+        if (
+            !is_array($customer)
+            || ($shipping !== null && !is_array($shipping))
+            || !is_array($items)
+            || !array_is_list($items)
+        ) {
+            throw new HttpException('Customer and items are required; shipping details are required for physical products.', 422);
         }
         if ($items === [] || count($items) > 30) {
             throw new HttpException('An order must contain between 1 and 30 item lines.', 422);
@@ -40,19 +46,11 @@ final class CommerceService
         $email = Input::email(Input::string($customer, 'email', 190));
         $phone = Input::string($customer, 'phone', 30);
         $document = Input::string($customer, 'document', 40, false);
-        $recipient = Input::string($shipping, 'recipient', 150);
-        $address = Input::string($shipping, 'address', 255);
-        $complement = Input::string($shipping, 'complement', 255, false);
-        $city = Input::string($shipping, 'city', 100);
-        $department = Input::string($shipping, 'department', 100);
-        $postalCode = Input::string($shipping, 'postal_code', 20, false);
-        $country = Input::string($shipping + ['country' => 'Colombia'], 'country', 100);
         $normalizedItems = self::normalizeItems($items);
         $pdo = Connection::get();
         $pdo->beginTransaction();
 
         try {
-            $shippingFee = self::configuredShippingFee($pdo);
             $clientId = self::findOrCreateCustomer($pdo, $name, $lastName, $email, $phone, $document);
             $reference = 'DL' . strtoupper(bin2hex(random_bytes(10)));
             $subtotalCents = 0;
@@ -60,13 +58,17 @@ final class CommerceService
 
             foreach ($normalizedItems as $item) {
                 $productQuery = $pdo->prepare(
-                    'SELECT id, sku, nombre, precio, precio_oferta, controlar_stock, stock, modo_inventario, estado
+                    'SELECT id, sku, nombre, precio, precio_oferta, controlar_stock, stock,
+                            modo_inventario, tipo_entrega, estado
                      FROM productos WHERE id = :id FOR UPDATE'
                 );
                 $productQuery->execute(['id' => $item['product_id']]);
                 $product = $productQuery->fetch();
                 if (!is_array($product) || (int) $product['estado'] !== 1) {
                     throw new HttpException('A selected product is no longer available.', 409);
+                }
+                if (!in_array($product['tipo_entrega'], ['fisico', 'digital'], true)) {
+                    throw new HttpException('A selected product has an invalid delivery type.', 409);
                 }
 
                 $variant = null;
@@ -99,8 +101,28 @@ final class CommerceService
                     throw new HttpException('A variant was provided for a simple product.', 422);
                 }
 
+                if ($product['tipo_entrega'] === 'digital') {
+                    $filesQuery = $pdo->prepare(
+                        'SELECT 1 FROM producto_archivos_digitales
+                         WHERE producto_id = :product_id AND estado = 1
+                           AND (variante_id IS NULL OR variante_id = :variant_id)
+                         LIMIT 1'
+                    );
+                    $filesQuery->execute([
+                        'product_id' => $product['id'],
+                        'variant_id' => $variant === null ? null : $variant['id'],
+                    ]);
+                    if ($filesQuery->fetchColumn() === false) {
+                        throw new HttpException('A selected digital product has no downloadable files available.', 409);
+                    }
+                }
+
                 $stock = $variant === null ? (int) $product['stock'] : (int) $variant['stock'];
-                if ((int) $product['controlar_stock'] === 1 && $stock < $item['quantity']) {
+                if (
+                    $product['tipo_entrega'] === 'fisico'
+                    && (int) $product['controlar_stock'] === 1
+                    && $stock < $item['quantity']
+                ) {
                     throw new HttpException('There is not enough stock to place this order.', 409);
                 }
 
@@ -119,9 +141,31 @@ final class CommerceService
                     'unit_price' => Input::moneyFromCents($unitCents),
                     'subtotal' => Input::moneyFromCents($lineCents),
                     'attributes' => $attributes,
+                    'delivery_type' => $product['tipo_entrega'],
                 ];
             }
 
+            $requiresShipping = count(array_filter(
+                $snapshots,
+                static fn (array $item): bool => $item['delivery_type'] === 'fisico',
+            )) > 0;
+            if ($requiresShipping) {
+                if (!is_array($shipping)) {
+                    throw new HttpException('Shipping details are required for orders containing physical products.', 422);
+                }
+                $recipient = Input::string($shipping, 'recipient', 150);
+                $address = Input::string($shipping, 'address', 255);
+                $complement = Input::string($shipping, 'complement', 255, false);
+                $city = Input::string($shipping, 'city', 100);
+                $department = Input::string($shipping, 'department', 100);
+                $postalCode = Input::string($shipping, 'postal_code', 20, false);
+                $country = Input::string($shipping + ['country' => 'Colombia'], 'country', 100);
+                $shippingFee = self::configuredShippingFee($pdo);
+            } else {
+                $recipient = mb_substr(trim($name . ' ' . ($lastName ?? '')), 0, 150);
+                $address = $complement = $city = $department = $postalCode = $country = null;
+                $shippingFee = 0;
+            }
             $totalCents = $subtotalCents + $shippingFee;
             if ($totalCents > 999999999999) {
                 throw new HttpException('Order total exceeds the supported monetary range.', 422);
@@ -131,11 +175,11 @@ final class CommerceService
                  (referencia, cliente_id, nombre_cliente, email_cliente, telefono_cliente,
                   nombre_receptor_envio, direccion_envio, complemento_envio,
                   ciudad_envio, departamento_envio, codigo_postal_envio, pais_envio,
-                  subtotal, costo_envio, descuento, total, estado)
+                  subtotal, costo_envio, descuento, total, estado, requiere_envio)
                  VALUES
                  (:reference, :customer_id, :customer_name, :email, :phone,
                   :recipient, :address, :complement, :city, :department, :postal_code, :country,
-                  :subtotal, :shipping_fee, 0, :total, \'pendiente_pago\')'
+                  :subtotal, :shipping_fee, 0, :total, \'pendiente_pago\', :requires_shipping)'
             );
             $order->execute([
                 'reference' => $reference,
@@ -153,15 +197,16 @@ final class CommerceService
                 'subtotal' => Input::moneyFromCents($subtotalCents),
                 'shipping_fee' => Input::moneyFromCents($shippingFee),
                 'total' => Input::moneyFromCents($totalCents),
+                'requires_shipping' => (int) $requiresShipping,
             ]);
             $orderId = (int) $pdo->lastInsertId();
 
             $detail = $pdo->prepare(
                 'INSERT INTO detalle_pedido
                  (pedido_id, producto_id, variante_id, nombre_producto, nombre_variante, sku_producto,
-                  cantidad, precio_unitario, subtotal, atributos_variante)
+                  cantidad, precio_unitario, subtotal, atributos_variante, tipo_entrega)
                  VALUES (:order_id, :product_id, :variant_id, :name, :variant_name, :sku,
-                         :quantity, :unit_price, :subtotal, :attributes)'
+                         :quantity, :unit_price, :subtotal, :attributes, :delivery_type)'
             );
             foreach ($snapshots as $snapshot) {
                 $detail->execute([
@@ -175,6 +220,7 @@ final class CommerceService
                     'unit_price' => $snapshot['unit_price'],
                     'subtotal' => $snapshot['subtotal'],
                     'attributes' => $snapshot['attributes'],
+                    'delivery_type' => $snapshot['delivery_type'],
                 ]);
             }
 
@@ -183,25 +229,28 @@ final class CommerceService
                  VALUES (:order_id, NULL, \'pendiente_pago\', \'Pedido creado por checkout\')'
             );
             $history->execute(['order_id' => $orderId]);
-            $addressInsert = $pdo->prepare(
-                'INSERT INTO direcciones
-                 (cliente_id, nombre_receptor, telefono, direccion, complemento, ciudad, departamento, codigo_postal, principal)
-                 VALUES (:customer_id, :recipient, :phone, :address, :complement, :city, :department, :postal_code, 0)'
-            );
-            $addressInsert->execute([
-                'customer_id' => $clientId, 'recipient' => $recipient, 'phone' => $phone,
-                'address' => $address, 'complement' => $complement, 'city' => $city,
-                'department' => $department, 'postal_code' => $postalCode,
-            ]);
-            $shippingInsert = $pdo->prepare(
-                'INSERT INTO envios (pedido_id, estado) VALUES (:order_id, \'pendiente_preparacion\')'
-            );
-            $shippingInsert->execute(['order_id' => $orderId]);
+            if ($requiresShipping) {
+                $addressInsert = $pdo->prepare(
+                    'INSERT INTO direcciones
+                     (cliente_id, nombre_receptor, telefono, direccion, complemento, ciudad, departamento, codigo_postal, principal)
+                     VALUES (:customer_id, :recipient, :phone, :address, :complement, :city, :department, :postal_code, 0)'
+                );
+                $addressInsert->execute([
+                    'customer_id' => $clientId, 'recipient' => $recipient, 'phone' => $phone,
+                    'address' => $address, 'complement' => $complement, 'city' => $city,
+                    'department' => $department, 'postal_code' => $postalCode,
+                ]);
+                $shippingInsert = $pdo->prepare(
+                    'INSERT INTO envios (pedido_id, estado) VALUES (:order_id, \'pendiente_preparacion\')'
+                );
+                $shippingInsert->execute(['order_id' => $orderId]);
+            }
             $pdo->commit();
 
             return [
                 'reference' => $reference,
                 'status' => 'pendiente_pago',
+                'requires_shipping' => $requiresShipping,
                 'subtotal' => Input::moneyFromCents($subtotalCents),
                 'shipping_cost' => Input::moneyFromCents($shippingFee),
                 'total' => Input::moneyFromCents($totalCents),
@@ -213,6 +262,7 @@ final class CommerceService
                     'quantity' => $item['quantity'],
                     'unit_price' => $item['unit_price'],
                     'subtotal' => $item['subtotal'],
+                    'delivery_type' => $item['delivery_type'],
                 ], $snapshots),
             ];
         } catch (\Throwable $exception) {
@@ -301,8 +351,8 @@ final class CommerceService
         $count->execute($parameters);
         $total = (int) $count->fetchColumn();
         $queryStatement = $pdo->prepare(
-            "SELECT id, referencia, nombre_cliente, email_cliente, estado, subtotal, costo_envio,
-                    descuento, total, created_at
+            "SELECT id, referencia, nombre_cliente, email_cliente, estado, requiere_envio,
+                    subtotal, costo_envio, descuento, total, created_at
              FROM pedidos{$clause} ORDER BY created_at DESC, id DESC
              LIMIT {$perPage} OFFSET " . (($page - 1) * $perPage)
         );
@@ -322,7 +372,7 @@ final class CommerceService
         $conditions = [];
         $parameters = [];
         if (isset($query['status']) && $query['status'] !== '') {
-            if (!in_array($query['status'], ['pendiente', 'reportado', 'aprobado', 'rechazado'], true)) {
+            if (!in_array($query['status'], ['pendiente', 'reportado', 'aprobado', 'rechazado', 'reembolsado'], true)) {
                 throw new HttpException('Invalid payment status filter.', 422);
             }
             $conditions[] = 'pa.estado = :status';
@@ -361,7 +411,7 @@ final class CommerceService
         }
         $details = $pdo->prepare(
             'SELECT id, producto_id, variante_id, nombre_producto, nombre_variante, sku_producto,
-                    cantidad, precio_unitario, subtotal, atributos_variante
+                    cantidad, precio_unitario, subtotal, atributos_variante, tipo_entrega
              FROM detalle_pedido WHERE pedido_id = :id ORDER BY id'
         );
         $details->execute(['id' => $id]);
@@ -386,14 +436,34 @@ final class CommerceService
         $order['payments'] = $payments->fetchAll();
         $order['history'] = $history->fetchAll();
         $order['shipping'] = $shipping->fetch() ?: null;
+        $downloads = $pdo->prepare(
+            "SELECT pd.id, pd.detalle_pedido_id, df.nombre_original, pd.max_descargas,
+                    pd.descargas_realizadas, pd.expira_at, pd.ultima_descarga_at, pd.revocada_at,
+                    CASE
+                        WHEN pd.revocada_at IS NOT NULL OR pe.estado IN ('cancelado', 'reembolsado') THEN 'revocado'
+                        WHEN pd.expira_at <= CURRENT_TIMESTAMP THEN 'expirado'
+                        WHEN pd.descargas_realizadas >= pd.max_descargas THEN 'limite_alcanzado'
+                        ELSE 'activo'
+                    END AS estado
+             FROM pedido_descargas pd
+             JOIN detalle_pedido dp ON dp.id = pd.detalle_pedido_id
+             JOIN producto_archivos_digitales df ON df.id = pd.archivo_id
+             JOIN pedidos pe ON pe.id = dp.pedido_id
+             WHERE dp.pedido_id = :id ORDER BY pd.id"
+        );
+        $downloads->execute(['id' => $id]);
+        $order['digital_downloads'] = $downloads->fetchAll();
 
         return $order;
     }
 
-    public static function reviewPayment(int $paymentId, int $userId, bool $approve, ?string $comment): void
+    /** @return array{status:string,digital_delivery:string} */
+    public static function reviewPayment(int $paymentId, int $userId, bool $approve, ?string $comment): array
     {
         $pdo = Connection::get();
         $pdo->beginTransaction();
+        $orderId = 0;
+        $hasDigitalDownloads = false;
         try {
             $paymentQuery = $pdo->prepare('SELECT * FROM pagos WHERE id = :id FOR UPDATE');
             $paymentQuery->execute(['id' => $paymentId]);
@@ -408,9 +478,15 @@ final class CommerceService
             if (!is_array($order) || $order['estado'] !== 'pendiente_pago') {
                 throw new HttpException('Order cannot accept payment review.', 409);
             }
+            $orderId = (int) $order['id'];
 
             if ($approve) {
-                self::decreaseInventoryForOrder($pdo, (int) $order['id'], $userId);
+                self::decreaseInventoryForOrder($pdo, $orderId, $userId);
+                $hasDigitalDownloads = DigitalDownloadsService::grantForOrder(
+                    $pdo,
+                    $orderId,
+                    $paymentId,
+                ) !== [];
                 $newStatus = 'aprobado';
                 $orderStatus = 'pago_confirmado';
             } else {
@@ -431,13 +507,13 @@ final class CommerceService
 
             if ($approve) {
                 $pdo->prepare('UPDATE pedidos SET estado = :status WHERE id = :id')
-                    ->execute(['status' => $orderStatus, 'id' => $order['id']]);
+                    ->execute(['status' => $orderStatus, 'id' => $orderId]);
                 $pdo->prepare(
                     'INSERT INTO pedido_historial_estados
                      (pedido_id, usuario_id, estado_anterior, estado_nuevo, comentario)
                      VALUES (:order_id, :user_id, :old_status, :new_status, :comment)'
                 )->execute([
-                    'order_id' => $order['id'], 'user_id' => $userId,
+                    'order_id' => $orderId, 'user_id' => $userId,
                     'old_status' => 'pendiente_pago', 'new_status' => $orderStatus,
                     'comment' => 'Pago aprobado',
                 ]);
@@ -450,6 +526,31 @@ final class CommerceService
             }
             throw $exception;
         }
+
+        if ($approve && $hasDigitalDownloads) {
+            try {
+                DigitalDownloadsService::resendForOrder($orderId);
+            } catch (MailDeliveryException $exception) {
+                throw new HttpException(
+                    'Payment was approved, but the digital download email could not be sent. Retry delivery from the order details.',
+                    502,
+                    [
+                        'payment_status' => 'aprobado',
+                        'digital_delivery' => 'failed',
+                        'order_id' => $orderId,
+                        'retry_endpoint' => "/api/v1/admin/orders/{$orderId}/digital-delivery/resend",
+                    ],
+                    $exception,
+                );
+            }
+        }
+
+        return [
+            'status' => $approve ? 'aprobado' : 'rechazado',
+            'digital_delivery' => $approve
+                ? ($hasDigitalDownloads ? 'sent' : 'not_applicable')
+                : 'not_applicable',
+        ];
     }
 
     public static function changeOrderStatus(int $orderId, int $userId, string $nextStatus, ?string $comment): void
@@ -466,15 +567,21 @@ final class CommerceService
         $pdo = Connection::get();
         $pdo->beginTransaction();
         try {
-            $query = $pdo->prepare('SELECT estado FROM pedidos WHERE id = :id FOR UPDATE');
+            $query = $pdo->prepare('SELECT estado, requiere_envio FROM pedidos WHERE id = :id FOR UPDATE');
             $query->execute(['id' => $orderId]);
-            $current = $query->fetchColumn();
-            if (!is_string($current)) {
+            $order = $query->fetch();
+            if (!is_array($order)) {
                 throw new HttpException('Order not found.', 404);
             }
+            $current = $order['estado'];
             if ($nextStatus === 'cancelado') {
                 self::cancelOrderLocked($pdo, $orderId, $userId, $current, $comment);
+            } elseif ($nextStatus === 'reembolsado') {
+                self::refundOrderLocked($pdo, $orderId, $userId, $current, $comment);
             } else {
+                if ((int) $order['requiere_envio'] !== 1) {
+                    throw new HttpException('Digital-only orders do not have shipping status transitions.', 409);
+                }
                 if (!in_array($nextStatus, $allowed[$current] ?? [], true)) {
                     throw new HttpException('Invalid order status transition.', 409);
                 }
@@ -517,11 +624,15 @@ final class CommerceService
         $pdo = Connection::get();
         $pdo->beginTransaction();
         try {
-            $orderQuery = $pdo->prepare('SELECT estado FROM pedidos WHERE id = :id FOR UPDATE');
+            $orderQuery = $pdo->prepare('SELECT estado, requiere_envio FROM pedidos WHERE id = :id FOR UPDATE');
             $orderQuery->execute(['id' => $orderId]);
-            $current = $orderQuery->fetchColumn();
-            if (!is_string($current)) {
+            $order = $orderQuery->fetch();
+            if (!is_array($order)) {
                 throw new HttpException('Order not found.', 404);
+            }
+            $current = $order['estado'];
+            if ((int) $order['requiere_envio'] !== 1) {
+                throw new HttpException('This order does not require shipping.', 409);
             }
             $allowed = [
                 'pago_confirmado' => ['en_preparacion'],
@@ -602,13 +713,16 @@ final class CommerceService
     private static function decreaseInventoryForOrder(PDO $pdo, int $orderId, int $userId): void
     {
         $details = $pdo->prepare(
-            'SELECT producto_id, variante_id, nombre_producto, cantidad
+            'SELECT producto_id, variante_id, nombre_producto, cantidad, tipo_entrega
              FROM detalle_pedido WHERE pedido_id = :id ORDER BY producto_id, variante_id'
         );
         $details->execute(['id' => $orderId]);
         $lines = $details->fetchAll();
 
         foreach ($lines as $line) {
+            if ($line['tipo_entrega'] === 'digital') {
+                continue;
+            }
             if ($line['producto_id'] === null) {
                 throw new HttpException('A product in this order no longer exists.', 409);
             }
@@ -656,6 +770,7 @@ final class CommerceService
         }
         $pdo->prepare('UPDATE pedidos SET estado = \'cancelado\' WHERE id = :id')->execute(['id' => $orderId]);
         $pdo->prepare('UPDATE envios SET estado = \'cancelado\' WHERE pedido_id = :id')->execute(['id' => $orderId]);
+        DigitalDownloadsService::revokeForOrder($pdo, $orderId);
         $pdo->prepare(
             'INSERT INTO pedido_historial_estados
              (pedido_id, usuario_id, estado_anterior, estado_nuevo, comentario)
@@ -666,10 +781,49 @@ final class CommerceService
         ]);
     }
 
+    private static function refundOrderLocked(PDO $pdo, int $orderId, int $userId, string $current, ?string $comment): void
+    {
+        $paidStates = ['pago_confirmado', 'en_preparacion', 'listo_para_envio', 'enviado', 'entregado', 'cancelado'];
+        if (!in_array($current, $paidStates, true)) {
+            throw new HttpException('Only paid orders can be marked as refunded.', 409);
+        }
+        $approved = $pdo->prepare(
+            'SELECT 1 FROM pagos WHERE pedido_id = :id AND estado = \'aprobado\' LIMIT 1 FOR UPDATE'
+        );
+        $approved->execute(['id' => $orderId]);
+        if ($approved->fetchColumn() === false) {
+            throw new HttpException('An approved payment is required before refunding an order.', 409);
+        }
+
+        if (in_array($current, ['pago_confirmado', 'en_preparacion', 'listo_para_envio'], true)) {
+            self::restoreInventoryForOrder($pdo, $orderId, $userId);
+            $pdo->prepare('UPDATE envios SET estado = \'cancelado\' WHERE pedido_id = :id')
+                ->execute(['id' => $orderId]);
+        }
+        $pdo->prepare(
+            'UPDATE pagos SET estado = \'reembolsado\', validado_por = :user_id,
+             observaciones = COALESCE(:comment, observaciones), updated_at = CURRENT_TIMESTAMP
+             WHERE pedido_id = :order_id AND estado = \'aprobado\''
+        )->execute(['user_id' => $userId, 'comment' => $comment, 'order_id' => $orderId]);
+        $pdo->prepare('UPDATE pedidos SET estado = \'reembolsado\' WHERE id = :id')
+            ->execute(['id' => $orderId]);
+        DigitalDownloadsService::revokeForOrder($pdo, $orderId);
+        $pdo->prepare(
+            'INSERT INTO pedido_historial_estados
+             (pedido_id, usuario_id, estado_anterior, estado_nuevo, comentario)
+             VALUES (:order_id, :user_id, :old_status, \'reembolsado\', :comment)'
+        )->execute([
+            'order_id' => $orderId,
+            'user_id' => $userId,
+            'old_status' => $current,
+            'comment' => $comment ?? 'Pedido reembolsado',
+        ]);
+    }
+
     private static function restoreInventoryForOrder(PDO $pdo, int $orderId, int $userId): void
     {
         $details = $pdo->prepare(
-            'SELECT producto_id, variante_id, nombre_producto, cantidad
+            'SELECT producto_id, variante_id, nombre_producto, cantidad, tipo_entrega
              FROM detalle_pedido WHERE pedido_id = :id ORDER BY producto_id, variante_id'
         );
         $details->execute(['id' => $orderId]);
@@ -680,6 +834,9 @@ final class CommerceService
              LIMIT 1 FOR UPDATE'
         );
         foreach ($details->fetchAll() as $line) {
+            if ($line['tipo_entrega'] === 'digital') {
+                continue;
+            }
             if ($line['producto_id'] === null) {
                 throw new HttpException('A product in this order no longer exists.', 409);
             }
@@ -747,7 +904,7 @@ final class CommerceService
             'product_id' => $productId, 'variant_id' => $variantId, 'user_id' => $userId, 'type' => $type,
             'quantity' => $quantity, 'old_stock' => $oldStock, 'new_stock' => $newStock,
             'reference' => 'PEDIDO-' . $orderId,
-            'notes' => $increase ? 'Devolución por cancelación' : 'Descuento por aprobación de pago',
+            'notes' => $increase ? 'Devolución por cancelación o reembolso' : 'Descuento por aprobación de pago',
             'order_id' => $orderId,
         ]);
     }
@@ -756,7 +913,8 @@ final class CommerceService
     private static function lockProduct(PDO $pdo, int $productId): array
     {
         $query = $pdo->prepare(
-            'SELECT id, controlar_stock, stock, modo_inventario FROM productos WHERE id = :id FOR UPDATE'
+            'SELECT id, controlar_stock, stock, modo_inventario, tipo_entrega
+             FROM productos WHERE id = :id FOR UPDATE'
         );
         $query->execute(['id' => $productId]);
         $product = $query->fetch();
