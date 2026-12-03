@@ -37,16 +37,16 @@ frontend/
 
 #### Botones y campos reutilizables
 
-`ActionButton` es una directiva standalone aplicada al botón nativo, de modo que siguen funcionando de forma natural `type="submit"`, `disabled`, eventos y formularios:
+`ActionButton` es una directiva standalone que conserva la semántica y el comportamiento nativo. Úsala sobre `<button>` para acciones y sobre `<a>` para navegación:
 
 ```html
-<button appActionButton type="button" variant="primary">Explorar colección</button>
-<button appActionButton type="button" variant="outline">Conoce nuestros productos</button>
-<button appActionButton type="button" variant="soft">Ver la tienda</button>
-<button appActionButton type="submit" [busy]="saving" [disabled]="saving">Guardar</button>
+<a appActionButton variant="primary" size="sm" routerLink="/coleccion">Explorar colección</a>
+<a appActionButton variant="outline" size="sm" routerLink="/productos">Conoce nuestros productos</a>
+<a appActionButton variant="soft" size="sm" routerLink="/tienda">Ver la tienda</a>
+<button appActionButton type="submit" size="md" [busy]="saving" [disabled]="saving">Guardar</button>
 ```
 
-Variantes disponibles: `primary` (morado), `outline` (blanco con borde y texto morados) y `soft` (lila claro). El estado ocupado comunica `aria-busy`; el formulario debe enlazar `disabled` para evitar envíos repetidos.
+Variantes disponibles: `primary` (morado), `outline` (blanco con borde y texto morados) y `soft` (lila claro). Tamaños: `sm` (32 px), `md` (42 px, predeterminado) y `lg` (50 px). El estado ocupado comunica `aria-busy`; enlaza también `disabled` para evitar acciones repetidas. Importa `ActionButton` desde `shared/ui/index.ts`.
 
 `FormField` envuelve un control nativo y acepta input, select y textarea. Admite `label`, `required` (indicador visual), `hint` y `error`; el atributo nativo `required` sigue siendo necesario para validación HTML:
 
@@ -109,6 +109,30 @@ Los tamaños son `sm` (16 px), `md` (24 px), `lg` (32 px) y `xl` (40 px). Los co
 ```
 
 `iconName` puede ser cualquier nombre Lucide válido o `null` para no mostrar icono. `iconPosition` admite `start` y `end`; `iconSize` y `iconColor` reutilizan las opciones de `AppIcon`. Importa `AppSearch` desde `shared/ui/index.ts` en el componente standalone que lo utilice.
+
+#### Encabezado de página reutilizable
+
+`AppPageHeader` muestra un eyebrow, un título principal y una descripción. El título es obligatorio; el eyebrow y la descripción son opcionales:
+
+```html
+<app-page-header
+  eyebrow="Papelería creativa"
+  title="Detalles para celebrar"
+  description="Piezas personalizadas para acompañar tus momentos especiales."
+/>
+```
+
+Importa `AppPageHeader` desde `shared/ui/index.ts` en el componente standalone que lo utilice. El componente usa un `h1` para el título principal de la página.
+
+#### Categorías del catálogo
+
+`CatalogApi.getCategories()` obtiene las categorías del backend. `AppCategoryGrid` es el componente de presentación reutilizable: recibe una lista de `CatalogCategory` y muestra imagen, nombre, descripción y un enlace a cada categoría. La página que lo utiliza gestiona carga, error y estado vacío:
+
+```html
+<app-category-grid [categories]="categories()" />
+```
+
+El componente está en `features/catalog/ui/category-grid`. Si una categoría no tiene imagen, conserva el espacio de la tarjeta y muestra el resto de su contenido.
 
 ## Desarrollo local
 

@@ -1,1 +1,38 @@
-<p>inicio works!</p>
+<div class="contenedor-padre">
+    <section class="contenedor-banner">
+        <img class="banner" src="/assets/images/bannermaximo.png" alt="banner designlila" />
+        <div class="contenido-banner">
+            <app-page-header eyebrow="Productos personalizados | Detalles que enamoran"
+                title="Papelería creativa y personalizada para momentos especiales"
+                description="Descubre agendas, artículos de papelería, detalles personalizados y regalos únicos diseñados para inspirar tu creatividad y hacer especial cada ocasión." />
+            <div class="btn-banner">
+                <button appActionButton type="button" variant="primary" size="md">Explorar colección</button>
+                <button appActionButton type="button" variant="outline" size="md">Conoce nuestros productos</button>
+            </div>
+        </div>
+    </section>
+
+
+    <section class="container-categorias" aria-labelledby="categories-title">
+        <div class="header-categorias">
+            <div class="title-categorias">
+                <app-page-header title="Descubre Nuestras categorías"
+                    description="Cada categoría responde a una necesidad distinta: organizar tu día, decorar una celebración o encontrar el regalo exacto." />
+            </div>
+            <div class="btn-categorias">
+
+                <button appActionButton type="button" variant="primary" size="md">Ver todas las categorias</button>
+            </div>
+        </div>
+
+        @if (categoriesLoading()) {
+        <p role="status">Cargando categorías…</p>
+        } @else if (categoriesError()) {
+        <p role="alert">No se pudieron cargar las categorías. Intenta de nuevo más tarde.</p>
+        } @else if (categories().length) {
+        <app-category-grid [categories]="categories()" />
+        } @else {
+        <p>Aún no hay categorías disponibles.</p>
+        }
+    </section>
+</div>

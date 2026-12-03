@@ -27,6 +27,25 @@
   grid-template-rows: auto 1fr auto;
 }
 
+.storefront:has(> main app-inicio) {
+  position: relative;
+  grid-template-rows: 1fr auto;
+}
+
+.storefront:has(> main app-inicio) > app-navbar {
+  position: absolute;
+  z-index: 10;
+  inset: 0 0 auto;
+}
+
+.storefront:has(> main app-inicio) > main {
+  padding-block: 0;
+}
+
+.storefront:has(> main app-inicio) .skip-link {
+  z-index: 11;
+}
+
 .site-footer {
   display: flex;
   align-items: center;

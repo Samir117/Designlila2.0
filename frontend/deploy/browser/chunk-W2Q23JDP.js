@@ -1,0 +1,1 @@
+import{H as r,R as o,_ as s,f as n}from"./chunk-BVS2RLH4.js";function x(t){t||(t=o(s));let i=new n(e=>{if(t.destroyed){e.next();return}return t.onDestroy(e.next.bind(e))});return e=>e.pipe(r(i))}export{x as a};

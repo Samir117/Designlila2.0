@@ -1,0 +1,24 @@
+<ul class="category-grid" aria-label="Categorías de productos">
+  @for (category of categories(); track category.id) {
+    <li>
+      <a class="category-card" [routerLink]="['/product-category', category.slug]">
+        <span class="category-card__image">
+          @if (category.imagen) {
+            <img
+              [src]="category.imagen"
+              alt=""
+              width="360"
+              height="220"
+              loading="lazy"
+              decoding="async"
+            />
+          }
+        </span>
+        <h3 class="category-card__title">{{ category.nombre }}</h3>
+        @if (category.descripcion) {
+          <p class="category-card__description">{{ category.descripcion }}</p>
+        }
+      </a>
+    </li>
+  }
+</ul>
