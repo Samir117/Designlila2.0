@@ -25,8 +25,8 @@ export const ADMIN_ROUTES: Routes = [
         path: 'dashboard',
         canActivate: [adminAuthGuard],
         loadComponent: () =>
-          import('./pages/admin-dashboard-page').then(
-            (module) => module.AdminDashboardPage,
+          import('./pages/dashboard/dashboard').then(
+            (module) => module.Dashboard,
           ),
         title: 'Administración | Design Lila',
         data: { seo: { indexable: false } },
