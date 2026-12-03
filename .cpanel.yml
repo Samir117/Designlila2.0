@@ -2,10 +2,12 @@
 deployment:
   tasks:
     - export DEPLOYPATH=/home/designli/dev.designlila.com
-    - /bin/mkdir -p $DEPLOYPATH/backend
-    - /bin/cp -R backend/. $DEPLOYPATH/backend/
+    - /bin/test -s frontend/deploy/browser/index.html
+    - /bin/mkdir -p "$DEPLOYPATH/backend/public"
+    - /bin/cp -R backend/. "$DEPLOYPATH/backend/"
+    - /bin/rm -f "$DEPLOYPATH/backend/public/db-check-temporary.php"
+    - /bin/rm -rf "$DEPLOYPATH/backend/public/frontend-hosting-probe" "$DEPLOYPATH/backend/public/angular-hosting-probe"
+    - /bin/cp -R frontend/deploy/browser/. "$DEPLOYPATH/backend/public/"
+    - /bin/cp frontend/deploy/3rdpartylicenses.txt "$DEPLOYPATH/backend/public/"
+    - /bin/test -s "$DEPLOYPATH/backend/public/index.html"
     - (cd "$DEPLOYPATH/backend" && composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader)
-    - /bin/rm -f $DEPLOYPATH/backend/public/db-check-temporary.php
-    - /bin/rm -rf $DEPLOYPATH/backend/public/frontend-hosting-probe $DEPLOYPATH/backend/public/angular-hosting-probe
-    - /bin/cp -R frontend/deploy/browser/. $DEPLOYPATH/backend/public/
-    - /bin/cp frontend/deploy/3rdpartylicenses.txt $DEPLOYPATH/backend/public/

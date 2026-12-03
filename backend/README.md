@@ -284,7 +284,7 @@ El archivo `.cpanel.yml` publica el backend y el build estático incluido del fr
 
 1. Desde `frontend`, ejecuta `npm ci` y `npm run build`; verifica que `frontend/deploy/browser/index.html` tenga HTML prerenderizado y conserve `noindex, nofollow`.
 2. Haz commit y push a `main`, incluyendo el artefacto generado en `frontend/deploy/browser`.
-3. En cPanel, ejecuta **Update from Remote** y luego **Deploy HEAD Commit**. El archivo de despliegue tiene como destino únicamente el entorno `dev.designlila.com`; Composer debe estar disponible en el entorno de despliegue.
+3. En cPanel, ejecuta **Update from Remote** y luego **Deploy HEAD Commit**. El archivo de despliegue tiene como destino únicamente el entorno `dev.designlila.com`; primero copia el frontend y comprueba que `backend/public/index.html` quedó publicado, después ejecuta Composer. Si la página sigue sin cargar, revisa el registro de despliegue por un fallo en la copia o en la comprobación de `index.html`.
 4. Conserva el document root del subdominio en `/home/designli/dev.designlila.com/backend/public`.
 5. Crea `/home/designli/dev.designlila.com/backend/.env` con las credenciales de la base de pruebas, los secretos de descarga y la configuración SMTP; cPanel no lo reemplaza durante el despliegue.
 6. Verifica `https://dev.designlila.com/`, `https://dev.designlila.com/admin/login`, `https://dev.designlila.com/api/v1/health` y `https://dev.designlila.com/api/v1/health/database`.
