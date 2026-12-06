@@ -1,0 +1,30 @@
+:root {
+  --palette-lilac-light: #f6d7ff;
+  --palette-purple: #7e3399;
+  --palette-purple-light: #765fa7;
+  --palette-neutral: #1e1e1e;
+  --palette-background-neutral: #f5f5f5;
+  --palette-item: #5e8576;
+
+  --color-brand-lilac: var(--palette-lilac-light);
+  --color-brand-purple: var(--palette-purple);
+  --color-brand-purple-light: var(--palette-purple-light);
+  --color-ink: var(--palette-neutral);
+  --color-canvas: var(--palette-background-neutral);
+  --color-item: var(--palette-item);
+  --color-surface: #ffffff;
+  --color-border: #e7e0e9;
+  --color-muted: #716b75;
+  --color-muted-soft: #8d8790;
+  --color-ink-lilac: #504058;
+  --color-lilac-wash: #fbf5fd;
+  --color-violet-wash: #f2eff8;
+  --color-lilac-mid: #d9c2e0;
+  --color-purple-mid: #b98bc9;
+  --color-error: #a33145;
+  --color-error-wash: #fff1f2;
+  --color-brand-outline: color-mix(in srgb, var(--palette-purple) 13%, transparent);
+  --color-brand-outline-strong: color-mix(in srgb, var(--palette-purple) 24%, transparent);
+  --color-surface-translucent: rgb(255 255 255 / 78%);
+  --color-surface-seal: rgb(255 255 255 / 40%);
+}

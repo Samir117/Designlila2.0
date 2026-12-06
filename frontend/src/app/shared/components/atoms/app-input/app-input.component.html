@@ -1,0 +1,37 @@
+<div class="app-field">
+  <label class="app-field__label" [for]="id()">
+    {{ label() }}
+    @if (required()) {
+      <span class="app-field__required" aria-hidden="true">*</span>
+    }
+  </label>
+
+  <input
+    class="app-field__control"
+    [id]="id()"
+    [type]="type()"
+    [value]="value()"
+    [placeholder]="placeholder()"
+    [autocomplete]="autocomplete()"
+    [min]="min()"
+    [max]="max()"
+    [step]="step()"
+    [required]="required()"
+    [disabled]="isDisabled()"
+    [readonly]="readOnly()"
+    [attr.aria-invalid]="error() ? 'true' : null"
+    [attr.aria-describedby]="describedBy()"
+    (input)="handleInput($event)"
+    (blur)="markTouched()"
+  />
+
+  <p
+    class="app-field__message"
+    [class.app-field__message--error]="error()"
+    [id]="messageId()"
+    [hidden]="!error() && !hint()"
+    aria-live="polite"
+  >
+    {{ error() || hint() }}
+  </p>
+</div>

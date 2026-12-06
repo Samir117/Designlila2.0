@@ -1,0 +1,28 @@
+import { Component, input } from '@angular/core';
+
+export type AppButtonVariant = 'solid' | 'outline' | 'soft';
+export type AppButtonSize = 'small' | 'medium' | 'large';
+export type AppButtonType = 'button' | 'submit' | 'reset';
+export type AppButtonIconPosition = 'start' | 'end';
+
+@Component({
+  selector: 'app-button',
+  standalone: true,
+  host: {
+    '[class.app-button-host--full-width]': 'fullWidth()',
+  },
+  templateUrl: './app-button.component.html',
+  styleUrl: './app-button.component.scss',
+})
+export class AppButtonComponent {
+  readonly label = input.required<string>();
+  readonly ariaLabel = input<string | null>(null);
+  readonly icon = input<string | null>(null);
+  readonly iconPosition = input<AppButtonIconPosition>('start');
+  readonly size = input<AppButtonSize>('medium');
+  readonly variant = input<AppButtonVariant>('solid');
+  readonly type = input<AppButtonType>('button');
+  readonly disabled = input(false);
+  readonly loading = input(false);
+  readonly fullWidth = input(false);
+}

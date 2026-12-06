@@ -1,0 +1,26 @@
+<button
+  class="app-button"
+  [class.app-button--solid]="variant() === 'solid'"
+  [class.app-button--outline]="variant() === 'outline'"
+  [class.app-button--soft]="variant() === 'soft'"
+  [class.app-button--small]="size() === 'small'"
+  [class.app-button--medium]="size() === 'medium'"
+  [class.app-button--large]="size() === 'large'"
+  [class.app-button--full-width]="fullWidth()"
+  [disabled]="disabled() || loading()"
+  [type]="type()"
+  [attr.aria-label]="ariaLabel()"
+  [attr.aria-busy]="loading()"
+>
+  @if (loading()) {
+    <span class="app-button__spinner" aria-hidden="true"></span>
+  } @else if (icon() && iconPosition() === 'start') {
+    <span class="app-button__icon" aria-hidden="true">{{ icon() }}</span>
+  }
+
+  <span class="app-button__label">{{ label() }}</span>
+
+  @if (!loading() && icon() && iconPosition() === 'end') {
+    <span class="app-button__icon" aria-hidden="true">{{ icon() }}</span>
+  }
+</button>

@@ -18,7 +18,7 @@ Migrar completamente la tienda Design Lila desde WordPress a una aplicación pro
 - MariaDB como almacenamiento.
 - Comunicación mediante HTTPS y JSON.
 - El frontend nunca se conecta directamente a MariaDB.
-- Código del frontend en `frontend/`, organizado en `core/`, `features/` y `shared/ui/`; compila a archivos estáticos para cPanel.
+- Código del frontend en `frontend/`, organizado en `core/`, `features/` y `shared/components/`; mantiene HTML, TypeScript y SCSS separados, y compila a archivos estáticos para cPanel.
 - El hosting entrega los archivos compilados; no se presupone Node.js persistente en el plan H1.
 - El documento `frontend/README.md` describe comandos, módulos, despliegue y restricciones SEO.
 - Desarrollo actual local: Angular usa rutas desde `/`, como en el dominio principal, y el proxy local `/api/` apunta a la API PHP; no se agrega un prefijo de pruebas a las rutas.
@@ -30,7 +30,7 @@ Migrar completamente la tienda Design Lila desde WordPress a una aplicación pro
 - El panel incluye gestión de tarifas de envío por ciudad y departamento. Los pedidos físicos requieren una tarifa activa para su destino; los pedidos digitales no pagan envío.
 - El módulo Blog incluye panel Angular, API PHP y páginas públicas. La migración `backend/database/migrations/20261126_create_blog.sql` ya se aplicó en `designli_database`; el postflight confirmó la tabla, la FK del autor y el permiso para los roles administrativos. El editor guarda texto plano y referencias de portada por URL/ruta, no sube archivos.
 - Limitaciones del catálogo administrativo: imágenes se gestionan por URL/ruta, no mediante carga de archivos; las ofertas no tienen programación por fecha; el stock requiere el endpoint de ajustes de inventario. Los cambios no regeneran HTML prerenderizado ni sitemap.
-- Las plantillas visuales de los componentes están actualmente dentro de los archivos TypeScript (propiedad `template`/`styles`); Angular no genera un `.html` fuente por componente. El build SSG genera HTML compilado por ruta, no por componente.
+- El login administrativo utiliza la API existente con sesión por cookie HttpOnly y CSRF; las rutas administrativas requieren validar `/api/v1/auth/me`, excepto `/admin/login`. El build SSG genera HTML compilado por ruta, no por componente.
 
 ## Decisiones comerciales
 - Se permiten productos simples y productos con variantes.

@@ -9,12 +9,12 @@ API REST para la tienda y su panel administrativo. Está implementada para PHP 8
 - Acceso a la base de datos MariaDB existente.
 - Document root del sitio apuntando a `backend/public`; conserva `.env` y `storage` fuera de la raíz pública.
 
-En local, copia `.env.example` a `.env` dentro de `backend` y completa las variables de base de datos. Para desarrollo por HTTP local, configura `SESSION_COOKIE_SECURE=false`; en producción HTTPS debe permanecer `true`.
+Para desarrollo local con XAMPP, configura `backend/.env` con `DB_HOST=localhost`, `DB_PORT=3306`, `DB_NAME=designli_database`, `DB_USER=root` y `DB_PASSWORD=` (vacío, valor predeterminado de XAMPP). Si definiste una contraseña para `root`, colócala en `DB_PASSWORD`. La configuración local también debe tener `SESSION_COOKIE_SECURE=false` para que las sesiones funcionen por HTTP. `backend/.env.example` contiene estos valores como referencia; no se sube `.env` a Git. Mantén `SESSION_COOKIE_SECURE=true` y credenciales propias en producción HTTPS.
 
 ```text
 APP_DEBUG=false
 APP_SETUP_TOKEN=
-SESSION_COOKIE_SECURE=true
+SESSION_COOKIE_SECURE=false
 APP_BASE_URL=https://example.com
 DOWNLOAD_TOKEN_SECRET=
 
@@ -29,12 +29,32 @@ MAIL_FROM_NAME=Design Lila
 DB_HOST=localhost
 DB_PORT=3306
 DB_NAME=designli_database
-DB_USER=
+DB_USER=root
 DB_PASSWORD=
 DB_CHARSET=utf8mb4
 ```
 
 No agregues `.env`, archivos de clientes, credenciales ni el volcado SQL a Git. Ejecuta `composer install --no-dev` desde `backend`; el despliegue cPanel también instala las dependencias. El `DOWNLOAD_TOKEN_SECRET` debe tener al menos 32 caracteres aleatorios y mantenerse estable para poder reenviar enlaces ya emitidos; cambiarlo no invalida los enlaces enviados, pero impedirá reconstruirlos para un reenvío. Configura SMTP y los secretos directamente en el `.env` del servidor, nunca en el repositorio ni en el chat. La tienda/API deben usar HTTPS para que los enlaces de descarga solo viajen cifrados.
+
+## Iniciar la API local en Windows
+
+Inicia MySQL desde XAMPP. Como `php` puede no estar en el `PATH`, llama directamente al ejecutable de PHP de XAMPP. Desde la raíz del repositorio `Designlila2.0`, ejecuta:
+
+```powershell
+C:\xampp\php\php.exe -S 127.0.0.1:8000 -t .\backend\public .\backend\public\index.php
+```
+
+Si ya estás dentro de la carpeta `backend`, usa las rutas relativas a esa carpeta:
+
+```powershell
+C:\xampp\php\php.exe -S 127.0.0.1:8000 -t .\public .\public\index.php
+```
+
+`public/index.php` actúa como router para las rutas `/api/v1`. Mantén abierta la terminal mientras uses la API y presiona `Ctrl+C` para detenerla. Estos comandos inician PHP, pero no inician MySQL ni Apache.
+
+El backend requiere PHP 8.4 o superior (`composer.json`). Comprueba la versión con `C:\xampp\php\php.exe -v`; si es inferior a 8.4, reemplaza la ruta por la de un ejecutable compatible.
+
+Comprueba el servidor en `http://127.0.0.1:8000/api/v1/health` y la conexión a la base de datos en `http://127.0.0.1:8000/api/v1/health/database`.
 
 Prueba local de conexión:
 
@@ -45,8 +65,8 @@ php .\scripts\test-connection.php
 Endpoints básicos:
 
 ```text
-GET /api/v1/health
-GET /api/v1/health/database
+GET http://127.0.0.1:8000/api/v1/health
+GET http://127.0.0.1:8000/api/v1/health/database
 ```
 
 El segundo ejecuta `SELECT 1`; responde 200 si PDO se conecta y 503 si falla, sin enviar detalles de conexión al cliente.

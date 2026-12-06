@@ -1,7 +1,0 @@
-{
-  "/api/**": {
-    "target": "https://dev.designlila.com",
-    "secure": true,
-    "changeOrigin": true
-  }
-}

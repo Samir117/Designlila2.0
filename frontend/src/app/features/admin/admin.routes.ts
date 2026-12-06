@@ -1,34 +1,33 @@
 import { Routes } from '@angular/router';
-import { adminAuthGuard } from './admin-auth.guard';
-import { AdminLayout } from './ui/admin-layout';
+import { AdminShellComponent } from './components/admin-shell/admin-shell.component';
+import { adminAuthGuard } from '../../core/guards/admin-auth.guard';
 
-export const ADMIN_ROUTES: Routes = [
+export const adminRoutes: Routes = [
+  {
+    path: 'login',
+    loadChildren: () =>
+      import('./login/login.routes').then((module) => module.loginRoutes),
+  },
   {
     path: '',
-    component: AdminLayout,
+    component: AdminShellComponent,
+    canActivateChild: [adminAuthGuard],
     children: [
+      {
+        path: 'dashboard',
+        loadChildren: () =>
+          import('./dashboard/dashboard.routes').then(
+            (module) => module.dashboardRoutes,
+          ),
+      },
       {
         path: '',
         pathMatch: 'full',
-        redirectTo: 'login',
+        redirectTo: 'dashboard',
       },
       {
-        path: 'login',
-        loadComponent: () =>
-          import('./pages/login/login').then((module) => module.AdminLogin),
-        title: 'Iniciar sesión | Design Lila',
-        data: { seo: { indexable: false } },
-      },
-
-      {
-        path: 'dashboard',
-        canActivate: [adminAuthGuard],
-        loadComponent: () =>
-          import('./pages/dashboard/dashboard').then(
-            (module) => module.Dashboard,
-          ),
-        title: 'Administración | Design Lila',
-        data: { seo: { indexable: false } },
+        path: '**',
+        redirectTo: 'dashboard',
       },
     ],
   },

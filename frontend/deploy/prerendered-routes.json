@@ -1,6 +1,5 @@
 {
   "routes": {
-    "/": {},
-    "/product-category/1": {}
+    "/": {}
   }
 }

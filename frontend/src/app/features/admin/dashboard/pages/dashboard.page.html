@@ -1,0 +1,72 @@
+<div class="dashboard">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">EL ESTUDIO · ADMINISTRACIÓN</p>
+      <h1>Dashboard</h1>
+      <p class="page-heading__description">
+        Una vista tranquila para mantener el pulso de Design Lila.
+      </p>
+    </div>
+    <span class="page-heading__status">
+      <span aria-hidden="true"></span>
+      Vista previa local
+    </span>
+  </header>
+
+  <section class="welcome-card" aria-labelledby="welcome-title">
+    <div class="welcome-card__copy">
+      <p class="eyebrow">RESUMEN DE LA TIENDA</p>
+      <h2 id="welcome-title">Tu espacio para ordenar el día.</h2>
+      <p>
+        Los indicadores se conectarán a la API administrativa. Esta vista no
+        muestra cifras de ejemplo.
+      </p>
+    </div>
+    <div class="welcome-card__seal" aria-hidden="true">
+      <span>DESIGN</span>
+      <strong>LILA</strong>
+      <span>EST. STUDIO</span>
+    </div>
+  </section>
+
+  <section class="metrics-section" aria-labelledby="metrics-title">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">ACTIVIDAD</p>
+        <h2 id="metrics-title">Indicadores principales</h2>
+      </div>
+      <p class="section-heading__note">Datos reales pendientes de conexión</p>
+    </div>
+
+    <div class="metric-grid">
+      @for (metric of metrics; track metric.label) {
+        <app-dashboard-metric-card
+          [label]="metric.label"
+          [note]="metric.note"
+          [tone]="metric.tone"
+        />
+      }
+    </div>
+  </section>
+
+  <section class="activity-panel" aria-labelledby="activity-title">
+    <div class="activity-panel__heading">
+      <div>
+        <p class="eyebrow">SEGUIMIENTO</p>
+        <h2 id="activity-title">Actividad reciente</h2>
+      </div>
+      <span class="activity-panel__tag">Sección en preparación</span>
+    </div>
+
+    <div class="empty-state">
+      <span class="empty-state__mark" aria-hidden="true"></span>
+      <div>
+        <h3>El movimiento de la tienda aparecerá aquí</h3>
+        <p>
+          Conectaremos pedidos y métricas reales en la siguiente etapa del
+          panel.
+        </p>
+      </div>
+    </div>
+  </section>
+</div>

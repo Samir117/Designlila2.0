@@ -3,13 +3,17 @@
   "version": 1,
   "cli": {
     "packageManager": "npm",
-    "analytics": false
+    "analytics": "37199923-9851-443a-ac1a-1a5f253ae9a2"
   },
   "newProjectRoot": "projects",
   "projects": {
-    "design-lila-frontend": {
+    "frontend": {
       "projectType": "application",
-      "schematics": {},
+      "schematics": {
+        "@schematics/angular:component": {
+          "style": "scss"
+        }
+      },
       "root": "",
       "sourceRoot": "src",
       "prefix": "app",
@@ -20,24 +24,23 @@
             "outputPath": "deploy",
             "browser": "src/main.ts",
             "tsConfig": "tsconfig.app.json",
-            "baseHref": "/",
+            "inlineStyleLanguage": "scss",
+            "outputMode": "static",
             "assets": [
               {
                 "glob": "**/*",
                 "input": "public"
               },
               {
-                "glob": "**/*",
-                "input": "src/app/assets",
-                "output": "assets"
+                "glob": ".htaccess",
+                "input": "public",
+                "output": "/"
               }
             ],
-            "stylePreprocessorOptions": {
-              "includePaths": ["src"]
-            },
-            "styles": ["src/styles/styles.scss"],
+            "styles": [
+              "src/styles.scss"
+            ],
             "server": "src/main.server.ts",
-            "outputMode": "static",
             "security": {
               "allowedHosts": []
             },
@@ -46,23 +49,7 @@
             }
           },
           "configurations": {
-            "staging": {
-              "fileReplacements": [
-                {
-                  "replace": "src/environments/environment.ts",
-                  "with": "src/environments/environment.staging.ts"
-                }
-              ],
-              "optimization": true,
-              "outputHashing": "all"
-            },
             "production": {
-              "fileReplacements": [
-                {
-                  "replace": "src/environments/environment.ts",
-                  "with": "src/environments/environment.production.ts"
-                }
-              ],
               "budgets": [
                 {
                   "type": "initial",
@@ -80,41 +67,25 @@
             "development": {
               "optimization": false,
               "extractLicenses": false,
-              "sourceMap": true,
-              "prerender": false
-            },
-            "unit-test": {
-              "outputPath": ".angular/test-output",
-              "polyfills": ["src/test-polyfills.ts"],
-              "prerender": false
+              "sourceMap": true
             }
           },
-          "defaultConfiguration": "staging"
+          "defaultConfiguration": "production"
         },
         "serve": {
           "builder": "@angular/build:dev-server",
-          "options": {
-            "proxyConfig": "proxy.conf.json"
-          },
           "configurations": {
             "production": {
-              "buildTarget": "design-lila-frontend:build:production"
+              "buildTarget": "frontend:build:production"
             },
             "development": {
-              "buildTarget": "design-lila-frontend:build:development"
+              "buildTarget": "frontend:build:development"
             }
           },
           "defaultConfiguration": "development"
         },
         "test": {
-          "builder": "@angular/build:unit-test",
-          "options": {
-            "buildTarget": "design-lila-frontend:build:unit-test",
-            "tsConfig": "tsconfig.spec.json",
-            "runner": "vitest",
-            "providersFile": "src/test-providers.ts",
-            "watch": false
-          }
+          "builder": "@angular/build:unit-test"
         }
       }
     }

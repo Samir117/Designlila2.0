@@ -1,0 +1,41 @@
+<div class="app-field">
+  <label class="app-field__label" [for]="id()">
+    {{ label() }}
+    @if (required()) {
+      <span class="app-field__required" aria-hidden="true">*</span>
+    }
+  </label>
+
+  <select
+    class="app-field__control"
+    [id]="id()"
+    [value]="value()"
+    [required]="required()"
+    [disabled]="isDisabled()"
+    [attr.aria-invalid]="error() ? 'true' : null"
+    [attr.aria-describedby]="describedBy()"
+    (change)="handleChange($event)"
+    (blur)="markTouched()"
+  >
+    <option value="" disabled [selected]="!value()">{{ placeholder() }}</option>
+    @for (option of options(); track option.value) {
+      <option
+        [value]="option.value"
+        [selected]="option.value === value()"
+        [disabled]="option.disabled ?? false"
+      >
+        {{ option.label }}
+      </option>
+    }
+  </select>
+
+  <p
+    class="app-field__message"
+    [class.app-field__message--error]="error()"
+    [id]="messageId()"
+    [hidden]="!error() && !hint()"
+    aria-live="polite"
+  >
+    {{ error() || hint() }}
+  </p>
+</div>

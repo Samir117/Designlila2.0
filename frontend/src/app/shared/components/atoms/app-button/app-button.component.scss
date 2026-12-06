@@ -1,0 +1,113 @@
+:host {
+  display: inline-flex;
+}
+
+.app-button {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  font: 600 0.82rem var(--font-body);
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    transform 160ms ease;
+}
+
+.app-button--small {
+  min-height: 2rem;
+  padding: 0 var(--space-3);
+  font-size: 0.74rem;
+}
+
+.app-button--medium {
+  min-height: 2.75rem;
+  padding: 0 var(--space-5);
+}
+
+.app-button--large {
+  min-height: 3.25rem;
+  padding: 0 var(--space-6);
+  font-size: 0.9rem;
+}
+
+.app-button--solid {
+  color: var(--color-surface);
+  background: var(--palette-purple);
+}
+
+.app-button--outline {
+  color: var(--palette-purple);
+  background: var(--color-surface);
+  border-color: var(--color-brand-outline-strong);
+}
+
+.app-button--soft {
+  color: var(--palette-purple);
+  background: var(--palette-lilac-light);
+}
+
+.app-button:hover:not(:disabled) {
+  border-color: var(--palette-purple-light);
+  transform: translateY(-1px);
+}
+
+.app-button--solid:hover:not(:disabled) {
+  background: var(--palette-purple-light);
+}
+
+.app-button--outline:hover:not(:disabled) {
+  background: var(--color-lilac-wash);
+}
+
+.app-button--soft:hover:not(:disabled) {
+  background: var(--palette-lilac-light);
+}
+
+.app-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.app-button--full-width,
+:host(.app-button-host--full-width) {
+  width: 100%;
+}
+
+.app-button__icon {
+  line-height: 1;
+}
+
+.app-button__spinner {
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: app-button-spin 700ms linear infinite;
+}
+
+.app-button:focus-visible {
+  outline: 3px solid var(--palette-purple-light);
+  outline-offset: 3px;
+}
+
+@keyframes app-button-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-button {
+    transition: none;
+  }
+  .app-button__spinner {
+    animation: none;
+  }
+}

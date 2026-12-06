@@ -1,0 +1,13 @@
+<article
+  class="metric-card"
+  [class.metric-card--violet]="tone() === 'violet'"
+  [class.metric-card--paper]="tone() === 'paper'"
+  [class.metric-card--ink]="tone() === 'ink'"
+>
+  <div class="metric-card__heading">
+    <h3>{{ label() }}</h3>
+    <span class="metric-card__marker" aria-hidden="true"></span>
+  </div>
+  <p class="metric-card__value" aria-label="Dato pendiente">—</p>
+  <p class="metric-card__note">{{ note() }}</p>
+</article>

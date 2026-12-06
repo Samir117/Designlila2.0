@@ -1,0 +1,37 @@
+:host {
+  display: inline-flex;
+}
+
+.app-badge {
+  display: inline-flex;
+  min-height: 1.8rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.app-badge--small {
+  min-height: 1.45rem;
+  padding: 0 var(--space-2);
+  font-size: 0.65rem;
+}
+
+.app-badge--neutral {
+  color: var(--color-ink-lilac);
+  background: var(--color-violet-wash);
+}
+
+.app-badge--brand {
+  color: var(--palette-purple);
+  background: var(--palette-lilac-light);
+}
+
+.app-badge--item {
+  color: var(--color-surface);
+  background: var(--palette-item);
+}

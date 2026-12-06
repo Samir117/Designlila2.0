@@ -1,0 +1,9 @@
+<span
+  class="app-badge"
+  [class.app-badge--neutral]="variant() === 'neutral'"
+  [class.app-badge--brand]="variant() === 'brand'"
+  [class.app-badge--item]="variant() === 'item'"
+  [class.app-badge--small]="size() === 'small'"
+>
+  {{ label() }}
+</span>
