@@ -1,1 +1,110 @@
-<p>dashboard works!</p>
+<div class="contenedor-padre">
+  <div class="contenedor-banner">
+    <img src="assets/images/bannerdashboard.webp" alt="" class="banner-image" />
+    <div class="contenido-banner">
+      <app-page-header title="Bienvenida" />
+    </div>
+  </div>
+
+  <div class="contenedor-body">
+    <div class="contenedor-izq">
+      <app-card width="100%" height="100%">
+        <div class="card-content">
+          <app-page-header eyebrow="Menú" title="" />
+          <section>
+            <app-menu-item
+              section="dashboard"
+              [selected]="selectedSection() === 'dashboard'"
+              (select)="selectSection($event)"
+              iconName="layout-dashboard"
+              label="Dashboard"
+            />
+            <app-menu-item
+              section="products"
+              [selected]="selectedSection() === 'products'"
+              (select)="selectSection($event)"
+              iconName="package-search"
+              label="Gestionar Productos"
+            />
+            <app-menu-item
+              section="blogs"
+              [selected]="selectedSection() === 'blogs'"
+              (select)="selectSection($event)"
+              iconName="book-check"
+              label="Gestionar Blogs"
+            />
+            <app-menu-item
+              section="orders"
+              [selected]="selectedSection() === 'orders'"
+              (select)="selectSection($event)"
+              iconName="package-open"
+              label="Gestionar Pedidos"
+            />
+            <app-menu-item
+              section="digital-products"
+              [selected]="selectedSection() === 'digital-products'"
+              (select)="selectSection($event)"
+              iconName="monitor-play"
+              label="Productos Digitales"
+            />
+          </section>
+        </div>
+      </app-card>
+    </div>
+
+    <div class="contenedor-der">
+      @if (selectedSection() === 'dashboard') {
+        <div class="header-conten">
+          <app-page-header title="Tablero de ventas" />
+        </div>
+
+        <div class="contendor-der-body">
+          @if (metricsLoading()) {
+            <p class="dashboard-message" role="status">Cargando métricas...</p>
+          } @else if (metricsError(); as error) {
+            <div class="dashboard-message dashboard-message--error" role="alert">
+              <p>{{ error }}</p>
+              <button type="button" class="retry-button" (click)="retryMetrics()">
+                Reintentar
+              </button>
+            </div>
+          } @else if (metrics(); as data) {
+            <div class="contenedor-cards dashboard-metrics">
+              <app-card class="metric-card" width="100%">
+                <p class="metric-label">Pedidos totales</p>
+                <p class="metric-value">{{ data.orders.total }}</p>
+                <p class="metric-caption">Pedidos registrados</p>
+              </app-card>
+
+              <app-card class="metric-card" width="100%">
+                <p class="metric-label">Productos activos</p>
+                <p class="metric-value">{{ data.active_products }}</p>
+                <p class="metric-caption">Productos disponibles</p>
+              </app-card>
+
+              <app-card class="metric-card" width="100%">
+                <p class="metric-label">Pagos aprobados</p>
+                <p class="metric-value">
+                  {{
+                    data.approved_payments_total | currency: 'COP' : 'symbol' : '1.0-0' : 'es-CO'
+                  }}
+                </p>
+                <p class="metric-caption">Monto acumulado</p>
+              </app-card>
+<div class="card-metricas">
+    
+    <app-card width="100%">
+        
+    </app-card>
+</div>
+            </div>
+          }
+        </div>
+      } @else if (selectedSection() === null) {
+        <p class="dashboard-message">Selecciona una opción del menú.</p>
+      } @else {
+        <p class="dashboard-message">El contenido de esta sección se agregará aquí.</p>
+      }
+    </div>
+  </div>
+</div>

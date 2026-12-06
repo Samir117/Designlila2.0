@@ -35,6 +35,64 @@ frontend/
 - Los colores, tipografía, anchos y radios se centralizan como custom properties CSS en `src/styles.css`. La paleta del diseño usa `--color-background: #fff` (blanco), `--color-lilac-light: #f6d7ff` (lila claro), `--color-accent: #7e3399` (morado), `--color-heading: #765fa7` (morado claro) y `--color-body: #1e1e1e` (neutral); `--color-border` deriva del neutral al 20 %. Estos valores se toman de la referencia visual. Los componentes deben consumir tokens; colores semánticos (`--color-success`, `--color-danger`) se reservan para mensajes de estado.
 - Importa componentes reutilizables desde `shared/ui/index.ts`; usa `<button appActionButton>` para acciones y `<app-form-field>` para campos con etiqueta, ayuda y error.
 
+#### Tarjeta reutilizable
+
+`AppCard` proyecta el contenido que le pases y permite definir dimensiones con cualquier unidad CSS:
+
+```html
+<app-card width="320px" height="180px">
+  <h2>Resumen de pedidos</h2>
+  <p>Contenido de la tarjeta.</p>
+</app-card>
+
+<app-card width="100%" height="auto">
+  <!-- contenido -->
+</app-card>
+```
+
+Importa `AppCard` desde `shared/ui/index.ts` en el componente standalone que la utilice.
+
+#### Elemento de menú
+
+`AppMenuItem` permite seleccionar una sección local del panel con icono y texto. No cambia la ruta; el componente padre controla el estado seleccionado y recibe la sección elegida:
+
+```html
+<app-menu-item
+  section="dashboard"
+  [selected]="selectedSection() === 'dashboard'"
+  (select)="selectSection($event)"
+  iconName="layout-dashboard"
+  label="Dashboard"
+/>
+```
+
+La selección usa el fondo lila claro del tema; el estado no seleccionado mantiene fondo blanco y borde lila. `width`, `iconSize`, `iconColor` y `textColor` se pueden personalizar. Importa `AppMenuItem` desde `shared/ui/index.ts`.
+
+#### Cliente HTTP reutilizable
+
+`ApiService` centraliza las solicitudes al backend en `core/api/api.service.ts`: aplica el prefijo `/api/v1`, incluye las credenciales de la sesión, extrae `data` del envoltorio `{ success, data }` y registra los errores. Los servicios de cada funcionalidad deben inyectarlo y conservar ahí solo la lógica de sus endpoints y tipos:
+
+```typescript
+import { inject, Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import { ApiService } from '../../../core/api/api.service';
+
+@Injectable({ providedIn: 'root' })
+export class ExampleService {
+  private readonly api = inject(ApiService);
+
+  getItems(): Observable<Item[]> {
+    return this.api.get<Item[]>('admin/items');
+  }
+
+  updateItem(id: number, draft: ItemDraft, csrfToken: string): Observable<Item> {
+    return this.api.patch<Item, ItemDraft>(`admin/items/${id}`, draft, csrfToken);
+  }
+}
+```
+
+Admite `get`, `post`, `put`, `patch` y `delete`; las escrituras administrativas deben pasar el token CSRF obtenido por `AdminAuthService`. No dupliques `HttpClient`, el manejo del envoltorio ni el prefijo de API en servicios de dominio.
+
 #### Botones y campos reutilizables
 
 `ActionButton` es una directiva standalone que conserva la semántica y el comportamiento nativo. Úsala sobre `<button>` para acciones y sobre `<a>` para navegación:
@@ -51,7 +109,11 @@ Variantes disponibles: `primary` (morado), `outline` (blanco con borde y texto m
 `FormField` envuelve un control nativo y acepta input, select y textarea. Admite `label`, `required` (indicador visual), `hint` y `error`; el atributo nativo `required` sigue siendo necesario para validación HTML:
 
 ```html
-<app-form-field label="Nombre para personalizar" [required]="true" hint="Como quieres que aparezca impreso">
+<app-form-field
+  label="Nombre para personalizar"
+  [required]="true"
+  hint="Como quieres que aparezca impreso"
+>
   <input name="name" required maxlength="120" placeholder="Ej: Laura Gómez" [(ngModel)]="name" />
 </app-form-field>
 
@@ -153,6 +215,14 @@ npm start
 
 Abre `http://localhost:4200`. El proxy de desarrollo envía `/api/` a la API PHP local, evitando configurar CORS. Si el puerto 4200 está ocupado, usa `npm start -- --port 4300`.
 
+Para probar el frontend local contra la API remota de staging en `dev.designlila.com`, no hace falta compilar ni desplegar Angular. Inicia solo el frontend con:
+
+```powershell
+npm run start:staging-api
+```
+
+Abre `http://localhost:4200`; el proxy `proxy.staging.conf.json` reenvía `/api/` a `https://dev.designlila.com`, conserva las llamadas en el mismo origen desde el navegador y valida el certificado HTTPS. El modo normal (`npm start`) sigue usando la API PHP local. La API remota comparte una base de datos: las operaciones administrativas y de escritura cambian datos del servidor; usa solo registros de prueba y no crees pedidos, cargues archivos ni hagas cambios reales sin confirmar que el entorno y los datos son seguros. No apuntes este proxy a `www.designlila.com` ni a una API de producción para pruebas con escritura.
+
 El `.env` local del backend debe tener sus variables de conexión completadas según [backend/README.md](../backend/README.md). No compartas ni subas ese archivo.
 
 Para generar el HTML que se sirve en el subdominio:
@@ -166,7 +236,7 @@ Ambos comandos generan HTML estático bajo `frontend/deploy/browser`. Angular ge
 
 El build de pruebas es el predeterminado, emite `noindex`/`X-Robots-Tag` y no crea sitemap. El build de producción habilita `index, follow` solo en páginas que tienen contenido real y produce `robots.txt` y `sitemap.xml` a partir de los HTML indexables. Si la página principal no tiene catálogo indexable o la API falla, el build de producción se detiene. En el build de staging actual se generó `/` solamente: como la API de pruebas no tiene productos ni categorías activas, no se crearon HTML de sus rutas.
 
-El build estático se versiona para que cPanel sirva los archivos sin Node.js. El despliegue configurado copia el build de pruebas al document root del subdominio y no apunta al dominio principal. No publiques un build de producción hasta que autorices el cambio y revisemos las URLs y redirecciones históricas.
+El servidor cPanel no ejecuta Node.js ni compila Angular. Antes de redesplegar cualquier cambio de frontend, ejecuta `npm run build` localmente, verifica y sube a Git los artefactos generados bajo `frontend/deploy/browser`, y después ejecuta **Update from Remote** y **Deploy HEAD Commit** en cPanel. Un push por sí solo no compila ni publica el frontend. El build estático se versiona para que cPanel sirva los archivos sin Node.js. El despliegue configurado copia el build de pruebas al document root del subdominio y no apunta al dominio principal. No publiques un build de producción hasta que autorices el cambio y revisemos las URLs y redirecciones históricas.
 
 ## SEO y hosting
 

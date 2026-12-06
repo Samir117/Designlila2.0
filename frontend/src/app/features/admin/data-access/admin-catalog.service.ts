@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { ApiClient } from '../../../core/api/api-client.service';
+import { ApiService } from '../../../core/api/api.service';
 import {
   CatalogCategory,
   CatalogProduct,
@@ -48,7 +48,7 @@ export interface CategoryDraft {
 
 @Injectable({ providedIn: 'root' })
 export class AdminCatalogService {
-  private readonly api = inject(ApiClient);
+  private readonly api = inject(ApiService);
   private readonly auth = inject(AdminAuthService);
 
   getProducts(page = 1, search = ''): Observable<ProductListResponse> {

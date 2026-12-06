@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { ApiClient } from '../../../core/api/api-client.service';
+import { ApiService } from '../../../core/api/api.service';
 import { AdminAuthService } from './admin-auth.service';
 
 export interface ShippingRate {
@@ -20,7 +20,7 @@ export interface ShippingRateDraft {
 
 @Injectable({ providedIn: 'root' })
 export class AdminShippingRatesService {
-  private readonly api = inject(ApiClient);
+  private readonly api = inject(ApiService);
   private readonly auth = inject(AdminAuthService);
 
   getRates(): Observable<ShippingRate[]> {

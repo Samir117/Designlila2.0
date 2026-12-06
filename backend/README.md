@@ -108,6 +108,7 @@ No se requiere CSRF para solicitudes de lectura (`GET`). El usuario obtiene acce
 | `GET /api/v1/blog` | Artículos publicados y programados cuya fecha ya llegó |
 | `GET /api/v1/blog/{slug}` | Detalle de un artículo público |
 | `POST /api/v1/orders` | Checkout de invitado |
+| `GET /api/v1/orders/{reference}/status` | Consultar públicamente el estado del pedido usando su referencia |
 | `POST /api/v1/payments/report` | Reportar pago y adjuntar comprobante |
 | `GET /api/v1/digital-downloads/{token}` | Descargar un archivo digital con acceso autorizado |
 
@@ -119,6 +120,25 @@ Los registros de catálogo se devuelven con los nombres de columna existentes en
 El servidor vuelve a consultar precio, estado y disponibilidad; nunca confía en precios enviados por el navegador. `shipping` es obligatorio si el carrito contiene al menos un producto físico; los pedidos solo digitales no requieren dirección, registro de envío ni tarifa. Los carritos mixtos sí requieren envío. Para un pedido físico o mixto, el servidor busca una tarifa activa por combinación de ciudad y departamento en `tarifas_envio_ciudad`. Si no existe, el checkout responde 422 y no crea el pedido. La tarifa se guarda como `costo_envio` en el pedido y se suma al total; el subtotal conserva solo el importe de los productos. Los pedidos solo digitales siempre tienen `costo_envio = 0`.
 Usa `GET /api/v1/shipping-rates` para mostrar destinos y precios activos en el checkout. `POST /api/v1/orders` recalcula la tarifa en el servidor al crear el pedido, por lo que un precio enviado por el navegador nunca se considera válido.
 Aunque `impuesto_porcentaje` se entrega en la configuración pública y puede administrarse, actualmente no se suma al total: el esquema existente no conserva la tasa aplicada al pedido. Mantén ese valor en `0` hasta acordar la regla fiscal y cómo guardar su snapshot.
+
+### Consulta pública del pedido
+
+`GET /api/v1/orders/{reference}/status` permite consultar el estado sin iniciar sesión, usando solo la referencia devuelta al crear la compra. La referencia aleatoria funciona como credencial: compártela únicamente con el cliente. La respuesta se limita a `reference`, `status` y `payment_status`; no incluye nombre, correo, dirección, productos ni monto. Responde 404 si la referencia no existe.
+
+Ejemplo de respuesta:
+
+```json
+{
+  "success": true,
+  "data": {
+    "reference": "DL0123456789ABCDEF1234",
+    "status": "pendiente_pago",
+    "payment_status": "reportado"
+  }
+}
+```
+
+`payment_status` será `null` si todavía no existe un registro de pago. Si ya se envió un comprobante, normalmente será `reportado` hasta que el administrador lo apruebe o rechace.
 
 Ejemplo de `POST /api/v1/orders`:
 
@@ -170,6 +190,7 @@ Todos requieren sesión y permiso correspondiente. Las operaciones que cambian d
 | `GET /api/v1/admin/blog`, `GET /api/v1/admin/blog/{id}` | `blog.gestionar` |
 | `POST /api/v1/admin/blog`, `PUT /api/v1/admin/blog/{id}`, `DELETE /api/v1/admin/blog/{id}` | `blog.gestionar` |
 | `GET /api/v1/admin/orders`, `GET /api/v1/admin/orders/{id}` | `pedidos.ver` |
+| `POST /api/v1/admin/orders` | `pedidos.gestionar`; registrar pedido manual |
 | `POST /api/v1/admin/orders/{id}/status` | `pedidos.gestionar` |
 | `POST /api/v1/admin/orders/{id}/digital-delivery/resend` | `pedidos.gestionar` |
 | `GET /api/v1/admin/payments`, `POST /api/v1/admin/payments/{id}/approve`, `POST /api/v1/admin/payments/{id}/reject`, `GET /api/v1/admin/payments/{id}/receipt` | `pagos.validar` |
@@ -181,9 +202,43 @@ Todos requieren sesión y permiso correspondiente. Las operaciones que cambian d
 | `GET /api/v1/admin/shipping-rates`, `POST /api/v1/admin/shipping-rates` | Listar y crear tarifas de envío; `configuracion.gestionar` |
 | `PUT /api/v1/admin/shipping-rates/{id}`, `DELETE /api/v1/admin/shipping-rates/{id}` | Actualizar o desactivar una tarifa; `configuracion.gestionar` |
 | `GET /api/v1/admin/metrics` | `metricas.ver` |
+| `GET /api/v1/admin/metrics/top-products` | Devuelve `product_name`, `units_sold` y `total_sold` para los cinco productos con más unidades vendidas; excluye pedidos no pagados, cancelados o reembolsados; `metricas.ver` |
 | `GET /api/v1/admin/roles`, `GET /api/v1/admin/users`, `POST /api/v1/admin/users`, `PUT /api/v1/admin/users/{id}` | `usuarios.gestionar` |
 
 Los listados paginados aceptan `page` y `per_page` (máximo 100); pedidos, pagos y envíos también aceptan `status`, y los listados de productos/clientes/inventario admiten búsqueda según el módulo.
+
+### Pedidos manuales
+
+`POST /api/v1/admin/orders` registra una venta realizada fuera de la tienda. Requiere `customer`, `items` y `payment.method`; `payment.transaction_reference` es opcional. Para pedidos con productos físicos también exige `shipping`, y calcula el costo con la tarifa activa de ciudad y departamento, igual que el checkout. El precio y el stock siempre se vuelven a consultar desde el catálogo.
+
+El pedido queda en `pendiente_pago` y guarda `origen = manual`, el usuario que lo registró y un pago `pendiente` con el método indicado. `GET /api/v1/admin/orders` y `GET /api/v1/admin/orders/{id}` incluyen el origen, el nombre de quien lo registró y el método de pago. Si se adjunta posteriormente el comprobante desde `POST /api/v1/payments/report`, se actualiza ese pago pendiente; un administrador también puede aprobarlo o rechazarlo desde los endpoints administrativos de pagos. El inventario físico solo se descuenta y los accesos digitales solo se conceden al aprobar el pago. No requiere más cambios de esquema si ya se aplicaron las columnas `pedidos.origen` y `pedidos.registrado_por`.
+
+Ejemplo de `POST /api/v1/admin/orders`:
+
+```json
+{
+  "customer": {
+    "name": "Ana",
+    "last_name": "Pérez",
+    "email": "ana@example.com",
+    "phone": "3001234567",
+    "document": "123456"
+  },
+  "shipping": {
+    "recipient": "Ana Pérez",
+    "address": "Calle 10 # 20-30",
+    "city": "Bogotá",
+    "department": "Cundinamarca"
+  },
+  "items": [
+    {"product_id": 12, "quantity": 1}
+  ],
+  "payment": {
+    "method": "Transferencia",
+    "transaction_reference": "TRX-123"
+  }
+}
+```
 
 ### Blog
 

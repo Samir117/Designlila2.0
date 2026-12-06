@@ -28,7 +28,7 @@
     },
     {
       "name": "Pedidos públicos",
-      "description": "Creación de pedidos de invitado y reporte de pagos."
+      "description": "Creación de pedidos de invitado, consulta de estado por referencia y reporte de pagos."
     },
     {
       "name": "Descargas",
@@ -456,6 +456,40 @@
             "$ref": "#/components/responses/Created"
           },
           "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{reference}/status": {
+      "get": {
+        "tags": [
+          "Pedidos públicos"
+        ],
+        "summary": "Consultar estado del pedido por referencia",
+        "operationId": "getPublicOrderStatus",
+        "description": "Consulta pública sin sesión. La referencia aleatoria del pedido actúa como credencial; la respuesta solo incluye el estado del pedido y el estado del último pago, sin datos personales.",
+        "parameters": [
+          {
+            "name": "reference",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40,
+              "example": "DL0123456789ABCDEF1234"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "404": {
             "$ref": "#/components/responses/Error"
           },
           "5XX": {
@@ -1062,6 +1096,33 @@
             "$ref": "#/components/responses/Error"
           }
         }
+      },
+      "post": {
+        "tags": [
+          "Administración · Pedidos"
+        ],
+        "summary": "Registrar pedido manual",
+        "operationId": "createManualOrder",
+        "description": "Permiso requerido: pedidos.gestionar. Crea el pedido con pago pendiente y registra el método indicado. El inventario se descuenta al aprobar el pago.",
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/ManualOrder"
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Created"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
       }
     },
     "/api/v1/admin/orders/{id}": {
@@ -1210,7 +1271,7 @@
         ],
         "summary": "Aprobar pago",
         "operationId": "approvePayment",
-        "description": "Permiso requerido: pagos.validar.",
+        "description": "Permiso requerido: pagos.validar. Además de pagos reportados, permite aprobar el pago pendiente de un pedido manual.",
         "security": [
           {
             "csrfToken": []
@@ -1244,7 +1305,7 @@
         ],
         "summary": "Rechazar pago",
         "operationId": "rejectPayment",
-        "description": "Permiso requerido: pagos.validar.",
+        "description": "Permiso requerido: pagos.validar. Además de pagos reportados, permite rechazar el pago pendiente de un pedido manual.",
         "security": [
           {
             "csrfToken": []
@@ -1686,6 +1747,27 @@
         }
       }
     },
+    "/api/v1/admin/metrics/top-products": {
+      "get": {
+        "tags": [
+          "Administración · Operación"
+        ],
+        "summary": "Consultar productos más vendidos",
+        "operationId": "getAdminTopSellingProducts",
+        "description": "Permiso requerido: metricas.ver. `data` contiene hasta cinco productos con `product_name` (nombre), `units_sold` (unidades vendidas) y `total_sold` (suma decimal de subtotales). Se consideran pedidos con pago confirmado, en preparación, listos para envío, enviados o entregados; se excluyen pedidos pendientes de pago, cancelados y reembolsados. El total no incluye costos de envío ni distribuye descuentos globales del pedido.",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/api/v1/admin/roles": {
       "get": {
         "tags": [
@@ -1894,6 +1976,16 @@
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/OrderInput"
+            }
+          }
+        }
+      },
+      "ManualOrder": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ManualOrderInput"
             }
           }
         }
@@ -2604,6 +2696,41 @@
             }
           }
         }
+      },
+      "ManualOrderInput": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/OrderInput"
+          },
+          {
+            "type": "object",
+            "required": [
+              "payment"
+            ],
+            "properties": {
+              "payment": {
+                "type": "object",
+                "required": [
+                  "method"
+                ],
+                "properties": {
+                  "method": {
+                    "type": "string",
+                    "maxLength": 50,
+                    "description": "Método de pago previsto para el pedido."
+                  },
+                  "transaction_reference": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 120
+                  }
+                }
+              }
+            }
+          }
+        ]
       },
       "PaymentReportInput": {
         "type": "object",

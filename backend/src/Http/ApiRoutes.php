@@ -80,6 +80,10 @@ final class ApiRoutes
             JsonResponse::success(BlogService::getPostBySlug($params['slug']));
         });
 
+        $router->get('/api/v1/orders/{reference}/status', static function (array $params): never {
+            JsonResponse::success(CommerceService::getPublicOrderStatus($params['reference']));
+        });
+
         $router->post('/api/v1/orders', static function (): never {
             JsonResponse::success(CommerceService::createGuestOrder(Request::json()), 201);
         });
@@ -197,6 +201,11 @@ final class ApiRoutes
         $router->get('/api/v1/admin/orders', static function () use ($authorize): never {
             $authorize('pedidos.ver');
             JsonResponse::success(CommerceService::listOrders(Request::query()));
+        });
+
+        $router->post('/api/v1/admin/orders', static function () use ($authorize): never {
+            $user = $authorize('pedidos.gestionar');
+            JsonResponse::success(CommerceService::createManualOrder(Request::json(), (int) $user['id']), 201);
         });
 
         $router->get('/api/v1/admin/orders/{id}', static function (array $params) use ($authorize): never {
@@ -330,6 +339,11 @@ final class ApiRoutes
         $router->get('/api/v1/admin/metrics', static function () use ($authorize): never {
             $authorize('metricas.ver');
             JsonResponse::success(AdminService::metrics());
+        });
+
+        $router->get('/api/v1/admin/metrics/top-products', static function () use ($authorize): never {
+            $authorize('metricas.ver');
+            JsonResponse::success(AdminService::topSellingProducts());
         });
 
         $router->get('/api/v1/admin/roles', static function () use ($authorize): never {

@@ -106,6 +106,34 @@ final class AdminService
         ];
     }
 
+    /** @return list<array{product_name:string,units_sold:int,total_sold:string}> */
+    public static function topSellingProducts(): array
+    {
+        $statement = Connection::get()->query(
+            "SELECT p.nombre AS product_name,
+                    SUM(dp.cantidad) AS units_sold,
+                    SUM(dp.subtotal) AS total_sold
+             FROM detalle_pedido dp
+             JOIN pedidos pe ON pe.id = dp.pedido_id
+             JOIN productos p ON p.id = dp.producto_id
+             WHERE pe.estado IN (
+                 'pago_confirmado', 'en_preparacion', 'listo_para_envio', 'enviado', 'entregado'
+             )
+             GROUP BY p.id, p.nombre
+             ORDER BY units_sold DESC, total_sold DESC, p.nombre ASC
+             LIMIT 5"
+        );
+
+        return array_map(
+            static fn (array $product): array => [
+                'product_name' => (string) $product['product_name'],
+                'units_sold' => (int) $product['units_sold'],
+                'total_sold' => (string) $product['total_sold'],
+            ],
+            $statement->fetchAll(PDO::FETCH_ASSOC),
+        );
+    }
+
     /** @return array<string, mixed> */
     public static function customers(array $query): array
     {

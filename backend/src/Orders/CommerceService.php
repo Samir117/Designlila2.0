@@ -27,6 +27,28 @@ final class CommerceService
     /** @return array<string, mixed> */
     public static function createGuestOrder(array $input): array
     {
+        return self::createOrder($input, null, null);
+    }
+
+    /** @return array<string, mixed> */
+    public static function createManualOrder(array $input, int $userId): array
+    {
+        $payment = $input['payment'] ?? null;
+        if (!is_array($payment)) {
+            throw new HttpException('Payment method is required for a manual order.', 422);
+        }
+
+        return self::createOrder($input, $userId, [
+            'method' => Input::string($payment, 'method', 50),
+            'transaction_reference' => Input::string($payment, 'transaction_reference', 120, false),
+        ]);
+    }
+
+    /** @param array{method:string,transaction_reference:?string}|null $manualPayment
+     *  @return array<string, mixed>
+     */
+    private static function createOrder(array $input, ?int $registeredBy, ?array $manualPayment): array
+    {
         $customer = $input['customer'] ?? null;
         $shipping = $input['shipping'] ?? null;
         $items = $input['items'] ?? null;
@@ -171,16 +193,18 @@ final class CommerceService
             if ($totalCents > 999999999999) {
                 throw new HttpException('Order total exceeds the supported monetary range.', 422);
             }
+            $origin = $registeredBy === null ? 'web' : 'manual';
             $order = $pdo->prepare(
                 'INSERT INTO pedidos
                  (referencia, cliente_id, nombre_cliente, email_cliente, telefono_cliente,
                   nombre_receptor_envio, direccion_envio, complemento_envio,
                   ciudad_envio, departamento_envio, codigo_postal_envio, pais_envio,
-                  subtotal, costo_envio, descuento, total, estado, requiere_envio)
+                  subtotal, costo_envio, descuento, total, estado, requiere_envio, origen, registrado_por)
                  VALUES
                  (:reference, :customer_id, :customer_name, :email, :phone,
                   :recipient, :address, :complement, :city, :department, :postal_code, :country,
-                  :subtotal, :shipping_fee, 0, :total, \'pendiente_pago\', :requires_shipping)'
+                  :subtotal, :shipping_fee, 0, :total, \'pendiente_pago\', :requires_shipping,
+                  :origin, :registered_by)'
             );
             $order->execute([
                 'reference' => $reference,
@@ -199,6 +223,8 @@ final class CommerceService
                 'shipping_fee' => Input::moneyFromCents($shippingFee),
                 'total' => Input::moneyFromCents($totalCents),
                 'requires_shipping' => (int) $requiresShipping,
+                'origin' => $origin,
+                'registered_by' => $registeredBy,
             ]);
             $orderId = (int) $pdo->lastInsertId();
 
@@ -225,11 +251,32 @@ final class CommerceService
                 ]);
             }
 
+            $paymentId = null;
+            if ($manualPayment !== null) {
+                $paymentInsert = $pdo->prepare(
+                    'INSERT INTO pagos
+                     (pedido_id, metodo, referencia_transaccion, monto, estado)
+                     VALUES (:order_id, :method, :transaction_reference, :amount, \'pendiente\')'
+                );
+                $paymentInsert->execute([
+                    'order_id' => $orderId,
+                    'method' => $manualPayment['method'],
+                    'transaction_reference' => $manualPayment['transaction_reference'],
+                    'amount' => Input::moneyFromCents($totalCents),
+                ]);
+                $paymentId = (int) $pdo->lastInsertId();
+            }
+
             $history = $pdo->prepare(
-                'INSERT INTO pedido_historial_estados (pedido_id, estado_anterior, estado_nuevo, comentario)
-                 VALUES (:order_id, NULL, \'pendiente_pago\', \'Pedido creado por checkout\')'
+                'INSERT INTO pedido_historial_estados
+                 (pedido_id, usuario_id, estado_anterior, estado_nuevo, comentario)
+                 VALUES (:order_id, :user_id, NULL, \'pendiente_pago\', :comment)'
             );
-            $history->execute(['order_id' => $orderId]);
+            $history->execute([
+                'order_id' => $orderId,
+                'user_id' => $registeredBy,
+                'comment' => $manualPayment === null ? 'Pedido creado por checkout' : 'Pedido registrado manualmente',
+            ]);
             if ($requiresShipping) {
                 $addressInsert = $pdo->prepare(
                     'INSERT INTO direcciones
@@ -248,7 +295,7 @@ final class CommerceService
             }
             $pdo->commit();
 
-            return [
+            $response = [
                 'reference' => $reference,
                 'status' => 'pendiente_pago',
                 'requires_shipping' => $requiresShipping,
@@ -266,6 +313,15 @@ final class CommerceService
                     'delivery_type' => $item['delivery_type'],
                 ], $snapshots),
             ];
+            if ($manualPayment !== null) {
+                $response['order_id'] = $orderId;
+                $response['origin'] = $origin;
+                $response['registered_by'] = $registeredBy;
+                $response['payment_method'] = $manualPayment['method'];
+                $response['payment_id'] = $paymentId;
+            }
+
+            return $response;
         } catch (\Throwable $exception) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
@@ -286,7 +342,7 @@ final class CommerceService
         try {
             $pdo->beginTransaction();
             $orderQuery = $pdo->prepare(
-                'SELECT id, total, estado FROM pedidos
+                'SELECT id, total, estado, origen FROM pedidos
                  WHERE referencia = :reference AND LOWER(email_cliente) = :email LIMIT 1 FOR UPDATE'
             );
             $orderQuery->execute(['reference' => $reference, 'email' => $email]);
@@ -300,19 +356,47 @@ final class CommerceService
                 throw new HttpException('A payment report is already awaiting review.', 409);
             }
 
-            $statement = $pdo->prepare(
-                'INSERT INTO pagos
-                 (pedido_id, metodo, referencia_transaccion, comprobante, monto, estado, fecha_pago)
-                 VALUES (:order_id, :method, :transaction_reference, :receipt, :amount, \'reportado\', CURRENT_TIMESTAMP)'
-            );
-            $statement->execute([
-                'order_id' => $order['id'],
-                'method' => $method,
-                'transaction_reference' => $transactionReference,
-                'receipt' => $relativePath,
-                'amount' => $order['total'],
-            ]);
-            $paymentId = (int) $pdo->lastInsertId();
+            $manualPending = null;
+            if ($order['origen'] === 'manual') {
+                $manualPendingQuery = $pdo->prepare(
+                    'SELECT id FROM pagos
+                     WHERE pedido_id = :order_id AND estado = \'pendiente\'
+                     ORDER BY id DESC LIMIT 1 FOR UPDATE'
+                );
+                $manualPendingQuery->execute(['order_id' => $order['id']]);
+                $manualPending = $manualPendingQuery->fetchColumn();
+            }
+
+            if ($manualPending !== false && $manualPending !== null) {
+                $paymentId = (int) $manualPending;
+                $statement = $pdo->prepare(
+                    'UPDATE pagos SET metodo = :method, referencia_transaccion = :transaction_reference,
+                     comprobante = :receipt, monto = :amount, estado = \'reportado\',
+                     fecha_pago = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+                     WHERE id = :id'
+                );
+                $statement->execute([
+                    'method' => $method,
+                    'transaction_reference' => $transactionReference,
+                    'receipt' => $relativePath,
+                    'amount' => $order['total'],
+                    'id' => $paymentId,
+                ]);
+            } else {
+                $statement = $pdo->prepare(
+                    'INSERT INTO pagos
+                     (pedido_id, metodo, referencia_transaccion, comprobante, monto, estado, fecha_pago)
+                     VALUES (:order_id, :method, :transaction_reference, :receipt, :amount, \'reportado\', CURRENT_TIMESTAMP)'
+                );
+                $statement->execute([
+                    'order_id' => $order['id'],
+                    'method' => $method,
+                    'transaction_reference' => $transactionReference,
+                    'receipt' => $relativePath,
+                    'amount' => $order['total'],
+                ]);
+                $paymentId = (int) $pdo->lastInsertId();
+            }
             $pdo->commit();
 
             return ['payment_id' => $paymentId, 'status' => 'reportado'];
@@ -353,7 +437,18 @@ final class CommerceService
         $total = (int) $count->fetchColumn();
         $queryStatement = $pdo->prepare(
             "SELECT id, referencia, nombre_cliente, email_cliente, estado, requiere_envio,
-                    subtotal, costo_envio, descuento, total, created_at
+                    origen, registrado_por,
+                    (SELECT u.nombre FROM usuarios u WHERE u.id = pedidos.registrado_por) AS registrado_por_nombre,
+                    (SELECT pa.metodo FROM pagos pa WHERE pa.pedido_id = pedidos.id ORDER BY pa.id DESC LIMIT 1) AS metodo_pago,
+                    subtotal, costo_envio, descuento, total, created_at,
+                    (SELECT GROUP_CONCAT(DISTINCT c.nombre ORDER BY c.nombre SEPARATOR ', ')
+                     FROM detalle_pedido dp
+                     LEFT JOIN productos p ON p.id = dp.producto_id
+                     LEFT JOIN categorias c ON c.id = p.categoria_id
+                     WHERE dp.pedido_id = pedidos.id) AS categoria,
+                    (SELECT COALESCE(SUM(dp.cantidad), 0)
+                     FROM detalle_pedido dp
+                     WHERE dp.pedido_id = pedidos.id) AS cantidad
              FROM pedidos{$clause} ORDER BY created_at DESC, id DESC
              LIMIT {$perPage} OFFSET " . (($page - 1) * $perPage)
         );
@@ -362,6 +457,29 @@ final class CommerceService
         return [
             'items' => $queryStatement->fetchAll(),
             'pagination' => ['page' => $page, 'per_page' => $perPage, 'total' => $total],
+        ];
+    }
+
+    /** @return array{reference:string,status:string,payment_status:?string} */
+    public static function getPublicOrderStatus(string $reference): array
+    {
+        $reference = Input::string(['reference' => $reference], 'reference', 40);
+        $statement = Connection::get()->prepare(
+            'SELECT p.referencia, p.estado,
+                    (SELECT pa.estado FROM pagos pa
+                     WHERE pa.pedido_id = p.id ORDER BY pa.id DESC LIMIT 1) AS payment_status
+             FROM pedidos p WHERE p.referencia = :reference LIMIT 1'
+        );
+        $statement->execute(['reference' => $reference]);
+        $order = $statement->fetch();
+        if (!is_array($order)) {
+            throw new HttpException('Order not found.', 404);
+        }
+
+        return [
+            'reference' => $order['referencia'],
+            'status' => $order['estado'],
+            'payment_status' => $order['payment_status'],
         ];
     }
 
@@ -404,7 +522,11 @@ final class CommerceService
     public static function getOrder(int $id): array
     {
         $pdo = Connection::get();
-        $orderQuery = $pdo->prepare('SELECT * FROM pedidos WHERE id = :id');
+        $orderQuery = $pdo->prepare(
+            'SELECT pedidos.*,
+                    (SELECT u.nombre FROM usuarios u WHERE u.id = pedidos.registrado_por) AS registrado_por_nombre
+             FROM pedidos WHERE id = :id'
+        );
         $orderQuery->execute(['id' => $id]);
         $order = $orderQuery->fetch();
         if (!is_array($order)) {
@@ -469,7 +591,7 @@ final class CommerceService
             $paymentQuery = $pdo->prepare('SELECT * FROM pagos WHERE id = :id FOR UPDATE');
             $paymentQuery->execute(['id' => $paymentId]);
             $payment = $paymentQuery->fetch();
-            if (!is_array($payment) || $payment['estado'] !== 'reportado') {
+            if (!is_array($payment)) {
                 throw new HttpException('Payment report not found or already reviewed.', 409);
             }
 
@@ -478,6 +600,10 @@ final class CommerceService
             $order = $orderQuery->fetch();
             if (!is_array($order) || $order['estado'] !== 'pendiente_pago') {
                 throw new HttpException('Order cannot accept payment review.', 409);
+            }
+            $manualPendingPayment = $order['origen'] === 'manual' && $payment['estado'] === 'pendiente';
+            if ($payment['estado'] !== 'reportado' && !$manualPendingPayment) {
+                throw new HttpException('Payment report not found or already reviewed.', 409);
             }
             $orderId = (int) $order['id'];
 

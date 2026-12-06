@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { ApiClient } from '../../../core/api/api-client.service';
+import { ApiService } from '../../../core/api/api.service';
 import { AdminAuthService } from '../../admin/data-access/admin-auth.service';
 
 export type BlogStatus = 'borrador' | 'publicado' | 'programado';
@@ -50,7 +50,7 @@ export interface BlogPostListResponse {
 
 @Injectable({ providedIn: 'root' })
 export class BlogApiService {
-  private readonly api = inject(ApiClient);
+  private readonly api = inject(ApiService);
   private readonly auth = inject(AdminAuthService);
 
   getPublicPosts(page = 1): Observable<BlogPostListResponse> {

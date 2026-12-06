@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, map, Observable, of, switchMap, tap, throwError } from 'rxjs';
-import { ApiClient } from '../../../core/api/api-client.service';
+import { ApiService } from '../../../core/api/api.service';
 
 export interface AdminUser {
   id: number;
@@ -23,7 +23,7 @@ interface CsrfResponse {
 
 @Injectable({ providedIn: 'root' })
 export class AdminAuthService {
-  private readonly api = inject(ApiClient);
+  private readonly api = inject(ApiService);
   private readonly router = inject(Router);
 
   readonly user = signal<AdminUser | null>(null);

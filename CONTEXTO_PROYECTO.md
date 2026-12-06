@@ -23,6 +23,8 @@ Migrar completamente la tienda Design Lila desde WordPress a una aplicación pro
 - El documento `frontend/README.md` describe comandos, módulos, despliegue y restricciones SEO.
 - Desarrollo actual local: Angular usa rutas desde `/`, como en el dominio principal, y el proxy local `/api/` apunta a la API PHP; no se agrega un prefijo de pruebas a las rutas.
 - El build de Angular se genera localmente en `frontend/deploy/browser` y se versiona para cPanel. `.cpanel.yml` despliega backend y frontend solamente a `dev.designlila.com`; no publicar en el dominio principal sin autorización expresa.
+- Regla de redespliegue frontend: cPanel no tiene Node.js y no compila Angular. Antes de desplegar cambios de frontend, ejecutar `npm run build` localmente, versionar/subir los artefactos actualizados de `frontend/deploy/browser` y luego ejecutar **Update from Remote** y **Deploy HEAD Commit** en cPanel. El push por sí solo no actualiza la web.
+- Para desarrollo rápido se puede iniciar Angular local y usar `npm run start:staging-api`, cuyo proxy reenvía `/api/` a `https://dev.designlila.com`; no necesita build ni configurar CORS. El modo `npm start` conserva el proxy hacia la API local. No usar la API de producción para pruebas con escritura: los cambios afectarían datos reales.
 - Angular usa prerenderizado estático (SSG) para portada, productos y categorías activas desde la API. El build predeterminado es staging `noindex`; el build de producción es explícito y genera sitemap solo para HTML indexable.
 - El panel Angular implementa login con sesión/CSRF y CRUD administrativo para productos simples y con variantes, precios de oferta y categorías, usando los endpoints existentes de la API. Los cambios de catálogo se guardan en MariaDB sin redesplegar el frontend.
 - El panel incluye gestión de tarifas de envío por ciudad y departamento. Los pedidos físicos requieren una tarifa activa para su destino; los pedidos digitales no pagan envío.
@@ -111,6 +113,7 @@ Vistas:
 Las tablas comerciales todavía no tienen productos ni pedidos de prueba.
 
 ## Seguridad y reglas técnicas
+- Usar el proxy de staging para probar el frontend local contra el backend remoto; no configurar credenciales en el frontend ni apuntar pruebas con escritura al backend de producción.
 - Utilizar PDO y consultas preparadas.
 - Validar todos los datos en el backend.
 - Contraseñas con password_hash y password_verify.

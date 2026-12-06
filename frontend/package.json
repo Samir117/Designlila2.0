@@ -4,6 +4,7 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
+    "start:staging-api": "ng serve --proxy-config proxy.staging.conf.json",
     "build": "ng build --configuration staging && node scripts/generate-seo-artifacts.mjs staging",
     "build:production": "ng build --configuration production && node scripts/generate-seo-artifacts.mjs production",
     "watch": "ng build --watch --configuration development",
