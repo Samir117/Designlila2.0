@@ -3,23 +3,7 @@ import { inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, map, Observable, of, switchMap, tap, throwError } from 'rxjs';
 import { ApiService } from '../../../core/api/api.service';
-
-export interface AdminUser {
-  id: number;
-  name: string;
-  email: string;
-  roles: string[];
-  permissions: string[];
-}
-
-interface AuthResponse {
-  user: AdminUser;
-  csrf_token: string;
-}
-
-interface CsrfResponse {
-  token: string;
-}
+import { AdminUser, AuthResponse, CsrfResponse } from '../modelos/auth.model';
 
 @Injectable({ providedIn: 'root' })
 export class AdminAuthService {

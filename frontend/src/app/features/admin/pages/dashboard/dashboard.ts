@@ -1,12 +1,15 @@
 import { CurrencyPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
-import { AppCard, AppMenuItem, AppPageHeader } from '../../../../shared/ui';
-import { AdminMetrics, AdminMetricsService } from '../../data-access/admin-metrics.service';
+import { AppCard, AppMenuItem, AppPageHeader, AppButton, AppTable, AppModal } from '../../../../shared/ui';
+import { AdminMetrics } from '../../modelos/metrics.model';
+import { MODAL_TYPES, type ModalType } from '../../modelos/modal.model';
+import { AdminMetricsService } from '../../data-access/admin-metrics.service';
 
 @Component({
+  standalone: true,
   selector: 'app-dashboard',
-  imports: [CurrencyPipe, AppPageHeader, AppCard, AppMenuItem],
+  imports: [CurrencyPipe, AppPageHeader, AppCard, AppMenuItem, AppButton, AppTable, AppModal],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })
@@ -17,6 +20,28 @@ export class Dashboard {
   readonly metrics = signal<AdminMetrics | null>(null);
   readonly metricsLoading = signal(false);
   readonly metricsError = signal<string | null>(null);
+  readonly modalTypes = MODAL_TYPES;
+  readonly modalAbierto = signal(false);
+  readonly modalActual = signal<ModalType | null>(null);
+  readonly columnas = [
+    '# Orden',
+    'Fecha',
+    'Nombre',
+    'Categoría',
+    'Estado',
+    'Cantidad',
+    'Total',
+    'Acciones',
+  ];
+
+  abrirModal(tipo: ModalType): void {
+    this.modalActual.set(tipo);
+    this.modalAbierto.set(true);
+  }
+
+  cerrarModal(): void {
+    this.modalAbierto.set(false);
+  }
 
   selectSection(section: string): void {
     this.selectedSection.set(section);
@@ -49,4 +74,7 @@ export class Dashboard {
       },
     });
   }
+
+
+
 }

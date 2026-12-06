@@ -41,6 +41,10 @@ section {
   min-width: 0;
 }
 
+.contenedor-izq{
+  min-height: 800px;
+}
+
 .contenedor-der {
   min-height: 120px;
   display:flex;
@@ -119,4 +123,13 @@ section {
   .contenedor-banner app-page-header {
     left: 1rem;
   }
+}
+
+.header-content{
+  display:flex;
+  justify-content:space-between;
+}
+
+.card-metricas{
+  width:100%;
 }

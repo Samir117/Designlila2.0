@@ -1103,7 +1103,7 @@
         ],
         "summary": "Registrar pedido manual",
         "operationId": "createManualOrder",
-        "description": "Permiso requerido: pedidos.gestionar. Crea el pedido con pago pendiente y registra el método indicado. El inventario se descuenta al aprobar el pago.",
+        "description": "Permiso requerido: pedidos.gestionar. Crea el pedido con pago pendiente. Acepta líneas del catálogo y líneas personalizadas con precio definido por el administrador; las personalizadas no descuentan inventario. Los artículos digitales personalizados requieren entrega manual.",
         "security": [
           {
             "csrfToken": []
@@ -1271,7 +1271,7 @@
         ],
         "summary": "Aprobar pago",
         "operationId": "approvePayment",
-        "description": "Permiso requerido: pagos.validar. Además de pagos reportados, permite aprobar el pago pendiente de un pedido manual.",
+        "description": "Permiso requerido: pagos.validar. Además de pagos reportados, permite aprobar el pago pendiente de un pedido manual. La respuesta indica manual_digital_items cuando hay artículos digitales sin descarga automática.",
         "security": [
           {
             "csrfToken": []
@@ -1282,7 +1282,7 @@
         },
         "responses": {
           "200": {
-            "$ref": "#/components/responses/Success"
+            "$ref": "#/components/responses/PaymentReviewSuccess"
           },
           "4XX": {
             "$ref": "#/components/responses/Error"
@@ -1316,7 +1316,7 @@
         },
         "responses": {
           "200": {
-            "$ref": "#/components/responses/Success"
+            "$ref": "#/components/responses/PaymentReviewSuccess"
           },
           "4XX": {
             "$ref": "#/components/responses/Error"
@@ -2122,6 +2122,29 @@
           }
         }
       },
+      "PaymentReviewSuccess": {
+        "description": "Pago revisado; manual_digital_items indica los artículos digitales que requieren entrega manual.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "success",
+                "data"
+              ],
+              "properties": {
+                "success": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "data": {
+                  "$ref": "#/components/schemas/PaymentReviewResult"
+                }
+              }
+            }
+          }
+        }
+      },
       "Error": {
         "description": "Error de validación, autenticación, permisos, conflicto o servidor.",
         "content": {
@@ -2146,6 +2169,37 @@
             "const": true
           },
           "data": {}
+        }
+      },
+      "PaymentReviewResult": {
+        "type": "object",
+        "required": [
+          "status",
+          "digital_delivery",
+          "manual_digital_items"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "aprobado",
+              "rechazado"
+            ]
+          },
+          "digital_delivery": {
+            "type": "string",
+            "enum": [
+              "sent",
+              "manual_required",
+              "not_applicable"
+            ],
+            "description": "Indica el resultado de la entrega automática de descargas digitales."
+          },
+          "manual_digital_items": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Cantidad de líneas digitales personalizadas que requieren entrega manual; es 0 al rechazar el pago."
+          }
         }
       },
       "ErrorEnvelope": {
@@ -2571,6 +2625,10 @@
           "quantity"
         ],
         "properties": {
+          "type": {
+            "type": "string",
+            "const": "catalog"
+          },
           "product_id": {
             "type": [
               "integer",
@@ -2698,39 +2756,187 @@
         }
       },
       "ManualOrderInput": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/OrderInput"
-          },
-          {
+        "type": "object",
+        "required": [
+          "customer",
+          "items",
+          "payment"
+        ],
+        "properties": {
+          "customer": {
             "type": "object",
             "required": [
-              "payment"
+              "name",
+              "email",
+              "phone"
             ],
             "properties": {
-              "payment": {
-                "type": "object",
-                "required": [
-                  "method"
+              "name": {
+                "type": "string",
+                "maxLength": 150
+              },
+              "last_name": {
+                "type": [
+                  "string",
+                  "null"
                 ],
-                "properties": {
-                  "method": {
-                    "type": "string",
-                    "maxLength": 50,
-                    "description": "Método de pago previsto para el pedido."
-                  },
-                  "transaction_reference": {
-                    "type": [
-                      "string",
-                      "null"
-                    ],
-                    "maxLength": 120
-                  }
+                "maxLength": 150
+              },
+              "email": {
+                "type": "string",
+                "format": "email",
+                "maxLength": 190
+              },
+              "phone": {
+                "type": "string",
+                "maxLength": 30
+              },
+              "document": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 40
+              }
+            }
+          },
+          "shipping": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Requerido si el pedido contiene artículos físicos, incluidos los personalizados.",
+            "required": [
+              "recipient",
+              "address",
+              "city",
+              "department"
+            ],
+            "properties": {
+              "recipient": {
+                "type": "string",
+                "maxLength": 150
+              },
+              "address": {
+                "type": "string",
+                "maxLength": 255
+              },
+              "complement": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 255
+              },
+              "city": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "department": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "postal_code": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 20
+              },
+              "country": {
+                "type": "string",
+                "maxLength": 100,
+                "default": "Colombia"
+              }
+            }
+          },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 30,
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/OrderItemInput"
+                },
+                {
+                  "$ref": "#/components/schemas/ManualCustomOrderItemInput"
                 }
+              ]
+            }
+          },
+          "payment": {
+            "type": "object",
+            "required": [
+              "method"
+            ],
+            "properties": {
+              "method": {
+                "type": "string",
+                "maxLength": 50,
+                "description": "Método de pago previsto para el pedido."
+              },
+              "transaction_reference": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 120
               }
             }
           }
-        ]
+        }
+      },
+      "ManualCustomOrderItemInput": {
+        "type": "object",
+        "required": [
+          "type",
+          "name",
+          "unit_price",
+          "quantity",
+          "delivery_type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "custom"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "sku": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 80
+          },
+          "unit_price": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "pattern": "^(0|[1-9][0-9]{0,9})(?:\\.([0-9]{1,2}))?$",
+            "minimum": 0,
+            "maximum": 9999999999,
+            "description": "Precio unitario no negativo, con hasta dos decimales."
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99
+          },
+          "delivery_type": {
+            "type": "string",
+            "enum": [
+              "fisico",
+              "digital"
+            ],
+            "description": "Los artículos digitales personalizados requieren entrega manual; no generan enlaces de descarga."
+          }
+        }
       },
       "PaymentReportInput": {
         "type": "object",

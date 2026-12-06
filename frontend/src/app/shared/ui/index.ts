@@ -1,8 +1,12 @@
-export { ActionButton } from './action-button/action-button';
-export type { ActionButtonSize, ActionButtonVariant } from './action-button/action-button';
+export { AppButton } from './action-button/action-button';
+export type { AppButtonSize, AppButtonVariant } from './action-button/action-button';
+export { AppBadge } from './badge/app-badge';
+export type { AppBadgeSize, AppBadgeVariant } from './badge/app-badge';
 export { AppIcon } from './app-icon/app-icon';
 export { APP_ICON_COLORS, APP_ICON_SIZES } from './app-icon/app-icon';
 export type { AppIconColor, AppIconSize } from './app-icon/app-icon';
+export { AppModal } from './modal/app-modal';
+export { AppTable } from './table/app-table';
 export { AppCard } from './card/app-card';
 export { FormField } from './form-field/form-field';
 export { AppMenuItem } from './menu-item/app-menu-item';

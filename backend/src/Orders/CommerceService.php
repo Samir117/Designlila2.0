@@ -69,7 +69,7 @@ final class CommerceService
         $email = Input::email(Input::string($customer, 'email', 190));
         $phone = Input::string($customer, 'phone', 30);
         $document = Input::string($customer, 'document', 40, false);
-        $normalizedItems = self::normalizeItems($items);
+        $normalizedItems = self::normalizeItems($items, $registeredBy !== null);
         $pdo = Connection::get();
         $pdo->beginTransaction();
 
@@ -80,6 +80,28 @@ final class CommerceService
             $snapshots = [];
 
             foreach ($normalizedItems as $item) {
+                if ($item['type'] === 'custom') {
+                    $unitCents = $item['unit_price_cents'];
+                    $lineCents = $unitCents * $item['quantity'];
+                    $subtotalCents += $lineCents;
+                    if ($lineCents > 999999999999 || $subtotalCents > 999999999999) {
+                        throw new HttpException('Order total exceeds the supported monetary range.', 422);
+                    }
+                    $snapshots[] = [
+                        'product_id' => null,
+                        'variant_id' => null,
+                        'name' => $item['name'],
+                        'variant_name' => null,
+                        'sku' => $item['sku'],
+                        'quantity' => $item['quantity'],
+                        'unit_price' => Input::moneyFromCents($unitCents),
+                        'subtotal' => Input::moneyFromCents($lineCents),
+                        'attributes' => null,
+                        'delivery_type' => $item['delivery_type'],
+                    ];
+                    continue;
+                }
+
                 $productQuery = $pdo->prepare(
                     'SELECT id, sku, nombre, precio, precio_oferta, controlar_stock, stock,
                             modo_inventario, tipo_entrega, estado
@@ -580,13 +602,14 @@ final class CommerceService
         return $order;
     }
 
-    /** @return array{status:string,digital_delivery:string} */
+    /** @return array{status:string,digital_delivery:string,manual_digital_items:int} */
     public static function reviewPayment(int $paymentId, int $userId, bool $approve, ?string $comment): array
     {
         $pdo = Connection::get();
         $pdo->beginTransaction();
         $orderId = 0;
         $hasDigitalDownloads = false;
+        $manualDigitalItems = 0;
         try {
             $paymentQuery = $pdo->prepare('SELECT * FROM pagos WHERE id = :id FOR UPDATE');
             $paymentQuery->execute(['id' => $paymentId]);
@@ -614,6 +637,7 @@ final class CommerceService
                     $orderId,
                     $paymentId,
                 ) !== [];
+                $manualDigitalItems = self::countManualDigitalItems($pdo, $orderId);
                 $newStatus = 'aprobado';
                 $orderStatus = 'pago_confirmado';
             } else {
@@ -664,6 +688,7 @@ final class CommerceService
                     [
                         'payment_status' => 'aprobado',
                         'digital_delivery' => 'failed',
+                        'manual_digital_items' => $manualDigitalItems,
                         'order_id' => $orderId,
                         'retry_endpoint' => "/api/v1/admin/orders/{$orderId}/digital-delivery/resend",
                     ],
@@ -675,8 +700,9 @@ final class CommerceService
         return [
             'status' => $approve ? 'aprobado' : 'rechazado',
             'digital_delivery' => $approve
-                ? ($hasDigitalDownloads ? 'sent' : 'not_applicable')
+                ? ($hasDigitalDownloads ? 'sent' : ($manualDigitalItems > 0 ? 'manual_required' : 'not_applicable'))
                 : 'not_applicable',
+            'manual_digital_items' => $approve ? $manualDigitalItems : 0,
         ];
     }
 
@@ -851,7 +877,7 @@ final class CommerceService
                 continue;
             }
             if ($line['producto_id'] === null) {
-                throw new HttpException('A product in this order no longer exists.', 409);
+                continue;
             }
             $product = self::lockProduct($pdo, (int) $line['producto_id']);
             if ((int) $product['controlar_stock'] !== 1) {
@@ -965,7 +991,7 @@ final class CommerceService
                 continue;
             }
             if ($line['producto_id'] === null) {
-                throw new HttpException('A product in this order no longer exists.', 409);
+                continue;
             }
             $saleMovement->execute([
                 'order_id' => $orderId,
@@ -1052,16 +1078,64 @@ final class CommerceService
         return $product;
     }
 
-    /** @param list<array<string, mixed>> $items
-     *  @return list<array{product_id:int,variant_id:?int,quantity:int}>
-     */
-    private static function normalizeItems(array $items): array
+    private static function countManualDigitalItems(PDO $pdo, int $orderId): int
     {
-        $normalized = [];
+        $query = $pdo->prepare(
+            'SELECT COUNT(*) FROM detalle_pedido
+             WHERE pedido_id = :order_id AND producto_id IS NULL AND tipo_entrega = \'digital\''
+        );
+        $query->execute(['order_id' => $orderId]);
+
+        return (int) $query->fetchColumn();
+    }
+
+    /** @param list<array<string, mixed>> $items
+     *  @return list<array{
+     *      type:'catalog',product_id:int,variant_id:?int,quantity:int
+     *  }|array{
+     *      type:'custom',product_id:null,variant_id:null,quantity:int,name:string,sku:?string,
+     *      unit_price_cents:int,delivery_type:'fisico'|'digital'
+     *  }>
+     */
+    private static function normalizeItems(array $items, bool $allowCustom): array
+    {
+        $catalogItems = [];
+        $customItems = [];
         foreach ($items as $item) {
             if (!is_array($item)) {
                 throw new HttpException('Each item must be an object.', 422);
             }
+            $type = $item['type'] ?? 'catalog';
+            if (!is_string($type) || !in_array($type, ['catalog', 'custom'], true)) {
+                throw new HttpException('Item type must be catalog or custom.', 422);
+            }
+            if ($type === 'custom') {
+                if (!$allowCustom) {
+                    throw new HttpException('Custom items are only allowed for manual orders.', 422);
+                }
+                $name = Input::string($item, 'name', 255);
+                $sku = Input::string($item, 'sku', 80, false);
+                $unitPriceCents = Input::moneyCents($item, 'unit_price');
+                if ($unitPriceCents === null) {
+                    throw new HttpException('Field unit_price is required.', 422);
+                }
+                $deliveryType = Input::string($item, 'delivery_type', 20);
+                if (!in_array($deliveryType, ['fisico', 'digital'], true)) {
+                    throw new HttpException('Custom item delivery_type must be fisico or digital.', 422);
+                }
+                $customItems[] = [
+                    'type' => 'custom',
+                    'product_id' => null,
+                    'variant_id' => null,
+                    'quantity' => Input::integer($item, 'quantity', 1, 99),
+                    'name' => $name,
+                    'sku' => $sku === '' ? null : $sku,
+                    'unit_price_cents' => $unitPriceCents,
+                    'delivery_type' => $deliveryType,
+                ];
+                continue;
+            }
+
             $productId = Input::id($item, 'product_id');
             $variantId = null;
             if (isset($item['variant_id']) && $item['variant_id'] !== '') {
@@ -1069,22 +1143,27 @@ final class CommerceService
             }
             $quantity = Input::integer($item, 'quantity', 1, 99);
             $key = $productId . ':' . ($variantId ?? 0);
-            if (isset($normalized[$key])) {
-                $normalized[$key]['quantity'] += $quantity;
-                if ($normalized[$key]['quantity'] > 99) {
+            if (isset($catalogItems[$key])) {
+                $catalogItems[$key]['quantity'] += $quantity;
+                if ($catalogItems[$key]['quantity'] > 99) {
                     throw new HttpException('Combined item quantity exceeds the allowed limit.', 422);
                 }
             } else {
-                $normalized[$key] = [
+                $catalogItems[$key] = [
+                    'type' => 'catalog',
                     'product_id' => $productId,
                     'variant_id' => $variantId,
                     'quantity' => $quantity,
                 ];
             }
         }
-        usort($normalized, static fn (array $a, array $b): int => [$a['product_id'], $a['variant_id'] ?? 0] <=> [$b['product_id'], $b['variant_id'] ?? 0]);
+        usort(
+            $catalogItems,
+            static fn (array $a, array $b): int => [$a['product_id'], $a['variant_id'] ?? 0]
+                <=> [$b['product_id'], $b['variant_id'] ?? 0],
+        );
 
-        return array_values($normalized);
+        return [...array_values($catalogItems), ...$customItems];
     }
 
     private static function productPriceCents(array $product): int

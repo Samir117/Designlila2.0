@@ -1,11 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from '../../../core/api/api.service';
-import {
-  CatalogCategory,
-  CatalogProduct,
-  ProductListResponse,
-} from './catalog.models';
+import { CatalogCategory, CatalogProduct, ProductListResponse } from './catalog.models';
 
 @Injectable({ providedIn: 'root' })
 export class CatalogApi {
@@ -14,7 +10,7 @@ export class CatalogApi {
   getProducts(
     page = 1,
     perPage = 20,
-    filters: { category?: string; featured?: boolean } = {},
+    filters: { category?: string; featured?: boolean; search?: string } = {},
   ): Observable<ProductListResponse> {
     const query = new URLSearchParams({
       page: String(page),
@@ -25,6 +21,9 @@ export class CatalogApi {
     }
     if (filters.featured) {
       query.set('featured', '1');
+    }
+    if (filters.search?.trim()) {
+      query.set('search', filters.search.trim());
     }
 
     return this.api.get<ProductListResponse>(`products?${query.toString()}`);

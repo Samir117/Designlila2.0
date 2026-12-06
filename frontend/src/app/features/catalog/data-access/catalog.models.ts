@@ -36,6 +36,7 @@ export interface CatalogProduct {
   imagen?: string | null;
   destacado: number;
   modo_inventario: 'simple' | 'variantes';
+  tipo_entrega: 'fisico' | 'digital';
   estado?: number;
   stock?: number;
   stock_minimo?: number;

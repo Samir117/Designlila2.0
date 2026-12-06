@@ -29,6 +29,8 @@ export const APP_ICON_COLORS = {
   muted: 'var(--color-body-muted)',
   success: 'var(--color-success)',
   danger: 'var(--color-danger)',
+  warning: 'var(--color-warning)',
+  info: 'var(--color-info)',
   background: 'var(--color-background)',
   lilac: 'var(--color-lilac-light)',
 } as const;

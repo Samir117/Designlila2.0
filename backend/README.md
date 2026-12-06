@@ -209,9 +209,9 @@ Los listados paginados aceptan `page` y `per_page` (máximo 100); pedidos, pagos
 
 ### Pedidos manuales
 
-`POST /api/v1/admin/orders` registra una venta realizada fuera de la tienda. Requiere `customer`, `items` y `payment.method`; `payment.transaction_reference` es opcional. Para pedidos con productos físicos también exige `shipping`, y calcula el costo con la tarifa activa de ciudad y departamento, igual que el checkout. El precio y el stock siempre se vuelven a consultar desde el catálogo.
+`POST /api/v1/admin/orders` registra una venta realizada fuera de la tienda. Requiere `customer`, `items` y `payment.method`; `payment.transaction_reference` es opcional. Las líneas del catálogo mantienen el precio y stock autoritativos del catálogo. También admite líneas con `type: "custom"` con nombre, SKU opcional, precio unitario indicado por el administrador, cantidad y tipo de entrega. Las líneas personalizadas no descuentan inventario. Para pedidos con artículos físicos —del catálogo o personalizados— exige `shipping` y calcula el costo con la tarifa activa de ciudad y departamento, igual que el checkout.
 
-El pedido queda en `pendiente_pago` y guarda `origen = manual`, el usuario que lo registró y un pago `pendiente` con el método indicado. `GET /api/v1/admin/orders` y `GET /api/v1/admin/orders/{id}` incluyen el origen, el nombre de quien lo registró y el método de pago. Si se adjunta posteriormente el comprobante desde `POST /api/v1/payments/report`, se actualiza ese pago pendiente; un administrador también puede aprobarlo o rechazarlo desde los endpoints administrativos de pagos. El inventario físico solo se descuenta y los accesos digitales solo se conceden al aprobar el pago. No requiere más cambios de esquema si ya se aplicaron las columnas `pedidos.origen` y `pedidos.registrado_por`.
+El pedido queda en `pendiente_pago` y guarda `origen = manual`, el usuario que lo registró y un pago `pendiente` con el método indicado. `GET /api/v1/admin/orders` y `GET /api/v1/admin/orders/{id}` incluyen los datos guardados de cada línea, el origen, el nombre de quien lo registró y el método de pago. Si se adjunta posteriormente el comprobante desde `POST /api/v1/payments/report`, se actualiza ese pago pendiente; un administrador también puede aprobarlo o rechazarlo desde los endpoints administrativos de pagos. El inventario de productos del catálogo y los accesos de descarga se procesan al aprobar el pago. Los artículos digitales personalizados no generan enlaces de descarga y requieren entrega manual; la respuesta de aprobación los informa en `manual_digital_items`. No requiere una migración nueva: `detalle_pedido.producto_id` y `variante_id` permiten `NULL`, como confirma el esquema de `designli_database`.
 
 Ejemplo de `POST /api/v1/admin/orders`:
 
@@ -231,7 +231,22 @@ Ejemplo de `POST /api/v1/admin/orders`:
     "department": "Cundinamarca"
   },
   "items": [
-    {"product_id": 12, "quantity": 1}
+    {"product_id": 12, "quantity": 1},
+    {
+      "type": "custom",
+      "name": "Agenda personalizada",
+      "sku": "MAN-AGENDA-01",
+      "unit_price": "65000.00",
+      "quantity": 1,
+      "delivery_type": "fisico"
+    },
+    {
+      "type": "custom",
+      "name": "Diseño digital personalizado",
+      "unit_price": "25000.00",
+      "quantity": 1,
+      "delivery_type": "digital"
+    }
   ],
   "payment": {
     "method": "Transferencia",
@@ -239,6 +254,8 @@ Ejemplo de `POST /api/v1/admin/orders`:
   }
 }
 ```
+
+Las líneas existentes del catálogo usan `product_id`, `variant_id` opcional y `quantity`; `type` se omite o puede ser `"catalog"`. Las líneas personalizadas requieren `type: "custom"`, `name`, `unit_price` (cadena decimal con hasta dos posiciones), `quantity` y `delivery_type` (`"fisico"` o `"digital"`); `sku` es opcional. Las líneas físicas requieren la dirección de envío. Las líneas digitales personalizadas se cobran con el pedido, pero la entrega del archivo debe hacerse manualmente por fuera del flujo de descargas.
 
 ### Blog
 

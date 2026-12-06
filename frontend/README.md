@@ -32,8 +32,8 @@ frontend/
 - `shared/ui` es para componentes visuales genéricos, no para lógica de negocio.
 - Tipado estricto, señales para el estado reactivo, imports pequeños y manejo visible de estados vacíos, carga y error.
 - Las solicitudes HTTP usan el envoltorio `{ success, data }` de PHP y el mismo origen `/api/v1`; el navegador nunca se conecta a MariaDB.
-- Los colores, tipografía, anchos y radios se centralizan como custom properties CSS en `src/styles.css`. La paleta del diseño usa `--color-background: #fff` (blanco), `--color-lilac-light: #f6d7ff` (lila claro), `--color-accent: #7e3399` (morado), `--color-heading: #765fa7` (morado claro) y `--color-body: #1e1e1e` (neutral); `--color-border` deriva del neutral al 20 %. Estos valores se toman de la referencia visual. Los componentes deben consumir tokens; colores semánticos (`--color-success`, `--color-danger`) se reservan para mensajes de estado.
-- Importa componentes reutilizables desde `shared/ui/index.ts`; usa `<button appActionButton>` para acciones y `<app-form-field>` para campos con etiqueta, ayuda y error.
+- Los colores, tipografía, anchos y radios se centralizan como custom properties CSS en `src/styles.css`. La paleta del diseño usa `--color-background: #fff` (blanco), `--color-lilac-light: #f6d7ff` (lila claro), `--color-accent: #7e3399` (morado), `--color-heading: #765fa7` (morado claro) y `--color-body: #1e1e1e` (neutral); `--color-border` deriva del neutral al 20 %. Estos valores se toman de la referencia visual. Los componentes deben consumir tokens; los colores semánticos `--color-success`, `--color-warning`, `--color-danger` y `--color-info` se reservan para estados.
+- Importa componentes reutilizables desde `shared/ui/index.ts`; usa `<app-button>` para acciones, `<app-badge>` para indicadores y `<app-form-field>` para campos con etiqueta, ayuda y error.
 
 #### Tarjeta reutilizable
 
@@ -66,7 +66,7 @@ Importa `AppCard` desde `shared/ui/index.ts` en el componente standalone que la 
 />
 ```
 
-La selección usa el fondo lila claro del tema; el estado no seleccionado mantiene fondo blanco y borde lila. `width`, `iconSize`, `iconColor` y `textColor` se pueden personalizar. Importa `AppMenuItem` desde `shared/ui/index.ts`.
+La selección usa el fondo lila claro del tema; el estado no seleccionado mantiene fondo blanco y borde lila. Al pulsarlo, el botón tiene una animación breve; esta se desactiva cuando el sistema solicita movimiento reducido. `width`, `iconSize`, `iconColor` y `textColor` se pueden personalizar. Importa `AppMenuItem` desde `shared/ui/index.ts`.
 
 #### Cliente HTTP reutilizable
 
@@ -93,18 +93,93 @@ export class ExampleService {
 
 Admite `get`, `post`, `put`, `patch` y `delete`; las escrituras administrativas deben pasar el token CSRF obtenido por `AdminAuthService`. No dupliques `HttpClient`, el manejo del envoltorio ni el prefijo de API en servicios de dominio.
 
-#### Botones y campos reutilizables
+#### Botón reutilizable
 
-`ActionButton` es una directiva standalone que conserva la semántica y el comportamiento nativo. Úsala sobre `<button>` para acciones y sobre `<a>` para navegación:
+`AppButton` es un componente standalone que se utiliza como `<app-button>` y proyecta su contenido dentro de un botón HTML nativo. Acepta `type` (`button`, `submit` o `reset`), `disabled`, `busy` y un `icon` Lucide opcional que aparece antes del texto. También funciona en formularios:
 
 ```html
-<a appActionButton variant="primary" size="sm" routerLink="/coleccion">Explorar colección</a>
-<a appActionButton variant="outline" size="sm" routerLink="/productos">Conoce nuestros productos</a>
-<a appActionButton variant="soft" size="sm" routerLink="/tienda">Ver la tienda</a>
-<button appActionButton type="submit" size="md" [busy]="saving" [disabled]="saving">Guardar</button>
+<app-button variant="primary" size="sm" type="button" icon="arrow-right">
+  Explorar colección
+</app-button>
+<app-button variant="outline" size="md" type="button">Ver productos</app-button>
+<app-button variant="soft" type="submit" [busy]="saving" [disabled]="saving">Guardar</app-button>
 ```
 
-Variantes disponibles: `primary` (morado), `outline` (blanco con borde y texto morados) y `soft` (lila claro). Tamaños: `sm` (32 px), `md` (42 px, predeterminado) y `lg` (50 px). El estado ocupado comunica `aria-busy`; enlaza también `disabled` para evitar acciones repetidas. Importa `ActionButton` desde `shared/ui/index.ts`.
+Variantes disponibles: `primary` (morado), `outline` (blanco con borde y texto morados) y `soft` (lila claro). Tamaños: `sm` (32 px), `md` (42 px, predeterminado) y `lg` (50 px). El estado ocupado comunica `aria-busy`; enlaza también `disabled` para evitar acciones repetidas. Importa `AppButton` desde `shared/ui/index.ts`.
+
+#### Insignia reutilizable
+
+`AppBadge` se usa como `<app-badge>` para mostrar un texto breve con un icono Lucide opcional. El texto es obligatorio; `icon` acepta el nombre Lucide en kebab-case. Variantes: `neutral`, `primary`, `success`, `warning`, `danger` e `info`. Tamaños: `sm`, `md` (predeterminado) y `lg`:
+
+```html
+<app-badge text="Pago aprobado" icon="circle-check" variant="success" />
+<app-badge text="Pendiente" icon="clock" variant="warning" size="sm" />
+<app-badge text="Borrador" variant="neutral" size="lg" />
+```
+
+Importa `AppBadge` desde `shared/ui/index.ts`. El icono es decorativo para lectores de pantalla, ya que el texto visible describe el estado.
+
+#### Tabla reutilizable
+
+`AppTable` ofrece una tabla semántica con encabezado lila, filas espaciadas y desplazamiento horizontal en pantallas pequeñas. Recibe `columns` como un arreglo de nombres y genera un encabezado por cada elemento; la cantidad de columnas corresponde a `columns.length`. Proyecta `tbody` y `tfoot` para que cada pantalla defina sus filas, insignias y acciones. El `caption` también es obligatorio y se anuncia a tecnologías de asistencia:
+
+```html
+<app-table caption="Pedidos" [columns]="orderColumns">
+  <tbody>
+    @for (order of orders(); track order.id) {
+      <tr>
+        <td>{{ order.reference }}</td>
+        <td>{{ order.date }}</td>
+        <td>{{ order.customer }}</td>
+        <td>{{ order.category }}</td>
+        <td><app-badge [text]="order.status" [variant]="order.statusVariant" /></td>
+        <td>{{ order.quantity }}</td>
+        <td>{{ order.total }}</td>
+        <td><button type="button" (click)="editOrder(order)">Editar</button></td>
+      </tr>
+    }
+  </tbody>
+</app-table>
+```
+
+```ts
+readonly orderColumns = [
+  '# Orden',
+  'Fecha',
+  'Nombre',
+  'Categoría',
+  'Estado',
+  'Cantidad',
+  'Total',
+  'Acciones',
+];
+```
+
+Importa `AppTable` desde `shared/ui/index.ts` en el componente standalone que la utilice. El componente consumidor gestiona datos, estados vacíos, insignias y acciones.
+
+#### Modal reutilizable
+
+`AppModal` aporta únicamente la capa y el contenedor. El contenido proyectado —incluidos el título, los campos y las acciones— pertenece al componente que lo utiliza. `open` permite controlarlo con `[(open)]`; `aria-label` es obligatorio para darle un nombre accesible. Se cierra con Escape, al pulsar el fondo o cuando el componente consumidor cambia `open` a `false`:
+
+```html
+<!-- En la pantalla de pedidos -->
+<app-modal [(open)]="showOrderModal" aria-label="Registrar pedido">
+  <h2>Registrar pedido</h2>
+  <p>Pedido para {{ customerName }}</p>
+  <button type="button" (click)="showOrderModal = false">Cerrar</button>
+</app-modal>
+
+<!-- En la pantalla de productos -->
+<app-modal [(open)]="showProductModal" aria-label="Agregar producto">
+  <h2>Agregar producto</h2>
+  <p>Producto: {{ productName }}</p>
+  <button type="button" (click)="showProductModal = false">Cerrar</button>
+</app-modal>
+```
+
+Importa `AppModal` desde `shared/ui/index.ts` en el componente standalone que la utilice. El componente usa un diálogo nativo y no añade encabezado, botones ni lógica de formulario.
+
+#### Campos reutilizables
 
 `FormField` envuelve un control nativo y acepta input, select y textarea. Admite `label`, `required` (indicador visual), `hint` y `error`; el atributo nativo `required` sigue siendo necesario para validación HTML:
 
@@ -133,7 +208,7 @@ Variantes disponibles: `primary` (morado), `outline` (blanco con borde y texto m
 </app-form-field>
 ```
 
-Los controles permanecen HTML nativo y son compatibles con `ngModel` o Reactive Forms. Cada componente standalone debe importar `ActionButton` y/o `FormField` desde `shared/ui`; los tokens y estados de foco están centralizados, y los estilos de campo aceptan los inputs nativos, select, textarea y fecha. Las etiquetas envuelven el control para asociarlo accesiblemente; el mensaje de error usa `role="alert"`.
+Los controles permanecen HTML nativo y son compatibles con `ngModel` o Reactive Forms. Cada componente standalone debe importar `AppButton` y/o `FormField` desde `shared/ui`; los tokens y estados de foco están centralizados, y los estilos de campo aceptan los inputs nativos, select, textarea y fecha. Las etiquetas envuelven el control para asociarlo accesiblemente; el mensaje de error usa `role="alert"`.
 
 #### Iconos reutilizables
 
@@ -145,7 +220,7 @@ Los controles permanecen HTML nativo y son compatibles con `ngModel` o Reactive 
 <app-icon [name]="iconName" size="lg" color="muted" />
 ```
 
-Los tamaños son `sm` (16 px), `md` (24 px), `lg` (32 px) y `xl` (40 px). Los colores admitidos son `accent`, `heading`, `body`, `muted`, `success`, `danger`, `background` y `lilac`. Sin `label`, el icono es decorativo para lectores de pantalla; con `label`, se anuncia como imagen. El componente está exportado desde `shared/ui/index.ts`.
+Los tamaños son `sm` (16 px), `md` (24 px), `lg` (32 px) y `xl` (40 px). Los colores admitidos son `accent`, `heading`, `body`, `muted`, `success`, `warning`, `danger`, `info`, `background` y `lilac`. Sin `label`, el icono es decorativo para lectores de pantalla; con `label`, se anuncia como imagen. El componente está exportado desde `shared/ui/index.ts`.
 
 #### Buscador reutilizable
 

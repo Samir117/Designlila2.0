@@ -2,21 +2,8 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from '../../../core/api/api.service';
 import { AdminAuthService } from './admin-auth.service';
+import { ShippingRate, ShippingRateDraft } from '../modelos/shipping.model';
 
-export interface ShippingRate {
-  id: number;
-  city: string;
-  department: string;
-  shipping_cost: string;
-  active: number;
-}
-
-export interface ShippingRateDraft {
-  city: string;
-  department: string;
-  shipping_cost: string;
-  active: boolean;
-}
 
 @Injectable({ providedIn: 'root' })
 export class AdminShippingRatesService {
@@ -31,15 +18,15 @@ export class AdminShippingRatesService {
     const token = this.auth.token();
     return id
       ? this.api.put<ShippingRate, ShippingRateDraft>(
-          `admin/shipping-rates/${id}`,
-          draft,
-          token,
-        )
+        `admin/shipping-rates/${id}`,
+        draft,
+        token,
+      )
       : this.api.post<ShippingRate, ShippingRateDraft>(
-          'admin/shipping-rates',
-          draft,
-          token,
-        );
+        'admin/shipping-rates',
+        draft,
+        token,
+      );
   }
 
   deactivateRate(id: number): Observable<{ deactivated: boolean }> {

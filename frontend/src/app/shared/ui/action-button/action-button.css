@@ -1,3 +1,8 @@
+.dl-button-host {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
 .dl-button {
   display: inline-flex;
   min-height: 42px;
@@ -53,12 +58,12 @@
   color: var(--color-accent);
 }
 
-.dl-button:active:not(:disabled):not([aria-disabled="true"]) {
+.dl-button:active:not(:disabled):not([aria-disabled='true']) {
   transform: translateY(1px) scale(0.97);
 }
 
 .dl-button:disabled,
-.dl-button[aria-disabled="true"] {
+.dl-button[aria-disabled='true'] {
   cursor: not-allowed;
   opacity: 0.58;
 }
@@ -73,7 +78,7 @@
     transition: none;
   }
 
-  .dl-button:active:not(:disabled):not([aria-disabled="true"]) {
+  .dl-button:active:not(:disabled):not([aria-disabled='true']) {
     transform: none;
   }
 }

@@ -1,8 +1,8 @@
-@import "./app/shared/ui/action-button/action-button.css";
+@import './app/shared/ui/action-button/action-button.css';
 
 :root {
   color-scheme: light;
-  font-family: "Imprima", Arial, sans-serif;
+  font-family: 'Imprima', Arial, sans-serif;
   color: var(--color-body);
   background: var(--color-background);
   text-rendering: optimizeLegibility;
@@ -22,9 +22,13 @@
   --color-success: #1d6848;
   --color-danger: #a12626;
   --color-danger-soft: #fff8f8;
+  --color-warning: #835400;
+  --color-warning-soft: #fff3d4;
+  --color-info: #275dad;
+  --color-info-soft: #eef4ff;
 
-  --font-display: "Imprima", Arial, sans-serif;
-  --font-body: "Imprima", Arial, sans-serif;
+  --font-display: 'Imprima', Arial, sans-serif;
+  --font-body: 'Imprima', Arial, sans-serif;
   --radius-card: 24px;
   --radius-pill: 999px;
 }

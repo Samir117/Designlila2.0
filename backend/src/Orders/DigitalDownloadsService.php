@@ -27,7 +27,7 @@ final class DigitalDownloadsService
                 continue;
             }
             if ($detail['producto_id'] === null) {
-                throw new HttpException('A digital product in this order no longer exists.', 409);
+                continue;
             }
             $files = $pdo->prepare(
                 'SELECT id, nombre_original, ruta_privada, mime_type, tamano_bytes,
