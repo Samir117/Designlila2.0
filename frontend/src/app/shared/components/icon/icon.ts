@@ -14,6 +14,7 @@ import {
   LucideShoppingCart,
   LucideTrash2,
   provideLucideIcons,
+  LucideIcon,
 } from '@lucide/angular';
 
 export type IconName =
@@ -86,7 +87,9 @@ export function provideDesignSystemIcons() {
 @Component({
   selector: 'app-icon',
   standalone: true,
-  imports: [LucideDynamicIcon],
+  imports: [AppIcon,
+
+  ],
   templateUrl: './icon.html',
   styleUrl: './icon.scss',
 })

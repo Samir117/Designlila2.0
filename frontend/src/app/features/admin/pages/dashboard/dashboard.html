@@ -12,154 +12,19 @@
         <div class="card-content">
           <app-page-header eyebrow="Menú" title="" />
           <section>
-            <app-menu-item
-              section="dashboard"
-              [selected]="selectedSection() === 'dashboard'"
-              (select)="selectSection($event)"
-              iconName="layout-dashboard"
-              label="Dashboard"
-            />
-            <app-menu-item
-              section="products"
-              [selected]="selectedSection() === 'products'"
-              (select)="selectSection($event)"
-              iconName="package-search"
-              label="Gestionar Productos"
-            />
-            <app-menu-item
-              section="blogs"
-              [selected]="selectedSection() === 'blogs'"
-              (select)="selectSection($event)"
-              iconName="book-check"
-              label="Gestionar Blogs"
-            />
-            <app-menu-item
-              section="orders"
-              [selected]="selectedSection() === 'orders'"
-              (select)="selectSection($event)"
-              iconName="package-open"
-              label="Gestionar Pedidos"
-            />
-            <app-menu-item
-              section="digital-products"
-              [selected]="selectedSection() === 'digital-products'"
-              (select)="selectSection($event)"
-              iconName="monitor-play"
-              label="Productos Digitales"
-            />
+            <app-menu-item section="dashboard" [selected]="selectedSection() === 'dashboard'"
+              (select)="selectSection($event)" iconName="layout-dashboard" label="Dashboard" />
+            <app-menu-item section="products" [selected]="selectedSection() === 'products'"
+              (select)="selectSection($event)" iconName="package-search" label="Gestionar Productos" />
+            <app-menu-item section="blogs" [selected]="selectedSection() === 'blogs'" (select)="selectSection($event)"
+              iconName="book-check" label="Gestionar Blogs" />
+            <app-menu-item section="orders" [selected]="selectedSection() === 'orders'" (select)="selectSection($event)"
+              iconName="package-open" label="Gestionar Pedidos" />
+            <app-menu-item section="digital-products" [selected]="selectedSection() === 'digital-products'"
+              (select)="selectSection($event)" iconName="monitor-play" label="Productos Digitales" />
           </section>
         </div>
       </app-card>
-    </div>
-
-    <div class="contenedor-der">
-      @if (selectedSection() === 'dashboard') {
-        <div class="header-content">
-          <app-page-header title="Tablero de ventas" />
-        </div>
-
-        <div class="contendor-der-body">
-          @if (metricsLoading()) {
-            <app-loading size="sm" variant="dots" message="Cargando métricas..." />
-          } @else if (metricsError(); as error) {
-            <div class="dashboard-message dashboard-message--error" role="alert">
-              <p>{{ error }}</p>
-              <app-button
-                label="Reintentar"
-                size="sm"
-                variant="outline"
-                (clicked)="retryMetrics()"
-              />
-            </div>
-          } @else if (metrics(); as data) {
-            <div class="contenedor-padre">
-              <div class="contenedor-cards dashboard-metrics">
-                <app-card class="metric-card" width="100%">
-                  <p class="metric-label">Pedidos totales</p>
-                  <p class="metric-value">{{ data.orders.total }}</p>
-                  <p class="metric-caption">Pedidos registrados</p>
-                </app-card>
-
-                <app-card class="metric-card" width="100%">
-                  <p class="metric-label">Productos activos</p>
-                  <p class="metric-value">{{ data.active_products }}</p>
-                  <p class="metric-caption">Productos disponibles</p>
-                </app-card>
-
-                <app-card class="metric-card" width="100%">
-                  <p class="metric-label">Pagos aprobados</p>
-                  <p class="metric-value">
-                    {{
-                      data.approved_payments_total | currency: 'COP' : 'symbol' : '1.0-0' : 'es-CO'
-                    }}
-                  </p>
-                  <p class="metric-caption">Monto acumulado</p>
-                </app-card>
-              </div>
-              <div class="card-metricas">
-                <app-card width="100%">
-                  <div>
-                    <app-page-header title="Pedidos recientes" />
-                  </div>
-                  <app-table
-                    caption="Pedidos"
-                    [columns]="orderColumns"
-                    [data]="recentOrders"
-                    emptyMessage="No hay pedidos recientes."
-                  />
-                </app-card>
-              </div>
-            </div>
-          }
-        </div>
-      } @else if (selectedSection() === 'products') {
-        <div class="header-content">
-          <app-page-header title="Gestionar Productos" />
-          <app-button (clicked)="abrirModal(modalTypes.PRODUCT)" icon="package">
-            Agregar Producto
-          </app-button>
-        </div>
-
-        @if (productsLoading()) {
-          <app-loading size="sm" variant="dots" message="Cargando productos..." />
-        } @else if (productsError(); as error) {
-          <div class="dashboard-message dashboard-message--error" role="alert">
-            <p>{{ error }}</p>
-            <app-button
-              label="Reintentar"
-              size="sm"
-              variant="outline"
-              (clicked)="retryProducts()"
-            />
-          </div>
-        } @else if (products(); as items) {
-          <app-table
-            caption="Productos"
-            [columns]="productColumns"
-            [data]="items"
-            emptyMessage="No hay productos para mostrar."
-          >
-            <ng-template appTableCell="estado" let-value="value">
-              <app-badge
-                [label]="productStatusLabel(value)"
-                [variant]="productStatusVariant(value)"
-                size="sm"
-              />
-            </ng-template>
-          </app-table>
-        }
-      } @else if (selectedSection() === null) {
-        <p class="dashboard-message">Selecciona una opción del menú.</p>
-      } @else {
-        <p class="dashboard-message">El contenido de esta sección se agregará aquí.</p>
-      }
-
-      <app-modal [(open)]="modalAbierto" [aria-label]="modalTitle() || 'Diálogo de administración'">
-        @if (modalTitle(); as title) {
-          <h2>{{ title }}</h2>
-        }
-        <app-button label="Cerrar" variant="ghost" (clicked)="cerrarModal()" />
-      </app-modal>
     </div>
   </div>
 </div>
