@@ -1,0 +1,32 @@
+<div
+  class="dl-loading"
+  [class.dl-loading--sm]="size() === 'sm'"
+  [class.dl-loading--md]="size() === 'md'"
+  [class.dl-loading--lg]="size() === 'lg'"
+  [class.dl-loading--spinner]="variant() === 'spinner'"
+  [class.dl-loading--dots]="variant() === 'dots'"
+  [class.dl-loading--bar]="variant() === 'bar'"
+  role="status"
+  aria-live="polite"
+  aria-busy="true"
+  [attr.aria-label]="statusLabel"
+>
+  <span class="dl-loading__visual" aria-hidden="true">
+    @switch (variant()) {
+      @case ('spinner') {
+        <span class="dl-loading__spinner"></span>
+      }
+      @case ('dots') {
+        <span class="dl-loading__dot"></span>
+        <span class="dl-loading__dot"></span>
+        <span class="dl-loading__dot"></span>
+      }
+      @case ('bar') {
+        <span class="dl-loading__bar"></span>
+      }
+    }
+  </span>
+  @if (message()) {
+    <span class="dl-loading__message">{{ message() }}</span>
+  }
+</div>

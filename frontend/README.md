@@ -2,6 +2,8 @@
 
 Aplicación Angular 21 para la tienda pública y el panel administrativo. La API sigue en PHP y es la única capa que accede a MariaDB.
 
+Consulta [ARCHITECTURE.md](./ARCHITECTURE.md) para la arquitectura, convenciones, tokens y catálogo completo de componentes. Las pruebas unitarias se ejecutan con `npm test`.
+
 ## Estructura
 
 ```text
@@ -16,12 +18,21 @@ frontend/
 │   │   │   ├── catalog/            # Tipos y acceso a catálogo
 │   │   │   ├── not-found/
 │   │   │   └── storefront/         # Tienda, producto, contenido y checkout
-│   │   ├── shared/ui/              # Componentes reutilizables accesibles
+│   │   ├── shared/components/      # Biblioteca visual standalone
 │   │   ├── app.config.ts
 │   │   └── app.routes.ts
 │   ├── environments/               # API, canonical y control de indexación
-│   ├── index.html
-│   └── styles.css                  # Tokens, reset y accesibilidad global
+│   ├── styles/
+│   │   ├── _colors.scss
+│   │   ├── _typography.scss
+│   │   ├── _spacing.scss
+│   │   ├── _radius.scss
+│   │   ├── _shadows.scss
+│   │   ├── _breakpoints.scss
+│   │   ├── _transitions.scss
+│   │   ├── _variables.scss
+│   │   └── styles.scss             # Entrada global de estilos
+│   └── index.html
 └── deploy/browser/                 # Build estático versionado para cPanel
 ```
 
@@ -29,15 +40,47 @@ frontend/
 
 - Componentes standalone agrupados por funcionalidad; rutas de tienda y administración se cargan de forma diferida.
 - `core` contiene servicios singleton compartidos; las API de dominio viven junto a su funcionalidad (`features/catalog/data-access`).
-- `shared/ui` es para componentes visuales genéricos, no para lógica de negocio.
+- `shared/components` contiene la UI reutilizable entre funcionalidades. Los componentes exclusivos, como el menú administrativo y la navegación de la tienda, están en `features/<feature>/ui`.
 - Tipado estricto, señales para el estado reactivo, imports pequeños y manejo visible de estados vacíos, carga y error.
 - Las solicitudes HTTP usan el envoltorio `{ success, data }` de PHP y el mismo origen `/api/v1`; el navegador nunca se conecta a MariaDB.
-- Los colores, tipografía, anchos y radios se centralizan como custom properties CSS en `src/styles.css`. La paleta del diseño usa `--color-background: #fff` (blanco), `--color-lilac-light: #f6d7ff` (lila claro), `--color-accent: #7e3399` (morado), `--color-heading: #765fa7` (morado claro) y `--color-body: #1e1e1e` (neutral); `--color-border` deriva del neutral al 20 %. Estos valores se toman de la referencia visual. Los componentes deben consumir tokens; los colores semánticos `--color-success`, `--color-warning`, `--color-danger` y `--color-info` se reservan para estados.
-- Importa componentes reutilizables desde `shared/ui/index.ts`; usa `<app-button>` para acciones, `<app-badge>` para indicadores y `<app-form-field>` para campos con etiqueta, ayuda y error.
+- Los Design Tokens viven en `src/styles/`: los parciales Sass definen escalas y exponen Custom Properties CSS para los estilos de runtime. La paleta conserva la identidad existente: blanco, lila `#f6d7ff`, morado `#7e3399`, heading `#765fa7`, texto `#1e1e1e` y colores semánticos de estado. Los componentes nuevos deben consumir estos tokens en lugar de repetir valores literales.
+- Importa componentes compartidos desde `shared/components` y los componentes específicos desde su funcionalidad. Usa `<app-button>`, `<app-badge>`, `<app-input>` y `<app-select>` para controles visuales comunes.
+
+#### Uso de Design Tokens
+
+Los Custom Properties se pueden consumir desde cualquier CSS:
+
+```css
+.panel {
+  color: var(--color-body);
+  background: var(--color-background);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-login);
+}
+```
+
+Los estilos SCSS pueden importar las variables Sass y usar los breakpoints en media queries. Angular incluye `src` en las rutas de Sass:
+
+```scss
+@use 'styles/variables' as tokens;
+
+.panel {
+  padding: tokens.$space-4;
+  border-radius: tokens.$radius-card;
+}
+
+@media (max-width: tokens.$breakpoint-md) {
+  .panel {
+    padding: tokens.$space-3;
+  }
+}
+```
+
+Los breakpoints se mantienen como variables Sass porque CSS Custom Properties no se pueden usar dentro de condiciones `@media`.
 
 #### Tarjeta reutilizable
 
-`AppCard` proyecta el contenido que le pases y permite definir dimensiones con cualquier unidad CSS:
+`AppCard` proyecta contenido y admite `padding` (`none`, `sm`, `md`, `lg`), `variant` (`default`, `outlined`, `soft`) y `shadow` (`none`, `sm`, `md`, `lg`). `width` y `height` se conservan para las tarjetas existentes:
 
 ```html
 <app-card width="320px" height="180px">
@@ -50,7 +93,7 @@ frontend/
 </app-card>
 ```
 
-Importa `AppCard` desde `shared/ui/index.ts` en el componente standalone que la utilice.
+Importa `AppCard` desde `shared/components` en el componente standalone que la utilice.
 
 #### Elemento de menú
 
@@ -66,7 +109,7 @@ Importa `AppCard` desde `shared/ui/index.ts` en el componente standalone que la 
 />
 ```
 
-La selección usa el fondo lila claro del tema; el estado no seleccionado mantiene fondo blanco y borde lila. Al pulsarlo, el botón tiene una animación breve; esta se desactiva cuando el sistema solicita movimiento reducido. `width`, `iconSize`, `iconColor` y `textColor` se pueden personalizar. Importa `AppMenuItem` desde `shared/ui/index.ts`.
+La selección usa el fondo lila claro del tema; el estado no seleccionado mantiene fondo blanco y borde lila. Al pulsarlo, el botón tiene una animación breve; esta se desactiva cuando el sistema solicita movimiento reducido. `width`, `iconSize`, `iconColor` y `textColor` se pueden personalizar. Importa `AppMenuItem` desde `features/admin/ui/menu-item/menu-item.ts`.
 
 #### Cliente HTTP reutilizable
 
@@ -93,69 +136,170 @@ export class ExampleService {
 
 Admite `get`, `post`, `put`, `patch` y `delete`; las escrituras administrativas deben pasar el token CSRF obtenido por `AdminAuthService`. No dupliques `HttpClient`, el manejo del envoltorio ni el prefijo de API en servicios de dominio.
 
-#### Botón reutilizable
+#### Button y Badge
 
-`AppButton` es un componente standalone que se utiliza como `<app-button>` y proyecta su contenido dentro de un botón HTML nativo. Acepta `type` (`button`, `submit` o `reset`), `disabled`, `busy` y un `icon` Lucide opcional que aparece antes del texto. También funciona en formularios:
-
-```html
-<app-button variant="primary" size="sm" type="button" icon="arrow-right">
-  Explorar colección
-</app-button>
-<app-button variant="outline" size="md" type="button">Ver productos</app-button>
-<app-button variant="soft" type="submit" [busy]="saving" [disabled]="saving">Guardar</app-button>
-```
-
-Variantes disponibles: `primary` (morado), `outline` (blanco con borde y texto morados) y `soft` (lila claro). Tamaños: `sm` (32 px), `md` (42 px, predeterminado) y `lg` (50 px). El estado ocupado comunica `aria-busy`; enlaza también `disabled` para evitar acciones repetidas. Importa `AppButton` desde `shared/ui/index.ts`.
-
-#### Insignia reutilizable
-
-`AppBadge` se usa como `<app-badge>` para mostrar un texto breve con un icono Lucide opcional. El texto es obligatorio; `icon` acepta el nombre Lucide en kebab-case. Variantes: `neutral`, `primary`, `success`, `warning`, `danger` e `info`. Tamaños: `sm`, `md` (predeterminado) y `lg`:
+`AppButton` es standalone, acepta `label` o contenido proyectado, `icon`, `size` (`sm`, `md`, `lg`), `variant` (`primary`, `secondary`, `danger`, `outline`, `ghost`), `disabled`, `loading`, `type` y `fullWidth`. Emite `clicked`; `loading` también comunica `aria-busy` y desactiva el botón:
 
 ```html
-<app-badge text="Pago aprobado" icon="circle-check" variant="success" />
-<app-badge text="Pendiente" icon="clock" variant="warning" size="sm" />
-<app-badge text="Borrador" variant="neutral" size="lg" />
+<app-button
+  label="Nuevo producto"
+  icon="plus"
+  size="lg"
+  variant="primary"
+  (clicked)="createProduct()"
+/>
+<app-button variant="outline" type="button">Ver productos</app-button>
+<app-button label="Guardar" type="submit" [loading]="saving()" [disabled]="saving()" fullWidth />
 ```
 
-Importa `AppBadge` desde `shared/ui/index.ts`. El icono es decorativo para lectores de pantalla, ya que el texto visible describe el estado.
+`AppBadge` usa `label`, `variant` (`success`, `warning`, `danger`, `info`, `neutral`) y `size` (`sm`, `md`, `lg`). Los badges mantienen fondo blanco y borde del color del estado:
+
+```html
+<app-badge label="Enviado" variant="info" size="sm" />
+<app-badge label="Entregado" variant="success" />
+```
+
+Importa ambos desde `shared/components`.
+
+#### Input y Select
+
+`AppInput` admite etiqueta, placeholder, tipo, tamaño, estado requerido/deshabilitado/solo lectura, icono, error y texto de ayuda. `AppInput` y `AppSelect` implementan `ControlValueAccessor` para formularios Angular:
+
+```html
+<app-input
+  label="Correo electrónico"
+  type="email"
+  placeholder="nombre@ejemplo.com"
+  autocomplete="username"
+  formControlName="email"
+  [required]="true"
+  [error]="emailError()"
+/>
+
+<app-select
+  label="Categoría"
+  formControlName="category"
+  [options]="categories"
+  placeholder="Elige una categoría"
+  [searchable]="true"
+/>
+
+<app-select label="Estados" formControlName="statuses" [options]="statuses" [multiple]="true" />
+```
+
+```ts
+readonly categories = [
+  { label: 'Papelería', value: 'stationery' },
+  { label: 'Decoración', value: 'decor' },
+];
+```
+
+Los valores de `SelectOption` son cadenas o números; las opciones también pueden marcarse como `disabled`. Importa ambos desde `shared/components`.
 
 #### Tabla reutilizable
 
-`AppTable` ofrece una tabla semántica con encabezado lila, filas espaciadas y desplazamiento horizontal en pantallas pequeñas. Recibe `columns` como un arreglo de nombres y genera un encabezado por cada elemento; la cantidad de columnas corresponde a `columns.length`. Proyecta `tbody` y `tfoot` para que cada pantalla defina sus filas, insignias y acciones. El `caption` también es obligatorio y se anuncia a tecnologías de asistencia:
+`AppTable` ofrece encabezados, datos, celdas tipadas, acciones, ordenamiento, estados vacíos/cargando, diseño responsive y paginación opcional. `caption` y `columns` son obligatorios. `columns` acepta nombres de encabezado para el modo de proyección legado o definiciones `{ key, header, type, sortable, align, formatter }` para el modo de datos:
 
 ```html
-<app-table caption="Pedidos" [columns]="orderColumns">
-  <tbody>
-    @for (order of orders(); track order.id) {
-      <tr>
-        <td>{{ order.reference }}</td>
-        <td>{{ order.date }}</td>
-        <td>{{ order.customer }}</td>
-        <td>{{ order.category }}</td>
-        <td><app-badge [text]="order.status" [variant]="order.statusVariant" /></td>
-        <td>{{ order.quantity }}</td>
-        <td>{{ order.total }}</td>
-        <td><button type="button" (click)="editOrder(order)">Editar</button></td>
-      </tr>
-    }
-  </tbody>
+<app-table
+  caption="Pedidos"
+  [columns]="orderColumns"
+  [data]="orders"
+  [actions]="orderActions"
+  [sortable]="true"
+  [pagination]="true"
+  [pageSize]="pageSize()"
+  [currentPage]="currentPage()"
+  [totalItems]="orders.length"
+  [loading]="loading()"
+  emptyMessage="No hay pedidos."
+  (actionClick)="onAction($event)"
+  (sortChange)="onSort($event)"
+  (pageChange)="currentPage.set($event)"
+  (pageSizeChange)="pageSize.set($event)"
+>
+  <ng-template appTableCell="status" let-value="value">
+    <app-badge [label]="formatStatus(value)" variant="info" size="sm" />
+  </ng-template>
 </app-table>
 ```
 
 ```ts
-readonly orderColumns = [
-  '# Orden',
-  'Fecha',
-  'Nombre',
-  'Categoría',
-  'Estado',
-  'Cantidad',
-  'Total',
-  'Acciones',
+interface OrderRow {
+  id: number;
+  reference: string;
+  status: string;
+  total: number;
+}
+
+readonly orderColumns: TableColumn<OrderRow>[] = [
+  { key: 'reference', header: 'Orden', sortable: true, align: 'start' },
+  { key: 'status', header: 'Estado' },
+  { key: 'total', header: 'Total', type: 'currency', sortable: true },
+];
+readonly orderActions: TableRowAction<OrderRow>[] = [
+  { id: 'edit', label: 'Editar', icon: 'pencil' },
 ];
 ```
 
-Importa `AppTable` desde `shared/ui/index.ts` en el componente standalone que la utilice. El componente consumidor gestiona datos, estados vacíos, insignias y acciones.
+Los tipos de celda admitidos son `text`, `number`, `date`, `currency` y `boolean`; `formatter` permite una conversión específica y `appTableCell` proyecta plantillas para celdas complejas. La tabla conserva el desplazamiento horizontal en pantallas pequeñas. Cada acción acepta `id`, `label`, `icon`, `variant` y `disabled` (booleano o función por fila). `data` omitido conserva compatibilidad con el modo anterior de proyectar `<tbody>`/`<tfoot>`; usa uno u otro modo, no ambos. Inputs: `caption`, `columns`, `data`, `actions`, `loading`, `loadingMessage`, `emptyMessage`, `sortable`, `sortMode` (`client`/`server`), `trackBy`, `pagination`, `currentPage`, `pageSize` y `totalItems`. Outputs: `actionClick` (`{ actionId, row }`), `sortChange` (`{ key, direction }`), `pageChange` y `pageSizeChange`. Importa `AppTable` y `AppTableCellTemplate` desde `shared/components`.
+
+#### Paginación
+
+`AppPagination` acepta `currentPage`, `totalPages`, `pageSize` y `totalItems`; `pageSizeOptions` configura las opciones del selector. Emite `pageChange` (número de página) y `pageSizeChange` (tamaño numérico):
+
+```html
+<app-pagination
+  [currentPage]="page()"
+  [totalPages]="totalPages()"
+  [pageSize]="pageSize()"
+  [totalItems]="totalItems()"
+  (pageChange)="page.set($event)"
+  (pageSizeChange)="pageSize.set($event)"
+/>
+```
+
+#### Dropdown
+
+`AppDropdown` recibe opciones tipadas `{ label, value, icon?, disabled? }`, `placeholder`, `disabled` y `[(selected)]`; emite `selectionChange`. El menú se cierra al seleccionar, pulsar Escape o hacer clic fuera. Admite flechas arriba/abajo, Home y End:
+
+```html
+<app-dropdown
+  placeholder="Acciones"
+  [options]="menuOptions"
+  [(selected)]="selectedAction"
+  (selectionChange)="runAction($event)"
+/>
+```
+
+```ts
+readonly menuOptions: DropdownOption[] = [
+  { label: 'Editar', value: 'edit', icon: 'pencil' },
+  { label: 'Eliminar', value: 'delete', icon: 'trash-2', disabled: true },
+];
+```
+
+#### Loading
+
+`AppLoading` admite `size` (`sm`, `md`, `lg`), `variant` (`spinner`, `dots`, `bar`), un `message` opcional y `aria-label`. Comunica la espera con `role="status"`, `aria-live` y `aria-busy`:
+
+```html
+<app-loading size="md" variant="dots" message="Cargando productos..." />
+<app-loading size="sm" variant="bar" aria-label="Guardando cambios" />
+```
+
+#### Tooltip
+
+`AppTooltip` proyecta el control que activa la ayuda. `text` es obligatorio; `position` admite `top`, `bottom`, `left` y `right`; `active` permite desactivarlo. Se muestra al pasar el puntero o al enfocar el contenido:
+
+```html
+<app-tooltip text="Editar el producto" position="top">
+  <button type="button" aria-label="Editar"><app-icon name="pencil" /></button>
+</app-tooltip>
+<app-tooltip text="Ayuda desactivada" position="bottom" [active]="false">
+  <button type="button">Sin tooltip</button>
+</app-tooltip>
+```
 
 #### Modal reutilizable
 
@@ -177,50 +321,19 @@ Importa `AppTable` desde `shared/ui/index.ts` en el componente standalone que la
 </app-modal>
 ```
 
-Importa `AppModal` desde `shared/ui/index.ts` en el componente standalone que la utilice. El componente usa un diálogo nativo y no añade encabezado, botones ni lógica de formulario.
-
-#### Campos reutilizables
-
-`FormField` envuelve un control nativo y acepta input, select y textarea. Admite `label`, `required` (indicador visual), `hint` y `error`; el atributo nativo `required` sigue siendo necesario para validación HTML:
-
-```html
-<app-form-field
-  label="Nombre para personalizar"
-  [required]="true"
-  hint="Como quieres que aparezca impreso"
->
-  <input name="name" required maxlength="120" placeholder="Ej: Laura Gómez" [(ngModel)]="name" />
-</app-form-field>
-
-<app-form-field label="Color de portada">
-  <select name="cover" [(ngModel)]="cover">
-    <option value="lila">Lila pastel</option>
-    <option value="blanco">Blanco</option>
-  </select>
-</app-form-field>
-
-<app-form-field label="Frase o detalle especial" [error]="messageError">
-  <textarea name="message" rows="4" [(ngModel)]="message"></textarea>
-</app-form-field>
-
-<app-form-field label="¿Para cuándo lo necesitas?">
-  <input name="date" type="date" [(ngModel)]="date" />
-</app-form-field>
-```
-
-Los controles permanecen HTML nativo y son compatibles con `ngModel` o Reactive Forms. Cada componente standalone debe importar `AppButton` y/o `FormField` desde `shared/ui`; los tokens y estados de foco están centralizados, y los estilos de campo aceptan los inputs nativos, select, textarea y fecha. Las etiquetas envuelven el control para asociarlo accesiblemente; el mensaje de error usa `role="alert"`.
+Importa `AppModal` desde `shared/components`. El componente usa un diálogo nativo y no añade encabezado, botones ni lógica de formulario.
 
 #### Iconos reutilizables
 
-`AppIcon` usa Lucide desde un CDN fijado a la versión `1.86.0`; no agrega una dependencia npm ni peso de iconos al bundle de Angular. Requiere conexión a `unpkg.com`. Usa el nombre Lucide en kebab-case, uno de los tamaños estándar y uno de los colores del sistema:
+`AppIcon` usa la integración oficial `@lucide/angular`; no requiere CDN ni inicialización externa. Los iconos disponibles se registran en `app.config.ts` y se solicitan por nombre kebab-case:
 
 ```html
 <app-icon name="search" size="sm" color="accent" />
-<app-icon name="shopping-bag" size="md" color="heading" label="Bolsa de compras" />
-<app-icon [name]="iconName" size="lg" color="muted" />
+<app-icon name="trash-2" size="md" color="danger" label="Eliminar" />
+<app-icon name="plus" size="lg" color="heading" />
 ```
 
-Los tamaños son `sm` (16 px), `md` (24 px), `lg` (32 px) y `xl` (40 px). Los colores admitidos son `accent`, `heading`, `body`, `muted`, `success`, `warning`, `danger`, `info`, `background` y `lilac`. Sin `label`, el icono es decorativo para lectores de pantalla; con `label`, se anuncia como imagen. El componente está exportado desde `shared/ui/index.ts`.
+Los tamaños son `sm` (16 px), `md` (24 px), `lg` (32 px) y `xl` (40 px). Sin `label`, el icono es decorativo para lectores de pantalla; con `label`, se anuncia como imagen. Importa `AppIcon` desde `shared/components`.
 
 #### Buscador reutilizable
 
@@ -245,7 +358,7 @@ Los tamaños son `sm` (16 px), `md` (24 px), `lg` (32 px) y `xl` (40 px). Los co
 />
 ```
 
-`iconName` puede ser cualquier nombre Lucide válido o `null` para no mostrar icono. `iconPosition` admite `start` y `end`; `iconSize` y `iconColor` reutilizan las opciones de `AppIcon`. Importa `AppSearch` desde `shared/ui/index.ts` en el componente standalone que lo utilice.
+`iconName` puede ser cualquier nombre Lucide válido o `null` para no mostrar icono. `iconPosition` admite `start` y `end`; `iconSize` y `iconColor` reutilizan las opciones de `AppIcon`. Importa `AppSearch` desde `shared/components`.
 
 #### Encabezado de página reutilizable
 
@@ -259,7 +372,7 @@ Los tamaños son `sm` (16 px), `md` (24 px), `lg` (32 px) y `xl` (40 px). Los co
 />
 ```
 
-Importa `AppPageHeader` desde `shared/ui/index.ts` en el componente standalone que lo utilice. El componente usa un `h1` para el título principal de la página.
+Importa `AppPageHeader` desde `shared/components` en el componente standalone que lo utilice. El componente usa un `h1` para el título principal de la página.
 
 #### Categorías del catálogo
 
@@ -289,6 +402,8 @@ npm start
 ```
 
 Abre `http://localhost:4200`. El proxy de desarrollo envía `/api/` a la API PHP local, evitando configurar CORS. Si el puerto 4200 está ocupado, usa `npm start -- --port 4300`.
+
+Para abrir el panel local sin autenticar, usa `http://localhost:4200/admin/dashboard?mockAdmin=1`. Este acceso solo evita el guard en desarrollo local: no crea una sesión ni datos simulados. Las métricas y productos requieren la API y el acceso está deshabilitado en staging y producción.
 
 Para probar el frontend local contra la API remota de staging en `dev.designlila.com`, no hace falta compilar ni desplegar Angular. Inicia solo el frontend con:
 
@@ -326,7 +441,7 @@ El servidor cPanel no ejecuta Node.js ni compila Angular. Antes de redesplegar c
 
 ## Administración de catálogo
 
-- `/admin/login` autentica contra la API PHP con sesión HttpOnly y CSRF. Productos, categorías, blog y dashboard requieren sesión; la API vuelve a validar los permisos de cada operación.
+- La pantalla `/admin/login` vive en `src/app/features/admin/pages/login` y se registra en `admin.routes.ts`. Autentica contra la API PHP con sesión HttpOnly y CSRF; `adminAuthGuard` protege las vistas privadas y la API valida los permisos de cada operación.
 - El panel del blog está en `/admin/blog`: lista y filtra artículos, guarda borradores, publica o programa y edita contenido, portada por URL/ruta, organización y SEO. El contenido es texto plano; aún no hay carga de imágenes ni editor de formato enriquecido.
 - Las páginas públicas `/blog` y `/blog/:slug` consumen la API y se mantienen `noindex` hasta aprobar la revisión SEO y resolver la actualización del HTML estático/sitemap tras publicar contenido.
 - En `/admin/products` se pueden crear, consultar, editar y desactivar productos; ajustar precio regular y precio de oferta, categoría, texto, imagen por URL/ruta, producto destacado y metadatos SEO. En `/admin/categories` se pueden crear, editar y desactivar categorías.

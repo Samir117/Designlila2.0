@@ -1,0 +1,11 @@
+<button
+  type="button"
+  class="dl-menu-item"
+  [class.dl-menu-item--selected]="selected()"
+  [attr.aria-pressed]="selected()"
+  [style.color]="textColor()"
+  (click)="select.emit(section())"
+>
+  <app-icon [name]="iconName()" [size]="iconSize()" [color]="iconColor()" [label]="iconLabel()" />
+  <span class="dl-menu-item__label">{{ label() }}</span>
+</button>

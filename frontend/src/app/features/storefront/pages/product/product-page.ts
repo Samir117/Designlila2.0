@@ -5,7 +5,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { catchError, distinctUntilChanged, EMPTY, map, switchMap, tap } from 'rxjs';
 import { SeoService } from '../../../../core/seo/seo.service';
-import { FeedbackPanel } from '../../../../shared/ui/feedback-panel/feedback-panel';
+import { FeedbackPanel } from '../../../../shared/components';
 import { CatalogApi } from '../../../catalog/data-access/catalog-api.service';
 import { CatalogProduct } from '../../../catalog/data-access/catalog.models';
 
@@ -51,7 +51,7 @@ import { CatalogProduct } from '../../../catalog/data-access/catalog.models';
             <p class="summary">{{ item.descripcion_corta }}</p>
           }
           <p class="price">
-            {{ (item.precio_oferta || item.precio) | currency: 'COP' : 'symbol' : '1.0-0' : 'es-CO' }}
+            {{ item.precio_oferta || item.precio | currency: 'COP' : 'symbol' : '1.0-0' : 'es-CO' }}
           </p>
           <p class="availability">
             {{ item.in_stock ? 'Disponible para comprar' : 'Consulta disponibilidad' }}
@@ -104,9 +104,7 @@ export class ProductPage {
   private updateSeo(product: CatalogProduct | null, slug: string): void {
     const canonicalPath = `/product/${encodeURIComponent(slug)}/`;
     const description =
-      product?.meta_description?.trim() ||
-      product?.descripcion_corta?.trim() ||
-      '';
+      product?.meta_description?.trim() || product?.descripcion_corta?.trim() || '';
     const imagePath = product?.images[0]?.ruta;
     const image = imagePath
       ? new URL(imagePath, 'https://www.designlila.com').toString()

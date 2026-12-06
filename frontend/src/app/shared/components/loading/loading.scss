@@ -1,0 +1,116 @@
+@use 'styles/variables' as tokens;
+
+:host {
+  display: inline-flex;
+  min-width: 0;
+}
+
+.dl-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: tokens.$space-2;
+  color: var(--color-accent);
+  font: inherit;
+}
+
+.dl-loading__visual {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+}
+
+.dl-loading--sm .dl-loading__visual {
+  width: 16px;
+  height: 16px;
+}
+
+.dl-loading--md .dl-loading__visual {
+  width: 24px;
+  height: 24px;
+}
+
+.dl-loading--lg .dl-loading__visual {
+  width: 36px;
+  height: 36px;
+}
+
+.dl-loading__spinner {
+  width: 100%;
+  height: 100%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: dl-loading-spin 700ms linear infinite;
+}
+
+.dl-loading__dot {
+  width: 22%;
+  height: 22%;
+  margin-inline: 5%;
+  border-radius: 50%;
+  background: currentColor;
+  animation: dl-loading-pulse 900ms ease-in-out infinite alternate;
+}
+
+.dl-loading__dot:nth-child(2) {
+  animation-delay: 150ms;
+}
+
+.dl-loading__dot:nth-child(3) {
+  animation-delay: 300ms;
+}
+
+.dl-loading__bar {
+  width: 100%;
+  height: 3px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, currentColor 20%, transparent);
+  position: relative;
+}
+
+.dl-loading__bar::after {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  border-radius: inherit;
+  background: currentColor;
+  content: '';
+  animation: dl-loading-progress 1200ms ease-in-out infinite;
+}
+
+.dl-loading__message {
+  color: var(--color-body-muted);
+  font-size: var(--font-size-sm);
+}
+
+@keyframes dl-loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes dl-loading-pulse {
+  to {
+    opacity: 0.35;
+    transform: scale(0.7);
+  }
+}
+
+@keyframes dl-loading-progress {
+  from {
+    transform: translateX(-120%);
+  }
+  to {
+    transform: translateX(260%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dl-loading__spinner,
+  .dl-loading__dot,
+  .dl-loading__bar::after {
+    animation: none;
+  }
+}

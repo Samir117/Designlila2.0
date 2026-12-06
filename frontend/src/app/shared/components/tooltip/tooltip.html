@@ -1,0 +1,23 @@
+<div
+  class="dl-tooltip"
+  [class.dl-tooltip--top]="position() === 'top'"
+  [class.dl-tooltip--bottom]="position() === 'bottom'"
+  [class.dl-tooltip--left]="position() === 'left'"
+  [class.dl-tooltip--right]="position() === 'right'"
+  [class.dl-tooltip--visible]="visible()"
+  (mouseenter)="hovered.set(true)"
+  (mouseleave)="hovered.set(false)"
+  (focusin)="focused.set(true)"
+  (focusout)="onFocusOut($event)"
+  (keydown.escape)="hide()"
+>
+  <ng-content />
+  <span
+    class="dl-tooltip__content"
+    [id]="tooltipId"
+    role="tooltip"
+    [attr.aria-hidden]="visible() ? 'false' : 'true'"
+  >
+    {{ text() }}
+  </span>
+</div>

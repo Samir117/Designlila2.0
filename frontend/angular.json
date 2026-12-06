@@ -32,7 +32,10 @@
                 "output": "assets"
               }
             ],
-            "styles": ["src/styles.css"],
+            "stylePreprocessorOptions": {
+              "includePaths": ["src"]
+            },
+            "styles": ["src/styles/styles.scss"],
             "server": "src/main.server.ts",
             "outputMode": "static",
             "security": {
@@ -79,6 +82,11 @@
               "extractLicenses": false,
               "sourceMap": true,
               "prerender": false
+            },
+            "unit-test": {
+              "outputPath": ".angular/test-output",
+              "polyfills": ["src/test-polyfills.ts"],
+              "prerender": false
             }
           },
           "defaultConfiguration": "staging"
@@ -97,6 +105,16 @@
             }
           },
           "defaultConfiguration": "development"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "buildTarget": "design-lila-frontend:build:unit-test",
+            "tsConfig": "tsconfig.spec.json",
+            "runner": "vitest",
+            "providersFile": "src/test-providers.ts",
+            "watch": false
+          }
         }
       }
     }

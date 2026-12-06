@@ -12,6 +12,13 @@ export const ADMIN_ROUTES: Routes = [
         pathMatch: 'full',
         redirectTo: 'login',
       },
+      {
+        path: 'login',
+        loadComponent: () =>
+          import('./pages/login/login').then((module) => module.AdminLogin),
+        title: 'Iniciar sesión | Design Lila',
+        data: { seo: { indexable: false } },
+      },
 
       {
         path: 'dashboard',
@@ -23,7 +30,6 @@ export const ADMIN_ROUTES: Routes = [
         title: 'Administración | Design Lila',
         data: { seo: { indexable: false } },
       },
-
     ],
   },
 ];

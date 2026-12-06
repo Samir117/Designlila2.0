@@ -1,0 +1,42 @@
+@use 'styles/variables' as tokens;
+
+.dl-modal-host {
+  display: contents;
+}
+
+.dl-modal {
+  width: min(42.5rem, calc(100vw - 2rem));
+  max-width: none;
+  max-height: 90dvh;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-lilac-light);
+  border-radius: tokens.$radius-xl;
+  background: var(--color-background);
+  color: var(--color-body);
+  box-shadow: var(--shadow-modal);
+}
+
+.dl-modal::backdrop {
+  background: rgb(34 20 48 / 54%);
+  backdrop-filter: blur(2px);
+}
+
+.dl-modal__content {
+  max-height: 90dvh;
+  padding: tokens.$space-6;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: tokens.$breakpoint-sm) {
+  .dl-modal {
+    width: calc(100vw - 1.5rem);
+    border-radius: tokens.$radius-md;
+  }
+
+  .dl-modal__content {
+    padding: tokens.$space-5;
+  }
+}

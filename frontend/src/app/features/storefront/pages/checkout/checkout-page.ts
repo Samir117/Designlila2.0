@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { FeedbackPanel } from '../../../../shared/ui/feedback-panel/feedback-panel';
+import { FeedbackPanel } from '../../../../shared/components';
 
 @Component({
   selector: 'app-checkout-page',

@@ -1,7 +1,6 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AppPageHeader } from '../../../../shared/ui/page-header/app-page-header';
-import { AppButton } from '../../../../shared/ui/action-button/action-button';
+import { AppButton, AppPageHeader } from '../../../../shared/components';
 import { CatalogApi } from '../../../catalog/data-access/catalog-api.service';
 import type { CatalogCategory } from '../../../catalog/data-access/catalog.models';
 import { AppCategoryGrid } from '../../../catalog/ui/category-grid/app-category-grid';

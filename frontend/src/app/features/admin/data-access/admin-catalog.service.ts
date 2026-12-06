@@ -9,7 +9,6 @@ import {
 import { AdminAuthService } from './admin-auth.service';
 import { CategoryDraft, ProductDraft } from '../modelos/catalog.model';
 
-
 @Injectable({ providedIn: 'root' })
 export class AdminCatalogService {
   private readonly api = inject(ApiService);
@@ -25,22 +24,11 @@ export class AdminCatalogService {
     return this.api.get<CatalogProduct>(`admin/products/${id}`);
   }
 
-  saveProduct(
-    draft: ProductDraft,
-    id?: number,
-  ): Observable<CatalogProduct> {
+  saveProduct(draft: ProductDraft, id?: number): Observable<CatalogProduct> {
     const token = this.auth.token();
     return id
-      ? this.api.put<CatalogProduct, ProductDraft>(
-          `admin/products/${id}`,
-          draft,
-          token,
-        )
-      : this.api.post<CatalogProduct, ProductDraft>(
-          'admin/products',
-          draft,
-          token,
-        );
+      ? this.api.put<CatalogProduct, ProductDraft>(`admin/products/${id}`, draft, token)
+      : this.api.post<CatalogProduct, ProductDraft>('admin/products', draft, token);
   }
 
   deactivateProduct(id: number): Observable<{ deactivated: boolean }> {
@@ -51,22 +39,11 @@ export class AdminCatalogService {
     return this.api.get<CatalogCategory[]>('admin/categories');
   }
 
-  saveCategory(
-    draft: CategoryDraft,
-    id?: number,
-  ): Observable<CatalogCategory> {
+  saveCategory(draft: CategoryDraft, id?: number): Observable<CatalogCategory> {
     const token = this.auth.token();
     return id
-      ? this.api.put<CatalogCategory, CategoryDraft>(
-          `admin/categories/${id}`,
-          draft,
-          token,
-        )
-      : this.api.post<CatalogCategory, CategoryDraft>(
-          'admin/categories',
-          draft,
-          token,
-        );
+      ? this.api.put<CatalogCategory, CategoryDraft>(`admin/categories/${id}`, draft, token)
+      : this.api.post<CatalogCategory, CategoryDraft>('admin/categories', draft, token);
   }
 
   deactivateCategory(id: number): Observable<{ deactivated: boolean }> {

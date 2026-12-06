@@ -1,14 +1,17 @@
+import { DOCUMENT } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, map, Observable, of, switchMap, tap, throwError } from 'rxjs';
 import { ApiService } from '../../../core/api/api.service';
 import { AdminUser, AuthResponse, CsrfResponse } from '../modelos/auth.model';
+import { environment } from '../../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class AdminAuthService {
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
+  private readonly document = inject(DOCUMENT);
 
   readonly user = signal<AdminUser | null>(null);
   private csrfToken: string | null = null;
@@ -32,6 +35,10 @@ export class AdminAuthService {
   }
 
   ensureUser(): Observable<boolean> {
+    if (this.isLocalAdminPreviewEnabled()) {
+      return of(true);
+    }
+
     if (this.user()) {
       return of(true);
     }
@@ -84,5 +91,14 @@ export class AdminAuthService {
     }
 
     return this.csrfToken;
+  }
+
+  private isLocalAdminPreviewEnabled(): boolean {
+    if (!environment.localAdminMockAvailable) {
+      return false;
+    }
+
+    const search = this.document.defaultView?.location.search ?? '';
+    return new URLSearchParams(search).get('mockAdmin') === '1';
   }
 }

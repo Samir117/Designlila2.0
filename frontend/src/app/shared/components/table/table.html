@@ -1,0 +1,121 @@
+<div
+  class="dl-table-scroll"
+  role="region"
+  tabindex="0"
+  [attr.aria-label]="caption()"
+  [attr.aria-busy]="loading() ? 'true' : null"
+>
+  <table class="dl-table">
+    <caption class="dl-table__caption">
+      {{
+        caption()
+      }}
+    </caption>
+    <thead>
+      <tr>
+        @for (column of columns(); track $index) {
+          <th
+            scope="col"
+            [class.dl-table__cell--start]="columnAlign(column) === 'start'"
+            [class.dl-table__cell--end]="columnAlign(column) === 'end'"
+            [attr.aria-sort]="columnSortable(column) ? ariaSort(column) : null"
+          >
+            @if (columnSortable(column)) {
+              <button
+                class="dl-table__sort"
+                type="button"
+                [attr.aria-label]="sortLabel(column)"
+                (click)="sortBy(column)"
+              >
+                {{ columnHeader(column) }}
+                @if (sort()?.key === columnKey(column)) {
+                  <span class="dl-table__sort-indicator" aria-hidden="true">
+                    {{ sort()?.direction === 'asc' ? '↑' : '↓' }}
+                  </span>
+                }
+              </button>
+            } @else {
+              {{ columnHeader(column) }}
+            }
+          </th>
+        }
+        @if (actions().length) {
+          <th scope="col">Acciones</th>
+        }
+      </tr>
+    </thead>
+
+    <ng-content select="tbody" />
+
+    @if (data() !== null) {
+      <tbody>
+        @if (loading()) {
+          <tr>
+            <td class="dl-table__loading" [attr.colspan]="columnCount">
+              <app-loading size="sm" variant="spinner" [message]="loadingMessage()" />
+            </td>
+          </tr>
+        } @else if (visibleData().length) {
+          @for (row of visibleData(); track rowKey(row, $index); let rowIndex = $index) {
+            <tr>
+              @for (column of columns(); track $index) {
+                <td
+                  [class.dl-table__cell--start]="columnAlign(column) === 'start'"
+                  [class.dl-table__cell--end]="columnAlign(column) === 'end'"
+                >
+                  @if (cellTemplateFor(columnKey(column)); as cellTemplate) {
+                    <ng-container
+                      [ngTemplateOutlet]="cellTemplate"
+                      [ngTemplateOutletContext]="cellContext(row, column)"
+                    />
+                  } @else {
+                    {{ formatCell(row, column) }}
+                  }
+                </td>
+              }
+              @if (actions().length) {
+                <td>
+                  <div
+                    class="dl-table__actions"
+                    role="group"
+                    [attr.aria-label]="'Acciones para la fila ' + (rowIndex + 1)"
+                  >
+                    @for (action of actions(); track action.id) {
+                      <app-button
+                        [label]="action.label"
+                        [icon]="action.icon ?? null"
+                        [variant]="action.variant ?? 'ghost'"
+                        size="sm"
+                        [disabled]="isActionDisabled(action, row)"
+                        (clicked)="emitAction(action, row)"
+                      />
+                    }
+                  </div>
+                </td>
+              }
+            </tr>
+          }
+        } @else {
+          <tr>
+            <td class="dl-table__empty" [attr.colspan]="columnCount" role="status">
+              {{ emptyMessage() }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    }
+
+    <ng-content select="tfoot" />
+  </table>
+</div>
+
+@if (hasPagination()) {
+  <app-pagination
+    [currentPage]="effectivePage()"
+    [totalPages]="pageCount()"
+    [pageSize]="validPageSize()"
+    [totalItems]="itemCount()"
+    (pageChange)="onPageChange($event)"
+    (pageSizeChange)="onPageSizeChange($event)"
+  />
+}

@@ -1,0 +1,44 @@
+<div class="dl-input" [class.dl-input--invalid]="error()">
+  <label class="dl-input__label" [for]="controlId()">
+    {{ label() }}
+    @if (required()) {
+      <span class="dl-input__required" aria-hidden="true">*</span>
+    }
+  </label>
+
+  <div
+    class="dl-input__control"
+    [class.dl-input__control--sm]="size() === 'sm'"
+    [class.dl-input__control--md]="size() === 'md'"
+    [class.dl-input__control--lg]="size() === 'lg'"
+  >
+    @if (icon(); as iconName) {
+      <app-icon [name]="iconName" size="sm" color="muted" />
+    }
+    <input
+      [id]="controlId()"
+      [type]="type()"
+      [placeholder]="placeholder()"
+      [value]="value()"
+      [disabled]="isDisabled()"
+      [readonly]="readOnly()"
+      [required]="required()"
+      [autocomplete]="autocomplete()"
+      [attr.inputmode]="inputmode()"
+      [attr.aria-required]="required() ? 'true' : null"
+      [attr.aria-invalid]="error() ? 'true' : null"
+      [attr.aria-describedby]="describedBy()"
+      (input)="onInput($event)"
+      (blur)="markTouched()"
+    />
+  </div>
+
+  @if (helperText()) {
+    <small class="dl-input__message" [id]="helperId()">{{ helperText() }}</small>
+  }
+  @if (error()) {
+    <small class="dl-input__message dl-input__message--error" [id]="errorId()" role="alert">
+      {{ error() }}
+    </small>
+  }
+</div>

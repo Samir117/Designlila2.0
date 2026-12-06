@@ -1,11 +1,11 @@
 import { Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { NavbarComponent } from '../../../shared/ui/navbar.component/navbar.component';
+import { AppNavbar } from './navbar/navbar';
 
 @Component({
   selector: 'app-storefront-layout',
   standalone: true,
-  imports: [NavbarComponent, RouterOutlet],
+  imports: [AppNavbar, RouterOutlet],
   template: `
     <a class="skip-link" href="#main-content">Saltar al contenido</a>
     <div class="storefront">
@@ -13,7 +13,6 @@ import { NavbarComponent } from '../../../shared/ui/navbar.component/navbar.comp
       <main id="main-content" tabindex="-1">
         <router-outlet />
       </main>
-
     </div>
   `,
   styleUrl: './storefront-layout.css',

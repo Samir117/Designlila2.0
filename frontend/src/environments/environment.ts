@@ -4,4 +4,5 @@ export const environment = {
   prerenderApiBaseUrl: 'https://dev.designlila.com/api/v1',
   canonicalBaseUrl: 'https://www.designlila.com',
   indexingEnabled: false,
+  localAdminMockAvailable: true,
 } as const;

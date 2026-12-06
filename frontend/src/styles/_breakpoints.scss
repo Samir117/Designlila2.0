@@ -1,0 +1,19 @@
+$breakpoint-xs: 420px;
+$breakpoint-sm: 480px;
+$breakpoint-navigation: 520px;
+$breakpoint-compact: 560px;
+$breakpoint-md: 640px;
+$breakpoint-content: 700px;
+$breakpoint-lg: 760px;
+$breakpoint-xl: 900px;
+
+$breakpoints: (
+  xs: $breakpoint-xs,
+  sm: $breakpoint-sm,
+  navigation: $breakpoint-navigation,
+  compact: $breakpoint-compact,
+  md: $breakpoint-md,
+  content: $breakpoint-content,
+  lg: $breakpoint-lg,
+  xl: $breakpoint-xl,
+);

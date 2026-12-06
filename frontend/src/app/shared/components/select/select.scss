@@ -1,0 +1,72 @@
+@use 'styles/variables' as tokens;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.dl-select {
+  display: grid;
+  min-width: 0;
+  gap: tokens.$space-2;
+}
+
+.dl-select__label {
+  color: var(--color-body);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.dl-select__search,
+.dl-select select {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-height-md);
+  padding: tokens.$space-2 tokens.$space-3;
+  border: 1px solid var(--color-border);
+  border-radius: tokens.$radius-md;
+  background: var(--color-background);
+  color: var(--color-body);
+  font: inherit;
+  font-size: 0.9rem;
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.dl-select select[multiple] {
+  height: auto;
+  padding-block: tokens.$space-1;
+}
+
+.dl-select__search:focus-visible,
+.dl-select select:focus-visible {
+  border-color: var(--color-heading);
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+.dl-select__search:disabled,
+.dl-select select:disabled {
+  cursor: not-allowed;
+  background: var(--color-secondary);
+  opacity: 0.7;
+}
+
+.dl-select--invalid .dl-select__search,
+.dl-select--invalid select {
+  border-color: var(--color-danger);
+}
+
+.dl-select__error {
+  color: var(--color-danger);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-normal);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dl-select__search,
+  .dl-select select {
+    transition: none;
+  }
+}

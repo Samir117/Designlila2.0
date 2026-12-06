@@ -1,19 +1,19 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
+import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 
 import { Dashboard } from './dashboard';
+import { AdminCatalogService } from '../../data-access/admin-catalog.service';
 import { AdminMetricsService } from '../../data-access/admin-metrics.service';
 
 describe('Dashboard', () => {
   let component: Dashboard;
   let fixture: ComponentFixture<Dashboard>;
-  let metricsService: jasmine.SpyObj<AdminMetricsService>;
+  let getMetrics: Mock<AdminMetricsService['getMetrics']>;
 
   beforeEach(async () => {
-    metricsService = jasmine.createSpyObj<AdminMetricsService>('AdminMetricsService', [
-      'getMetrics',
-    ]);
-    metricsService.getMetrics.and.returnValue(
+    getMetrics = vi.fn<AdminMetricsService['getMetrics']>();
+    getMetrics.mockReturnValue(
       of({
         orders: {
           total: 12,
@@ -33,7 +33,10 @@ describe('Dashboard', () => {
 
     await TestBed.configureTestingModule({
       imports: [Dashboard],
-      providers: [{ provide: AdminMetricsService, useValue: metricsService }],
+      providers: [
+        { provide: AdminMetricsService, useValue: { getMetrics } },
+        { provide: AdminCatalogService, useValue: { getProducts: vi.fn() } },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(Dashboard);
@@ -47,7 +50,7 @@ describe('Dashboard', () => {
 
   it('loads and displays dashboard metrics only after selecting Dashboard', () => {
     fixture.detectChanges();
-    expect(metricsService.getMetrics).not.toHaveBeenCalled();
+    expect(getMetrics).not.toHaveBeenCalled();
     expect(fixture.nativeElement.textContent).not.toContain('Pedidos totales');
 
     const dashboardButton = fixture.nativeElement.querySelector(
@@ -56,10 +59,26 @@ describe('Dashboard', () => {
     dashboardButton.click();
     fixture.detectChanges();
 
-    expect(metricsService.getMetrics).toHaveBeenCalledTimes(1);
+    expect(getMetrics).toHaveBeenCalledTimes(1);
     expect(fixture.nativeElement.textContent).toContain('Pedidos totales');
     expect(fixture.nativeElement.textContent).toContain('12');
     expect(fixture.nativeElement.textContent).toContain('Productos activos');
     expect(fixture.nativeElement.textContent).toContain('Pagos aprobados');
+  });
+
+  it('uses the shared button to retry a metrics error', () => {
+    const retryMetrics = vi.spyOn(component, 'retryMetrics');
+    component.selectedSection.set('dashboard');
+    component.metricsError.set('No se pudieron cargar las métricas.');
+    fixture.detectChanges();
+
+    const retryButton = fixture.nativeElement.querySelector(
+      '.dashboard-message--error app-button button',
+    ) as HTMLButtonElement;
+    expect(retryButton.textContent).toContain('Reintentar');
+
+    retryButton.click();
+
+    expect(retryMetrics).toHaveBeenCalled();
   });
 });

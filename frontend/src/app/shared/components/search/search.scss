@@ -1,0 +1,82 @@
+@use 'styles/variables' as tokens;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.search-form {
+  display: block;
+  width: 100%;
+}
+
+.search-control {
+  display: flex;
+  min-width: 0;
+  min-height: 46px;
+  flex: 1;
+  align-items: center;
+  gap: calc(tokens.$space-2 + 2px);
+  padding-inline: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-background);
+  color: var(--color-body);
+  cursor: text;
+  transition:
+    border-color tokens.$duration-normal tokens.$easing-standard,
+    box-shadow tokens.$duration-normal tokens.$easing-standard;
+}
+
+.search-control:focus-within {
+  border-color: var(--color-heading);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-heading) 18%, transparent);
+}
+
+.search-control input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.search-control input::placeholder {
+  color: var(--color-body-muted);
+  opacity: 0.85;
+}
+
+.search-control input:disabled {
+  cursor: not-allowed;
+}
+
+.search-control--disabled {
+  background: var(--color-secondary);
+  cursor: not-allowed;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 480px) {
+  .search-control {
+    min-height: tokens.$control-height-md;
+    padding-inline: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-control {
+    transition: none;
+  }
+}

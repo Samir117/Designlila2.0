@@ -1,0 +1,11 @@
+<dialog
+  #dialog
+  class="dl-modal"
+  [attr.aria-label]="ariaLabel()"
+  (click)="onDialogClick($event)"
+  (close)="onDialogClose()"
+>
+  <div class="dl-modal__content">
+    <ng-content />
+  </div>
+</dialog>

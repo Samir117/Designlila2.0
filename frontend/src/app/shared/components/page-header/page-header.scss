@@ -1,0 +1,40 @@
+@use 'styles/variables' as tokens;
+
+:host {
+  display: block;
+}
+
+.page-header {
+  display: grid;
+  justify-items: start;
+  gap: clamp(tokens.$space-2, 1.4vw, calc(tokens.$space-3 + 2px));
+}
+
+.page-header__eyebrow {
+  margin: 0;
+  color: var(--color-accent);
+  font-size: 0.78rem;
+  font-weight: tokens.$font-weight-bold;
+  letter-spacing: 0.12em;
+  line-height: 1.35;
+  text-transform: uppercase;
+}
+
+.page-header__title {
+  margin: 0;
+  color: var(--color-heading);
+  font-family: var(--font-display);
+  font-size: clamp(tokens.$font-size-3xl, 3.5vw, 3.5rem);
+  font-weight: tokens.$font-weight-regular;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+.page-header__description {
+  max-width: 60ch;
+  margin: 0;
+  color: var(--color-body-muted);
+  font-size: clamp(tokens.$font-size-base, 1.6vw, tokens.$font-size-lg);
+  line-height: 1.65;
+}
