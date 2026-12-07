@@ -92,6 +92,15 @@
   min-width: 0;
 }
 
+.card-izq-body{
+  display: flex;
+  flex-direction: column;
+ justify-content: space-between;
+ min-height: 800px;
+
+
+}
+
 @media (max-width: 48rem) {
   .summary-cards {
     grid-template-columns: 1fr;

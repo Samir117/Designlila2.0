@@ -200,15 +200,21 @@ Elemento visual de navegación lateral con icono, estado activo automático y en
   <app-navigation-item
     label="Dashboard"
     icon="layout-dashboard"
-    routerLink="/admin/dashboard"
+    [active]="selectedSection() === 'dashboard'"
+    (activate)="selectSection('dashboard')"
   />
-  <app-navigation-item label="Gestionar Productos" icon="package-search" />
+  <app-navigation-item
+    label="Gestionar Productos"
+    icon="package-search"
+    [active]="selectedSection() === 'productos'"
+    (activate)="selectSection('productos')"
+  />
 </nav>
 ```
 
 - `label` e `icon` son obligatorios; `icon` acepta el nombre Lucide en kebab-case.
-- `routerLink` es opcional. Sin enlace, el elemento se muestra como marcador deshabilitado y se excluye de la navegación por teclado.
-- El elemento que coincide exactamente con la ruta actual recibe el estilo activo y `aria-current="page"`.
+- `active` marca visualmente la sección actual y agrega `aria-current="page"`.
+- `(activate)` emite al pulsar el botón; el componente consumidor decide qué contenido mostrar y actualiza `active`.
 
 ### `app-card`
 

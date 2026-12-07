@@ -13,29 +13,37 @@
                     <div class="card-izq-body">
                         <nav class="menu-navigation" aria-label="Menú de administración">
                             <app-navigation-item label="Dashboard" icon="layout-dashboard"
-                                routerLink="/admin/dashboard" />
-                            <app-navigation-item label="Gestionar Productos" icon="package-search" />
-                            <app-navigation-item label="Gestionar Blogs" icon="book-plus" />
-                            <app-navigation-item label="Gestionar Pedidos" icon="package-open" />
-                            <app-navigation-item label="Productos Digitales" icon="monitor-play" />
+                                [active]="menuSelected() === 'dashboard'" (activate)="selectSection('dashboard')" />
+                            <app-navigation-item label="Gestionar Productos" icon="package-search"
+                                [active]="menuSelected() === 'productos'" (activate)="selectSection('productos')" />
+                            <app-navigation-item label="Gestionar Blogs" icon="book-plus"
+                                [active]="menuSelected() === 'blogs'" (activate)="selectSection('blogs')" />
+                            <app-navigation-item label="Gestionar Pedidos" icon="package-open"
+                                [active]="menuSelected() === 'pedidos'" (activate)="selectSection('pedidos')" />
+                            <app-navigation-item label="Productos Digitales" icon="monitor-play"
+                                [active]="menuSelected() === 'digitales'" (activate)="selectSection('digitales')" />
                         </nav>
-                    </div>
-                    <div class="footer">
-                        <app-button class="account__logout" [label]="isLoggingOut() ? 'Saliendo…' : 'Cerrar sesión'"
-                            icon="log-out" variant="outline" size="small" [loading]="isLoggingOut()" [fullWidth]="true"
-                            (click)="logout()" />
-                        @if (logoutError()) {
-                        <p class="logout-error" role="alert">{{ logoutError() }}</p>
-                        }
+                        <div class="footer">
+                            <app-button class="account__logout" [label]="isLoggingOut() ? 'Saliendo…' : 'Cerrar sesión'"
+                                icon="log-out" variant="outline" size="small" [loading]="isLoggingOut()"
+                                [fullWidth]="true" (click)="logout()" />
+                            @if (logoutError()) {
+                            <p class="logout-error" role="alert">{{ logoutError() }}</p>
+                            }
+                        </div>
                     </div>
                 </div>
             </app-card>
 
         </div>
         <div class="contenedor-der">
+            @switch (menuSelected()){
+            @case ('dashboard'){
+
+
             <div class="header">
 
-                <app-page-header title="Dasboard" />
+                <app-page-header title="Dashboard" />
 
             </div>
             <div class="contenido">
@@ -85,6 +93,23 @@
                     </div>
                 </app-card>
             </div>
+            }
+            @case ('productos'){
+
+            <h1>AQUI LA GESTION DE PRODUCTOS</h1>
+            }
+            @case ('blogs'){
+            <H1>AQUI LA GESTION DE BLOGS</H1>
+            }
+            @case ('pedidos'){
+            <H1>AQUI LA GESTION DE PEDIDOS</H1>
+            }
+            @case ('digitales'){
+            <H1>AQUI LA GESTION DE PRODUCTOS DIGITALES</H1>
+            }
+            @default{
+            }
+            }
         </div>
     </div>
 

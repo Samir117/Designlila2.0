@@ -17,6 +17,7 @@ import { AppInputComponent } from "../../../../shared/components/atoms/app-input
 import { AppSelectComponent } from "../../../../shared/components/atoms/app-select/app-select.component";
 
 
+type AdminSection = 'dashboard' | 'productos' | 'blogs' | 'pedidos' | 'digitales';
 
 @Component({
   selector: 'app-dashboard-page',
@@ -35,6 +36,8 @@ import { AppSelectComponent } from "../../../../shared/components/atoms/app-sele
   styleUrl: './dashboard.page.scss',
 })
 export class DashboardPage {
+
+  protected readonly menuSelected = signal<AdminSection>('dashboard');
   private readonly auth = inject(AdminAuthService);
   private readonly router = inject(Router);
   readonly opciones = [
@@ -59,6 +62,10 @@ export class DashboardPage {
   protected readonly orderActions: readonly AppTableAction[] = [
     { id: 'edit', label: 'Editar pedido', icon: 'pencil' },
   ];
+
+  protected selectSection(section: AdminSection): void {
+    this.menuSelected.set(section);
+  }
 
   protected logout(): void {
     if (this.isLoggingOut()) {

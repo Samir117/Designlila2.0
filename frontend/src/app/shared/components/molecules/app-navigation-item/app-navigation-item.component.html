@@ -1,12 +1,10 @@
-<a
+<button
   class="navigation-item"
-  [routerLink]="routerLink()"
-  routerLinkActive="navigation-item--active"
-  [routerLinkActiveOptions]="{ exact: true }"
-  ariaCurrentWhenActive="page"
-  [attr.aria-disabled]="routerLink() ? null : 'true'"
-  [attr.tabindex]="routerLink() ? null : -1"
+  type="button"
+  [class.navigation-item--active]="active()"
+  [attr.aria-current]="active() ? 'page' : null"
+  (click)="activate.emit()"
 >
   <app-icon [name]="icon()" [size]="32" />
   <span>{{ label() }}</span>
-</a>
+</button>
