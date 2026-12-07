@@ -15,12 +15,12 @@
   @if (loading()) {
     <span class="app-button__spinner" aria-hidden="true"></span>
   } @else if (icon() && iconPosition() === 'start') {
-    <span class="app-button__icon" aria-hidden="true">{{ icon() }}</span>
+    <app-icon [name]="iconName()" [size]="16" />
   }
 
   <span class="app-button__label">{{ label() }}</span>
 
   @if (!loading() && icon() && iconPosition() === 'end') {
-    <span class="app-button__icon" aria-hidden="true">{{ icon() }}</span>
+    <app-icon [name]="iconName()" [size]="16" />
   }
 </button>

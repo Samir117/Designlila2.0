@@ -1,0 +1,23 @@
+<span
+  class="app-icon__container"
+  [style.width.px]="size()"
+  [style.height.px]="size()"
+>
+  @if (iconLoadError()) {
+    <span class="app-icon__fallback" aria-hidden="true">!</span>
+  } @else if (iconLoaded()) {
+    <span
+      class="app-icon__mask"
+      [style.--app-icon-mask-image]="maskImage()"
+      aria-hidden="true"
+    ></span>
+  }
+  <img
+    class="app-icon__preload"
+    [src]="iconUrl()"
+    alt=""
+    aria-hidden="true"
+    (load)="handleIconLoad()"
+    (error)="handleIconError($event)"
+  />
+</span>

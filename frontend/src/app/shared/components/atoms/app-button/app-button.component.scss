@@ -9,20 +9,22 @@
   justify-content: center;
   gap: var(--space-2);
   border: 1px solid transparent;
-  border-radius: var(--radius-pill);
+  border-radius: var(--app-button-radius, var(--radius-pill));
   cursor: pointer;
-  font: 600 0.82rem var(--font-body);
+  font-family: var(--font-body);
+  font-size: var(--app-button-font-size, 0.82rem);
+  font-weight: var(--app-button-font-weight, 600);
   transition:
-    background-color 160ms ease,
-    border-color 160ms ease,
-    color 160ms ease,
-    transform 160ms ease;
+    background-color var(--app-button-motion-duration, 160ms) ease,
+    border-color var(--app-button-motion-duration, 160ms) ease,
+    color var(--app-button-motion-duration, 160ms) ease,
+    transform var(--app-button-motion-duration, 160ms) ease;
 }
 
 .app-button--small {
   min-height: 2rem;
   padding: 0 var(--space-3);
-  font-size: 0.74rem;
+  font-size: var(--app-button-font-size, 0.74rem);
 }
 
 .app-button--medium {
@@ -33,54 +35,54 @@
 .app-button--large {
   min-height: 3.25rem;
   padding: 0 var(--space-6);
-  font-size: 0.9rem;
+  font-size: var(--app-button-font-size, 0.9rem);
 }
 
 .app-button--solid {
-  color: var(--color-surface);
-  background: var(--palette-purple);
+  color: var(--app-button-solid-color, var(--color-surface));
+  background: var(--app-button-solid-background, var(--palette-purple));
 }
 
 .app-button--outline {
-  color: var(--palette-purple);
-  background: var(--color-surface);
-  border-color: var(--color-brand-outline-strong);
+  color: var(--app-button-outline-color, var(--palette-purple));
+  background: var(--app-button-outline-background, var(--color-surface));
+  border-color: var(--app-button-outline-border-color, var(--color-brand-outline-strong));
 }
 
 .app-button--soft {
-  color: var(--palette-purple);
-  background: var(--palette-lilac-light);
+  color: var(--app-button-soft-color, var(--palette-purple));
+  background: var(--app-button-soft-background, var(--palette-lilac-light));
 }
 
 .app-button:hover:not(:disabled) {
-  border-color: var(--palette-purple-light);
+  border-color: var(--app-button-hover-border-color, var(--palette-purple-light));
   transform: translateY(-1px);
 }
 
 .app-button--solid:hover:not(:disabled) {
-  background: var(--palette-purple-light);
+  background: var(--app-button-solid-hover-background, var(--palette-purple-light));
 }
 
 .app-button--outline:hover:not(:disabled) {
-  background: var(--color-lilac-wash);
+  background: var(--app-button-outline-hover-background, var(--color-lilac-wash));
 }
 
 .app-button--soft:hover:not(:disabled) {
-  background: var(--palette-lilac-light);
+  background: var(--app-button-soft-hover-background, var(--palette-lilac-light));
+}
+
+.app-button:active:not(:disabled) {
+  transform: scale(var(--app-button-press-scale, 0.96));
 }
 
 .app-button:disabled {
   cursor: not-allowed;
-  opacity: 0.55;
+  opacity: var(--app-button-disabled-opacity, 0.55);
 }
 
 .app-button--full-width,
 :host(.app-button-host--full-width) {
   width: 100%;
-}
-
-.app-button__icon {
-  line-height: 1;
 }
 
 .app-button__spinner {
@@ -93,7 +95,7 @@
 }
 
 .app-button:focus-visible {
-  outline: 3px solid var(--palette-purple-light);
+  outline: 3px solid var(--app-button-focus-color, var(--palette-purple-light));
   outline-offset: 3px;
 }
 
@@ -107,6 +109,12 @@
   .app-button {
     transition: none;
   }
+
+  .app-button:hover:not(:disabled),
+  .app-button:active:not(:disabled) {
+    transform: none;
+  }
+
   .app-button__spinner {
     animation: none;
   }

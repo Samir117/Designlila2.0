@@ -1,0 +1,12 @@
+<a
+  class="navigation-item"
+  [routerLink]="routerLink()"
+  routerLinkActive="navigation-item--active"
+  [routerLinkActiveOptions]="{ exact: true }"
+  ariaCurrentWhenActive="page"
+  [attr.aria-disabled]="routerLink() ? null : 'true'"
+  [attr.tabindex]="routerLink() ? null : -1"
+>
+  <app-icon [name]="icon()" [size]="32" />
+  <span>{{ label() }}</span>
+</a>

@@ -1,0 +1,77 @@
+@if (columns().length > 0) {
+  <div class="app-table__scroll">
+    <table class="app-table" [attr.aria-label]="ariaLabel()">
+      @if (caption()) {
+        <caption class="app-table__caption">{{ caption() }}</caption>
+      }
+      <thead>
+        <tr>
+          @for (column of columns(); track column.key) {
+            <th
+              scope="col"
+              [class.app-table__cell--center]="column.align === 'center'"
+              [class.app-table__cell--end]="column.align === 'end'"
+            >
+              {{ column.label }}
+            </th>
+          }
+          @if (actions().length > 0) {
+            <th scope="col" class="app-table__cell--center">Acciones</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @if (rows().length === 0) {
+          <tr>
+            <td
+              class="app-table__empty"
+              [attr.colspan]="columns().length + (actions().length > 0 ? 1 : 0)"
+            >
+              {{ emptyMessage() }}
+            </td>
+          </tr>
+        } @else {
+          @for (row of rows(); track trackRow($index, row)) {
+            <tr>
+              @for (column of columns(); track column.key) {
+                <td
+                  [class.app-table__cell--center]="column.align === 'center'"
+                  [class.app-table__cell--end]="column.align === 'end'"
+                >
+                  @if (statusFor(row, column); as status) {
+                    <app-badge
+                      [label]="status.label"
+                      [variant]="status.variant"
+                      appearance="outline"
+                      size="small"
+                    />
+                  } @else {
+                    {{ cellText(row, column.key) }}
+                  }
+                </td>
+              }
+              @if (actions().length > 0) {
+                <td class="app-table__actions">
+                  @for (action of actions(); track action.id) {
+                    <button
+                      class="app-table__action"
+                      type="button"
+                      [attr.aria-label]="actionAriaLabel(action, row, $index)"
+                      (click)="emitAction(action, row)"
+                    >
+                      <app-icon [name]="action.icon" [size]="16" />
+                    </button>
+                  }
+                </td>
+              }
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+} @else {
+  <p class="app-table__configuration-error" role="status">
+    Configura al menos una columna para mostrar la tabla.
+  </p>
+}

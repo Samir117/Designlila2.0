@@ -1,12 +1,16 @@
 import { Component, computed, forwardRef, input, signal } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { AppIconComponent } from '../app-icon/app-icon.component';
+import type { AppIconName } from '../app-icon/app-icon.component';
 
 export type AppInputType =
   'text' | 'email' | 'password' | 'search' | 'tel' | 'url' | 'number' | 'date';
+export type AppInputIconPosition = 'start' | 'end';
 
 @Component({
   selector: 'app-input',
   standalone: true,
+  imports: [AppIconComponent],
   templateUrl: './app-input.component.html',
   styleUrl: './app-input.component.scss',
   providers: [
@@ -21,7 +25,10 @@ export class AppInputComponent implements ControlValueAccessor {
   readonly id = input.required<string>();
   readonly label = input.required<string>();
   readonly type = input<AppInputType>('text');
+  readonly icon = input<AppIconName | null>(null);
+  readonly iconPosition = input<AppInputIconPosition>('start');
   readonly placeholder = input('');
+  readonly labelHidden = input(false);
   readonly hint = input('');
   readonly error = input<string | null>(null);
   readonly required = input(false);

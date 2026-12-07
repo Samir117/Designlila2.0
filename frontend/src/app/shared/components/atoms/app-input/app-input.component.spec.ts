@@ -46,4 +46,35 @@ describe('AppInputComponent', () => {
     expect(input?.disabled).toBe(true);
     expect(input?.type).toBe('date');
   });
+
+  it('renders an optional icon and preserves an accessible hidden label', () => {
+    const fixture = TestBed.createComponent(AppInputComponent);
+    fixture.componentRef.setInput('id', 'order-search');
+    fixture.componentRef.setInput('label', 'Buscar pedidos');
+    fixture.componentRef.setInput('labelHidden', true);
+    fixture.componentRef.setInput('icon', 'search');
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const label = host.querySelector<HTMLLabelElement>('label');
+
+    expect(label?.htmlFor).toBe('order-search');
+    expect(label?.textContent).toContain('Buscar pedidos');
+    expect(label?.classList.contains('app-field__label--visually-hidden')).toBe(true);
+    expect(host.querySelector('.app-field__control-wrap--icon-start app-icon')).not.toBeNull();
+    expect(host.querySelector('.app-field__icon')?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('places an optional icon at the end of the field when requested', () => {
+    const fixture = TestBed.createComponent(AppInputComponent);
+    fixture.componentRef.setInput('id', 'email');
+    fixture.componentRef.setInput('label', 'Correo electrónico');
+    fixture.componentRef.setInput('icon', 'mail');
+    fixture.componentRef.setInput('iconPosition', 'end');
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.querySelector('.app-field__control-wrap--icon-end app-icon')).not.toBeNull();
+    expect(host.querySelector('.app-field__icon--end')).not.toBeNull();
+  });
 });

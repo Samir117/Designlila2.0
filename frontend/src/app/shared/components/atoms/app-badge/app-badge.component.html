@@ -3,7 +3,12 @@
   [class.app-badge--neutral]="variant() === 'neutral'"
   [class.app-badge--brand]="variant() === 'brand'"
   [class.app-badge--item]="variant() === 'item'"
+  [class.app-badge--success]="variant() === 'success'"
+  [class.app-badge--warning]="variant() === 'warning'"
+  [class.app-badge--info]="variant() === 'info'"
+  [class.app-badge--danger]="variant() === 'danger'"
   [class.app-badge--small]="size() === 'small'"
+  [class.app-badge--outlined]="appearance() === 'outline'"
 >
   {{ label() }}
 </span>

@@ -1,0 +1,12 @@
+<div
+  class="app-card"
+  [class.app-card--outlined]="variant() === 'outlined'"
+  [class.app-card--elevated]="variant() === 'elevated'"
+  [class.app-card--flat]="variant() === 'flat'"
+  [class.app-card--padding-none]="padding() === 'none'"
+  [class.app-card--padding-small]="padding() === 'small'"
+  [class.app-card--padding-medium]="padding() === 'medium'"
+  [class.app-card--padding-large]="padding() === 'large'"
+>
+  <ng-content />
+</div>

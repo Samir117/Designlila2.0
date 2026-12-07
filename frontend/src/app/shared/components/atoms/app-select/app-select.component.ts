@@ -1,5 +1,6 @@
 import { Component, computed, forwardRef, input, signal } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { AppIconComponent } from '../app-icon/app-icon.component';
 
 export interface AppSelectOption {
   label: string;
@@ -10,6 +11,7 @@ export interface AppSelectOption {
 @Component({
   selector: 'app-select',
   standalone: true,
+  imports: [AppIconComponent],
   templateUrl: './app-select.component.html',
   styleUrl: './app-select.component.scss',
   providers: [
@@ -25,6 +27,7 @@ export class AppSelectComponent implements ControlValueAccessor {
   readonly label = input.required<string>();
   readonly options = input.required<readonly AppSelectOption[]>();
   readonly placeholder = input('Selecciona una opción');
+  readonly labelHidden = input(false);
   readonly hint = input('');
   readonly error = input<string | null>(null);
   readonly required = input(false);

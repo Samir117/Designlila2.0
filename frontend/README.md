@@ -39,9 +39,14 @@ Los colores de marca están centralizados en [`src/styles/tokens/_colors.scss`](
 
 Úsalos en SCSS con `var(--palette-purple)`. Los tokens semánticos existentes, como `--color-brand-purple` y `--color-canvas`, apuntan a esta paleta para conservar compatibilidad.
 
+La tipografía global se configura en [`src/styles/tokens/_layout.scss`](./src/styles/tokens/_layout.scss). Imprima está incluida localmente en `public/fonts/` y se aplica al texto general y a los títulos.
+
 Los componentes standalone globales están en `src/app/shared/components/`, separados por nivel Atomic Design:
 
-- Átomos: `app-button` (sólido, contorno y suave), `app-badge` (neutral, marca e item), `app-input`, `app-textarea` y `app-select`.
-- Moléculas: `app-pagination` y `app-filter-chips`, con desplazamiento horizontal.
+- Átomos: `app-button` (sólido, contorno y suave), `app-icon` (iconos Lucide), `app-badge` (neutral, marca e item), `app-input`, `app-textarea` y `app-select`.
+- Moléculas: `app-navigation-item`, `app-card`, `app-pagination` y `app-filter-chips`, con desplazamiento horizontal.
+- Organismos: `app-page-header`, con eyebrow, título, descripción y un slot opcional para acciones.
 
-Los controles de formulario implementan `ControlValueAccessor` para conectarse con Reactive Forms. `app-input` admite `type="date"` y atributos `min`, `max` y `step`. Los componentes usan tokens globales y mantienen sus archivos HTML, TypeScript y SCSS separados.
+Consulta la [guía de componentes](./COMPONENTS.md) para ver las APIs y ejemplos de uso de cada componente, incluidos formularios reactivos, paginación y filtros. `app-card` proyecta contenido y admite dimensiones y layouts configurables; los controles de formulario implementan `ControlValueAccessor`; y `app-input` admite `type="date"` y atributos `min`, `max` y `step`.
+
+Los iconos de Lucide se cargan bajo demanda desde jsDelivr; el navegador necesita conexión a Internet para mostrarlos.

@@ -8,6 +8,7 @@
   align-items: center;
   justify-content: center;
   padding: 0 var(--space-3);
+  border: 1px solid transparent;
   border-radius: var(--radius-pill);
   font-size: 0.72rem;
   font-weight: 600;
@@ -34,4 +35,29 @@
 .app-badge--item {
   color: var(--color-surface);
   background: var(--palette-item);
+}
+
+.app-badge--success {
+  color: #26734d;
+  background: #edf8f1;
+}
+
+.app-badge--warning {
+  color: #a45b0b;
+  background: #fff5e8;
+}
+
+.app-badge--info {
+  color: #285db5;
+  background: #eff5ff;
+}
+
+.app-badge--danger {
+  color: var(--color-error);
+  background: var(--color-error-wash);
+}
+
+.app-badge--outlined {
+  background: var(--color-surface);
+  border-color: currentColor;
 }

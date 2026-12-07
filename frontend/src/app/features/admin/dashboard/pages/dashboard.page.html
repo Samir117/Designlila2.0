@@ -1,72 +1,91 @@
-<div class="dashboard">
-  <header class="page-heading">
-    <div>
-      <p class="eyebrow">EL ESTUDIO · ADMINISTRACIÓN</p>
-      <h1>Dashboard</h1>
-      <p class="page-heading__description">
-        Una vista tranquila para mantener el pulso de Design Lila.
-      </p>
-    </div>
-    <span class="page-heading__status">
-      <span aria-hidden="true"></span>
-      Vista previa local
-    </span>
-  </header>
-
-  <section class="welcome-card" aria-labelledby="welcome-title">
-    <div class="welcome-card__copy">
-      <p class="eyebrow">RESUMEN DE LA TIENDA</p>
-      <h2 id="welcome-title">Tu espacio para ordenar el día.</h2>
-      <p>
-        Los indicadores se conectarán a la API administrativa. Esta vista no
-        muestra cifras de ejemplo.
-      </p>
-    </div>
-    <div class="welcome-card__seal" aria-hidden="true">
-      <span>DESIGN</span>
-      <strong>LILA</strong>
-      <span>EST. STUDIO</span>
-    </div>
-  </section>
-
-  <section class="metrics-section" aria-labelledby="metrics-title">
-    <div class="section-heading">
-      <div>
-        <p class="eyebrow">ACTIVIDAD</p>
-        <h2 id="metrics-title">Indicadores principales</h2>
-      </div>
-      <p class="section-heading__note">Datos reales pendientes de conexión</p>
+<div class="contenedor-padre">
+    <div class="contenedor-banner">
+        <img src="assets/banner.png" alt="Banner" />
     </div>
 
-    <div class="metric-grid">
-      @for (metric of metrics; track metric.label) {
-        <app-dashboard-metric-card
-          [label]="metric.label"
-          [note]="metric.note"
-          [tone]="metric.tone"
-        />
-      }
-    </div>
-  </section>
+    <div class="contenedor-hijo">
+        <div class="contenedor-izq">
+            <app-card>
+                <div class="contenedor-menu">
+                    <div class="card-izq-header">
+                        <app-page-header title="" eyebrow="Menú" />
+                    </div>
+                    <div class="card-izq-body">
+                        <nav class="menu-navigation" aria-label="Menú de administración">
+                            <app-navigation-item label="Dashboard" icon="layout-dashboard"
+                                routerLink="/admin/dashboard" />
+                            <app-navigation-item label="Gestionar Productos" icon="package-search" />
+                            <app-navigation-item label="Gestionar Blogs" icon="book-plus" />
+                            <app-navigation-item label="Gestionar Pedidos" icon="package-open" />
+                            <app-navigation-item label="Productos Digitales" icon="monitor-play" />
+                        </nav>
+                    </div>
+                    <div class="footer">
+                        <app-button class="account__logout" [label]="isLoggingOut() ? 'Saliendo…' : 'Cerrar sesión'"
+                            icon="log-out" variant="outline" size="small" [loading]="isLoggingOut()" [fullWidth]="true"
+                            (click)="logout()" />
+                        @if (logoutError()) {
+                        <p class="logout-error" role="alert">{{ logoutError() }}</p>
+                        }
+                    </div>
+                </div>
+            </app-card>
 
-  <section class="activity-panel" aria-labelledby="activity-title">
-    <div class="activity-panel__heading">
-      <div>
-        <p class="eyebrow">SEGUIMIENTO</p>
-        <h2 id="activity-title">Actividad reciente</h2>
-      </div>
-      <span class="activity-panel__tag">Sección en preparación</span>
+        </div>
+        <div class="contenedor-der">
+            <div class="header">
+
+                <app-page-header title="Dasboard" />
+
+            </div>
+            <div class="contenido">
+                <div class="summary-cards">
+                    <app-card>
+                        <div class="card-header">
+                            <app-page-header title="" eyebrow="Ventas confirmadas" />
+                            <app-icon name="shopping-cart" size="18" />
+                        </div>
+                        <div class="card-body">
+                            <app-page-header title="10" eyebrow="" />
+                        </div>
+                    </app-card>
+                    <app-card>
+                        <div class="card-header">
+                            <app-page-header title="" eyebrow="Pedidos pendientes de pago" />
+                            <app-icon name="package" size="18" />
+                        </div>
+                        <div class="card-body">
+                            <app-page-header title="20" eyebrow="" />
+                        </div>
+                    </app-card>
+                    <app-card>
+                        <div class="card-header">
+                            <app-page-header title="" eyebrow="Productos activos" />
+                            <app-icon name="receipt" size="18" />
+                        </div>
+                        <div class="card-body">
+                            <app-page-header title="320" eyebrow="" />
+                        </div>
+                    </app-card>
+                </div>
+                <app-card>
+
+                    <div class="pedidos-recientes">
+                        <div class="pedidos-recientes-header">
+                            <app-input id="search" label="" [labelHidden]="true" icon="search"
+                                placeholder="Buscar pedidos..." />
+                            <app-select id="ordenar" label="Ordenar pedidos" [labelHidden]="true"
+                                placeholder="Ordenar por..." [options]="opciones" />
+                        </div>
+                        <section class="orders-section" aria-label="Pedidos recientes">
+                            <app-table [columns]="orderColumns" [rows]="orderRows" [actions]="orderActions"
+                                rowKey="referencia" rowLabelKey="referencia" ariaLabel="Pedidos recientes"
+                                emptyMessage="Aún no hay pedidos para mostrar." />
+                        </section>
+                    </div>
+                </app-card>
+            </div>
+        </div>
     </div>
 
-    <div class="empty-state">
-      <span class="empty-state__mark" aria-hidden="true"></span>
-      <div>
-        <h3>El movimiento de la tienda aparecerá aquí</h3>
-        <p>
-          Conectaremos pedidos y métricas reales en la siguiente etapa del
-          panel.
-        </p>
-      </div>
-    </div>
-  </section>
 </div>

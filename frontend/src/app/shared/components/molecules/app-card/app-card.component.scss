@@ -1,0 +1,59 @@
+:host {
+  display: block;
+  width: var(--app-card-width, auto);
+  min-width: var(--app-card-min-width, 0);
+  max-width: var(--app-card-max-width, none);
+  height: var(--app-card-height, auto);
+  min-height: var(--app-card-min-height, 0);
+  max-height: var(--app-card-max-height, none);
+}
+
+.app-card {
+  display: var(--app-card-layout, block);
+  width: 100%;
+  height: var(--app-card-height, auto);
+  min-width: 0;
+  min-height: var(--app-card-min-height, 0);
+  max-height: var(--app-card-max-height, none);
+  flex-direction: var(--app-card-direction, column);
+  flex-wrap: var(--app-card-flex-wrap, nowrap);
+  align-items: var(--app-card-align-items, stretch);
+  justify-content: var(--app-card-justify-content, flex-start);
+  gap: var(--app-card-gap, 0);
+  grid-template-columns: var(--app-card-grid-template-columns, none);
+  grid-template-rows: var(--app-card-grid-template-rows, none);
+  padding: var(--app-card-custom-padding, var(--space-6));
+  background: var(--color-surface);
+  border: 1px solid transparent;
+  border-radius: var(--app-card-border-radius, var(--radius-feature));
+}
+
+.app-card--outlined {
+  border-color: var(--palette-lilac-light);
+}
+
+.app-card--elevated {
+  border-color: var(--color-border);
+  box-shadow: var(--shadow-card);
+}
+
+.app-card--flat {
+  background: transparent;
+  border-color: transparent;
+}
+
+.app-card--padding-none {
+  padding: var(--app-card-custom-padding, 0);
+}
+
+.app-card--padding-small {
+  padding: var(--app-card-custom-padding, var(--space-3));
+}
+
+.app-card--padding-medium {
+  padding: var(--app-card-custom-padding, var(--space-6));
+}
+
+.app-card--padding-large {
+  padding: var(--app-card-custom-padding, var(--space-8));
+}

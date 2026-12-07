@@ -1,29 +1,55 @@
 <div class="app-field">
-  <label class="app-field__label" [for]="id()">
+  <label
+    class="app-field__label"
+    [class.app-field__label--visually-hidden]="labelHidden()"
+    [for]="id()"
+  >
     {{ label() }}
     @if (required()) {
       <span class="app-field__required" aria-hidden="true">*</span>
     }
   </label>
 
-  <input
-    class="app-field__control"
-    [id]="id()"
-    [type]="type()"
-    [value]="value()"
-    [placeholder]="placeholder()"
-    [autocomplete]="autocomplete()"
-    [min]="min()"
-    [max]="max()"
-    [step]="step()"
-    [required]="required()"
-    [disabled]="isDisabled()"
-    [readonly]="readOnly()"
-    [attr.aria-invalid]="error() ? 'true' : null"
-    [attr.aria-describedby]="describedBy()"
-    (input)="handleInput($event)"
-    (blur)="markTouched()"
-  />
+  <div
+    class="app-field__control-wrap"
+    [class.app-field__control-wrap--icon-start]="icon() !== null && iconPosition() === 'start'"
+    [class.app-field__control-wrap--icon-end]="icon() !== null && iconPosition() === 'end'"
+  >
+    @if (iconPosition() === 'start') {
+      @if (icon(); as iconName) {
+        <span class="app-field__icon app-field__icon--start" aria-hidden="true">
+          <app-icon [name]="iconName" [size]="18" />
+        </span>
+      }
+    }
+
+    <input
+      class="app-field__control"
+      [id]="id()"
+      [type]="type()"
+      [value]="value()"
+      [placeholder]="placeholder()"
+      [autocomplete]="autocomplete()"
+      [min]="min()"
+      [max]="max()"
+      [step]="step()"
+      [required]="required()"
+      [disabled]="isDisabled()"
+      [readonly]="readOnly()"
+      [attr.aria-invalid]="error() ? 'true' : null"
+      [attr.aria-describedby]="describedBy()"
+      (input)="handleInput($event)"
+      (blur)="markTouched()"
+    />
+
+    @if (iconPosition() === 'end') {
+      @if (icon(); as iconName) {
+        <span class="app-field__icon app-field__icon--end" aria-hidden="true">
+          <app-icon [name]="iconName" [size]="18" />
+        </span>
+      }
+    }
+  </div>
 
   <p
     class="app-field__message"

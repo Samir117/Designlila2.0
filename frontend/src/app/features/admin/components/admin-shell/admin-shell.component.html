@@ -1,59 +1,6 @@
 <div class="admin-shell">
-  <aside class="sidebar" aria-label="Navegación administrativa">
-    <a class="brand" routerLink="/admin/dashboard" aria-label="Design Lila, ir al Dashboard">
-      <span class="brand__seal" aria-hidden="true">DL</span>
-      <span class="brand__name">
-        <strong>Design Lila</strong>
-        <small>ADMINISTRACIÓN</small>
-      </span>
-    </a>
-
-    <div class="sidebar__divider" aria-hidden="true"></div>
-
-    <nav class="navigation" aria-label="Secciones del administrador">
-      <p class="navigation__label">PANEL</p>
-      <a
-        class="navigation__link"
-        routerLink="/admin/dashboard"
-        routerLinkActive="navigation__link--active"
-        ariaCurrentWhenActive="page"
-      >
-        <span class="navigation__marker" aria-hidden="true"></span>
-        <span>Dashboard</span>
-      </a>
-
-      <p class="navigation__label navigation__label--later">EN PREPARACIÓN</p>
-      <ul class="navigation__upcoming">
-        <li>Catálogo</li>
-        <li>Pedidos</li>
-        <li>Inventario</li>
-        <li>Configuración</li>
-      </ul>
-    </nav>
-
-    <div class="sidebar__footer">
-      <span class="sidebar__status" aria-hidden="true"></span>
-      <span>Sesión protegida</span>
-    </div>
-  </aside>
-
   <div class="workspace">
-    <header class="topbar">
-      <p class="topbar__crumb">Design Lila <span>/</span> Administración</p>
-      <button
-        class="account__logout"
-        type="button"
-        [disabled]="isLoggingOut()"
-        (click)="logout()"
-      >
-        {{ isLoggingOut() ? 'Saliendo…' : 'Cerrar sesión' }}
-      </button>
-    </header>
-
     <main class="workspace__content">
-      @if (logoutError()) {
-        <p class="logout-error" role="alert">{{ logoutError() }}</p>
-      }
       <router-outlet />
     </main>
   </div>
