@@ -1066,7 +1066,7 @@
         ],
         "summary": "Listar pedidos",
         "operationId": "listAdminOrders",
-        "description": "Permiso requerido: pedidos.ver.",
+        "description": "Permiso requerido: pedidos.ver. Incluye scheduled_date y scheduled_delivery_date; ambos son null para pedidos sin fechas programadas.",
         "parameters": [
           {
             "$ref": "#/components/parameters/Page"
@@ -1103,7 +1103,7 @@
         ],
         "summary": "Registrar pedido manual",
         "operationId": "createManualOrder",
-        "description": "Permiso requerido: pedidos.gestionar. Crea el pedido con pago pendiente. Acepta líneas del catálogo y líneas personalizadas con precio definido por el administrador; las personalizadas no descuentan inventario. Los artículos digitales personalizados requieren entrega manual.",
+        "description": "Permiso requerido: pedidos.gestionar. Crea el pedido con pago pendiente. Acepta líneas del catálogo y líneas personalizadas con precio definido por el administrador; las personalizadas no descuentan inventario. Los artículos digitales personalizados requieren entrega manual. Acepta scheduled_date y scheduled_delivery_date como fechas programadas opcionales; la fecha real de entrega se registra al cambiar el estado del envío.",
         "security": [
           {
             "csrfToken": []
@@ -1137,7 +1137,7 @@
         ],
         "summary": "Consultar pedido",
         "operationId": "getAdminOrder",
-        "description": "Permiso requerido: pedidos.ver.",
+        "description": "Permiso requerido: pedidos.ver. Incluye scheduled_date y scheduled_delivery_date para consultar las fechas programadas del pedido.",
         "responses": {
           "200": {
             "$ref": "#/components/responses/Success"
@@ -2849,6 +2849,22 @@
                 "default": "Colombia"
               }
             }
+          },
+          "scheduled_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Fecha de agendamiento del pedido manual. Formato YYYY-MM-DD."
+          },
+          "scheduled_delivery_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Fecha programada de entrega del pedido manual. No es la fecha real de entrega."
           },
           "items": {
             "type": "array",

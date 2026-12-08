@@ -4,6 +4,81 @@ Los componentes compartidos están en `src/app/shared/components/` y son standal
 
 Los ejemplos de marcado de esta guía van en el archivo HTML del componente consumidor. No copies el marcado dentro del archivo TypeScript.
 
+## Ejemplo completo: formulario reactivo
+
+Define las reglas de validación en los controles del `FormGroup`. Al enviar, marca los campos como tocados para mostrar los errores y continúa solo si el formulario es válido.
+
+TypeScript del consumidor:
+
+```ts
+import { Component, signal } from '@angular/core';
+import {
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
+import { AppFormFieldErrorComponent } from '../../../../shared/components/atoms/app-form-field-error/app-form-field-error.component';
+
+@Component({
+  standalone: true,
+  imports: [ReactiveFormsModule, AppFormFieldErrorComponent],
+  templateUrl: './customer-form.component.html',
+  styleUrl: './customer-form.component.scss',
+})
+export class CustomerFormComponent {
+  protected readonly submitted = signal(false);
+  protected readonly form = new FormGroup({
+    email: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.email, Validators.maxLength(190)],
+    }),
+  });
+
+  protected submit(): void {
+    this.submitted.set(true);
+    this.form.markAllAsTouched();
+
+    if (this.form.invalid) {
+      return;
+    }
+
+    const values = this.form.getRawValue();
+    // Envía values al servicio de la funcionalidad.
+  }
+}
+```
+
+HTML del consumidor:
+
+```html
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <label for="customer-email">Correo electrónico</label>
+  <input
+    id="customer-email"
+    type="email"
+    formControlName="email"
+    autocomplete="email"
+    [attr.aria-invalid]="form.controls.email.invalid && (form.controls.email.touched || submitted())"
+    aria-describedby="customer-email-error"
+  />
+  <app-form-field-error
+    id="customer-email-error"
+    [control]="form.controls.email"
+    label="Correo electrónico"
+    [submitted]="submitted()"
+  />
+
+  <button type="submit">Guardar</button>
+</form>
+```
+
+- Importa `ReactiveFormsModule` y los componentes reutilizables usados por la plantilla.
+- Usa `Validators` para declarar reglas por control; las reglas dependen del formulario y no se definen en el componente de errores.
+- `markAllAsTouched()` permite mostrar los errores al intentar enviar, incluidos los campos que no recibieron foco.
+- El componente de error muestra el mensaje y el `aria-describedby` del campo lo asocia con la entrada.
+- Si el formulario es válido, envía `form.getRawValue()` mediante el servicio de su funcionalidad.
+
 ## Átomos
 
 ### `app-button`
@@ -132,10 +207,37 @@ readonly form = new FormGroup({
 - `icon` es opcional y acepta un nombre Lucide; `iconPosition` permite ubicarlo al inicio (predeterminado) o al final.
 - `labelHidden` oculta visualmente la etiqueta sin quitarla del árbol accesible; sigue siendo obligatorio proporcionar un texto de etiqueta.
 - `placeholder`, `hint`, `error` y `autocomplete` son opcionales.
+- `validationControl` recibe el control asociado al campo y muestra automáticamente el mensaje del error cuando el control está tocado.
+- `submitted` permite mostrar errores tras intentar enviar el formulario sin marcar los controles como tocados; normalmente basta con `markAllAsTouched()` en el envío.
 - `required`, `disabled` y `readOnly` permiten configurar el estado del campo.
 - `min`, `max` y `step` se pasan como cadenas y son útiles para fechas y números.
 - También se puede enlazar con `[formControl]="control"` en vez de `formControlName`.
 - El formulario puede controlar el estado deshabilitado. Los mensajes de error y ayuda se asocian al campo para lectores de pantalla.
+
+### `app-form-field-error`
+
+Muestra el primer mensaje de validación de un control reactivo cuando el campo se ha tocado o el formulario se ha enviado.
+
+```html
+<input
+  id="customer-email"
+  type="email"
+  [formControl]="form.controls.email"
+  [attr.aria-invalid]="form.controls.email.invalid && (form.controls.email.touched || submitted())"
+  aria-describedby="customer-email-error"
+/>
+<app-form-field-error
+  id="customer-email-error"
+  [control]="form.controls.email"
+  label="Correo electrónico"
+  [submitted]="submitted()"
+/>
+```
+
+- `id`, `control` y `label` son obligatorios; vincula `id` con `aria-describedby` del campo.
+- `submitted` es opcional y predeterminado a `false`. Actívalo al intentar enviar para mostrar errores aunque el campo no se haya tocado.
+- Las reglas se definen en cada formulario con `Validators`; el componente presenta mensajes para `required`, `requiredTrue`, `email`, `minlength`, `maxlength`, `min`, `max` y `pattern`, además de un mensaje genérico para validadores personalizados.
+- Escucha los cambios del control reactivo y se desuscribe cuando se destruye o cambia el control.
 
 ### `app-textarea`
 
@@ -237,6 +339,28 @@ Contenedor visual que proyecta el contenido que coloques entre sus etiquetas.
 </app-card>
 ```
 
+### `app-modal`
+
+Modal accesible con tamaños configurables y contenido proyectado. El consumidor controla su apertura y recibe la solicitud de cierre.
+
+```html
+<app-modal
+  [open]="isModalOpen()"
+  title="Registrar pedido"
+  size="large"
+  (close)="isModalOpen.set(false)"
+>
+  <p>Coloca aquí el contenido del modal.</p>
+</app-modal>
+```
+
+- `title` es obligatorio y se utiliza como nombre accesible del diálogo.
+- `open` es opcional y predeterminado a `false`; controla la visibilidad desde el componente consumidor.
+- `size` admite `small` (28rem), `medium` (42rem, predeterminado) y `large` (60rem); en pantallas estrechas ocupa casi todo el ancho disponible.
+- `(close)` se emite al pulsar el botón de cerrar, pulsar Escape o hacer clic en el fondo. El consumidor debe cambiar `open` a `false`.
+- El contenido entre las etiquetas del componente se proyecta dentro del modal.
+- Mantén el contenido específico de cada función en un componente de esa función; el Dashboard debe controlar su apertura y cierre, no definir el formulario.
+
 - `variant`: `outlined` (predeterminada), `elevated` o `flat`.
 - `padding`: `none`, `small`, `medium` (predeterminado), `large` o cualquier valor CSS como `1.5rem` o `var(--space-6)`.
 - `width`, `height`, `minWidth`, `maxWidth`, `minHeight` y `maxHeight` aceptan valores CSS con unidades, porcentajes, `auto`, `min()`, `max()` o `clamp()`.
@@ -276,64 +400,29 @@ readonly totalPages = 12;
 
 ### `app-table`
 
-Tabla de datos accesible y adaptable, con columnas configurables, estados y acciones por fila.
+Contenedor visual para una tabla. Recibe los nombres de las columnas y proyecta las filas que construye el componente consumidor.
 
 ```html
-<app-table
-  [columns]="orderColumns"
-  [rows]="orders()"
-  [actions]="orderActions"
-  rowKey="reference"
-  rowLabelKey="reference"
-  ariaLabel="Pedidos recientes"
-  emptyMessage="Aún no hay pedidos."
-  (actionClick)="handleOrderAction($event)"
-/>
+<app-table [columns]="orderColumns" [withCount]="true">
+  @for (order of orders(); track order.id; let rowIndex = $index) {
+    <tr>
+      <td>{{ rowIndex + 1 }}</td>
+      <td>{{ order.reference }}</td>
+      <td>{{ order.customer }}</td>
+      <td>{{ order.status }}</td>
+    </tr>
+  }
+</app-table>
 ```
 
 ```ts
-import type {
-  AppTableAction,
-  AppTableColumn,
-  AppTableRow,
-} from './shared/components/molecules/app-table/app-table.component';
-
-readonly orderColumns: readonly AppTableColumn[] = [
-  { key: 'reference', label: '# Orden' },
-  { key: 'date', label: 'Fecha' },
-  { key: 'customer', label: 'Nombre' },
-  {
-    key: 'status',
-    label: 'Estado',
-    statusMap: {
-      pending: { label: 'Pendiente', variant: 'danger' },
-      delivered: { label: 'Entregado', variant: 'success' },
-    },
-  },
-  { key: 'total', label: 'Total', align: 'end' },
-];
-
-readonly orders: readonly AppTableRow[] = [
-  {
-    reference: '123456',
-    date: '01/12/2026',
-    customer: 'Samir Rojas Acosta',
-    status: 'pending',
-    total: '$40.000',
-  },
-];
-
-readonly orderActions: readonly AppTableAction[] = [
-  { id: 'edit', label: 'Editar pedido', icon: 'pencil' },
-];
+readonly orderColumns = ['Referencia', 'Cliente', 'Estado'];
 ```
 
-- `columns` es obligatorio; cada columna recibe `key`, `label` y, opcionalmente, `align` (`start`, `center` o `end`) y `statusMap`.
-- `rows` admite valores de texto, números o `null`; prepara fechas y valores monetarios en el componente consumidor.
-- `statusMap` convierte valores de estado en etiquetas y variantes de `app-badge`; los estados no mapeados se muestran como etiquetas neutrales.
-- `actions` es opcional; cada acción incluye `id`, `label` e icono Lucide. `(actionClick)` emite el `actionId` y la fila para que el consumidor decida qué hacer.
-- `rowKey` identifica filas para su seguimiento y `rowLabelKey` añade el identificador de fila al nombre accesible de cada acción.
-- `caption`, `ariaLabel` y `emptyMessage` permiten describir la tabla y su estado vacío.
+- `columns` es obligatorio y recibe los encabezados como una lista de textos.
+- Las filas se proyectan como elementos `<tr>` desde el consumidor; ahí puedes obtener los datos de una API y recorrerlos con `@for`.
+- `withCount` es opcional y predeterminado a `false`. Si es `true`, agrega el encabezado `#`; el consumidor debe incluir también una celda con el índice en cada fila.
+- El componente solo presenta estilos y encabezados; no obtiene ni transforma datos.
 - En pantallas estrechas, la tabla conserva sus columnas y permite desplazamiento horizontal.
 
 ### `app-filter-chips`

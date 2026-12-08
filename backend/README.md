@@ -229,9 +229,9 @@ Los listados paginados aceptan `page` y `per_page` (máximo 100); pedidos, pagos
 
 ### Pedidos manuales
 
-`POST /api/v1/admin/orders` registra una venta realizada fuera de la tienda. Requiere `customer`, `items` y `payment.method`; `payment.transaction_reference` es opcional. Las líneas del catálogo mantienen el precio y stock autoritativos del catálogo. También admite líneas con `type: "custom"` con nombre, SKU opcional, precio unitario indicado por el administrador, cantidad y tipo de entrega. Las líneas personalizadas no descuentan inventario. Para pedidos con artículos físicos —del catálogo o personalizados— exige `shipping` y calcula el costo con la tarifa activa de ciudad y departamento, igual que el checkout.
+`POST /api/v1/admin/orders` registra una venta realizada fuera de la tienda. Requiere `customer`, `items` y `payment.method`; `payment.transaction_reference` es opcional. Las líneas del catálogo mantienen el precio y stock autoritativos del catálogo. También admite líneas con `type: "custom"` con nombre, SKU opcional, precio unitario indicado por el administrador, cantidad y tipo de entrega. Las líneas personalizadas no descuentan inventario. Para pedidos con artículos físicos —del catálogo o personalizados— exige `shipping` y calcula el costo con la tarifa activa de ciudad y departamento, igual que el checkout. Acepta opcionalmente `scheduled_date` y `scheduled_delivery_date`, ambas en formato `YYYY-MM-DD`; si se envían las dos, la fecha de entrega programada no puede ser anterior a la fecha de agendamiento. Estos campos solo se guardan en pedidos manuales.
 
-El pedido queda en `pendiente_pago` y guarda `origen = manual`, el usuario que lo registró y un pago `pendiente` con el método indicado. `GET /api/v1/admin/orders` y `GET /api/v1/admin/orders/{id}` incluyen los datos guardados de cada línea, el origen, el nombre de quien lo registró y el método de pago. Si se adjunta posteriormente el comprobante desde `POST /api/v1/payments/report`, se actualiza ese pago pendiente; un administrador también puede aprobarlo o rechazarlo desde los endpoints administrativos de pagos. El inventario de productos del catálogo y los accesos de descarga se procesan al aprobar el pago. Los artículos digitales personalizados no generan enlaces de descarga y requieren entrega manual; la respuesta de aprobación los informa en `manual_digital_items`. No requiere una migración nueva: `detalle_pedido.producto_id` y `variante_id` permiten `NULL`, como confirma el esquema de `designli_database`.
+El pedido queda en `pendiente_pago` y guarda `origen = manual`, el usuario que lo registró y un pago `pendiente` con el método indicado. `GET /api/v1/admin/orders` y `GET /api/v1/admin/orders/{id}` devuelven `scheduled_date` y `scheduled_delivery_date`; ambos son `null` si no se programaron fechas. La fecha real de entrega continúa registrándose por separado en el envío cuando el estado cambia a `entregado`. Los endpoints también incluyen los datos guardados de cada línea, el origen, el nombre de quien lo registró y el método de pago. Si se adjunta posteriormente el comprobante desde `POST /api/v1/payments/report`, se actualiza ese pago pendiente; un administrador también puede aprobarlo o rechazarlo desde los endpoints administrativos de pagos. El inventario de productos del catálogo y los accesos de descarga se procesan al aprobar el pago. Los artículos digitales personalizados no generan enlaces de descarga y requieren entrega manual; la respuesta de aprobación los informa en `manual_digital_items`. No requiere una migración nueva para los artículos personalizados: `detalle_pedido.producto_id` y `variante_id` permiten `NULL`, como confirma el esquema de `designli_database`.
 
 Ejemplo de `POST /api/v1/admin/orders`:
 
@@ -244,6 +244,8 @@ Ejemplo de `POST /api/v1/admin/orders`:
     "phone": "3001234567",
     "document": "123456"
   },
+  "scheduled_date": "2026-12-15",
+  "scheduled_delivery_date": "2026-12-20",
   "shipping": {
     "recipient": "Ana Pérez",
     "address": "Calle 10 # 20-30",
@@ -354,7 +356,7 @@ Para una variante, incluye `variant_id`. Cada ajuste registra el usuario y los v
 
 ### Tarifas de envío por ciudad
 
-Ejecuta una sola vez `backend/database/migrations/20261202_create_city_shipping_rates.sql` en la base de datos de pruebas antes de habilitar el checkout físico. Después, configura las ciudades y departamentos cubiertos desde `/admin/shipping-rates`; cada combinación debe tener una tarifa activa para que el checkout pueda crear pedidos físicos. La API empareja ciudad y departamento, ya que el nombre de una ciudad puede repetirse en distintos departamentos.
+Ejecuta una sola vez `backend/database/migrations/20261202_create_city_shipping_rates.sql` en la base de datos de pruebas antes de habilitar el checkout físico. Después, configura las ciudades y departamentos cubiertos desde `/admin/shipping-rates`; cada combinación debe tener una tarifa activa para que el checkout pueda crear pedidos físicos. La API empareja ciudad y departamento, ya que el nombre de una ciudad puede repetirse en distintos departamentos. Si no encuentra una tarifa activa para el destino, devuelve HTTP 422 con el mensaje «No hay una tarifa de envío activa para la ciudad y el departamento seleccionados» y no crea el pedido; agrega o activa esa combinación en la gestión de tarifas.
 
 Los productos digitales no tienen tarifa adicional. En pedidos mixtos se aplica una sola tarifa del destino al envío físico; los archivos digitales se entregan por separado después de aprobar el pago. No elimines la antigua clave `configuracion.costo_envio_base` si existe: el checkout ya no la utiliza.
 

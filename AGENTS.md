@@ -18,14 +18,14 @@ Combina organización por funcionalidades, Atomic Design para componentes global
 
 ### Organización por funcionalidad
 
-Cada funcionalidad debe tener una carpeta propia bajo `src/app/features/`. Usa esta estructura cuando aplique:
+Cada funcionalidad debe tener una carpeta propia bajo `src/app/features/`. Usa esta estructura cuando aplique. En este proyecto, los contratos se guardan en `modelos/`:
 
 ```text
 features/{area}/{feature}/
 ├── pages/
 ├── components/
 ├── services/
-├── models/
+├── modelos/
 └── {feature}.routes.ts
 ```
 
@@ -38,15 +38,17 @@ No mezcles páginas, componentes, servicios ni modelos en una misma carpeta. Cre
 
 ### Responsabilidades
 
-- `pages/`: componentes de página asociados a rutas; coordinan la vista, el estado de página, los servicios y las acciones del usuario. Mantén acotados su HTML y su lógica.
-- `components/`: componentes exclusivos de la funcionalidad, con su presentación y comportamiento local.
-- `services/`: operaciones y acceso a datos específicos de la funcionalidad. No hagas peticiones HTTP desde páginas ni componentes visuales.
-- `models/`: contratos de datos estrictamente tipados e independientes de la presentación.
+- `pages/`: componentes de página asociados a rutas; coordinan navegación, secciones y componentes de la página. No concentres aquí formularios, búsquedas, payloads ni operaciones propias de una funcionalidad hija.
+- `components/`: componentes exclusivos de la funcionalidad, con su presentación, formularios y comportamiento local. Consumen servicios mediante contratos tipados; no realizan peticiones HTTP.
+- `services/`: operaciones y acceso a datos específicos de la funcionalidad. Aquí se encapsulan las llamadas a la API, la coordinación de datos remotos y la conversión entre contratos cuando corresponda.
+- `modelos/`: contratos de API y de dominio estrictamente tipados e independientes de la presentación. No declares estos modelos dentro de páginas, componentes o servicios.
 - `*.routes.ts`: rutas y navegación de la funcionalidad.
 - `core/`: infraestructura singleton y transversal, como configuración, servicios HTTP base, autenticación, guards, interceptors y layouts compartidos.
 - `shared/`: elementos visuales reutilizables sin lógica de negocio ni dependencia de funcionalidades.
 
 Los servicios de una funcionalidad deben reutilizar la infraestructura HTTP de `core`; no dupliques clientes ni manejo de respuestas. Un módulo no debe importar detalles internos de otro módulo. Para compartir capacidades, define un contrato o servicio común donde corresponda.
+
+Mantén la separación visible en el árbol de archivos: la página Dashboard coordina la pantalla; las vistas específicas viven en `components/`; el acceso a datos vive en `services/`; y los modelos compartidos por esas capas viven en `modelos/`. Por ejemplo, el registro de pedidos manuales no debe trasladar su búsqueda, envío del pedido ni contratos al `dashboard.page.ts`.
 
 ### Componentes globales y Atomic Design
 
@@ -89,6 +91,7 @@ La presentación no debe conocer detalles de transporte ni de persistencia. Evit
 - Respeta la identidad visual de Design Lila: lila claro `#F6D7FF`, morado principal `#7E3399`, morado claro `#765FA7`, texto `#1E1E1E`, fondo neutral `#F5F5F5` y blanco `#FFFFFF`.
 - No añadas librerías visuales completas ni dependencias sin una justificación técnica. Utiliza la biblioteca propia de componentes.
 - Mantén estados de carga, error y vacío claros; incluye accesibilidad, foco visible, teclado y movimiento reducido cuando corresponda.
+- Redacta en español claro todos los mensajes visibles para la usuaria, incluidos errores, validaciones y confirmaciones. No muestres mensajes técnicos internos en inglés.
 - No desarrolles todas las áreas a la vez. Sigue fases pequeñas y presenta los resultados de una fase antes de avanzar a la siguiente.
 
 ## Flujo de trabajo obligatorio

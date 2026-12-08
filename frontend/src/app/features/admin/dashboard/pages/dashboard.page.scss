@@ -92,11 +92,11 @@
   min-width: 0;
 }
 
-.card-izq-body{
+.card-izq-body {
   display: flex;
   flex-direction: column;
- justify-content: space-between;
- min-height: 800px;
+  justify-content: space-between;
+  min-height: 800px;
 
 
 }
@@ -117,10 +117,25 @@
   display: block;
 }
 
+span {
+  font-size: 1.5rem;
+  color: var(--palette-purple);
+}
+
 .pedidos-recientes-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+
+
+
+  app-input {
+    width: 40%;
+  }
+
+  app-select {
+    width: 20%;
+  }
 
 }
 
@@ -128,4 +143,34 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+}
+
+.contenedor-gestionPedidos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+
+.pedidos-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+
+  app-input {
+    width: 70%;
+  }
+
+  app-select {
+    width: 30%;
+  }
+
+}
+
+
+.contenedor-span {
+  display: flex;
+  justify-content: space-between;
+
 }

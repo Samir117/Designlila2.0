@@ -1,116 +1,197 @@
 <div class="contenedor-padre">
-    <div class="contenedor-banner">
-        <img src="assets/banner.png" alt="Banner" />
-    </div>
+  <div class="contenedor-banner">
+    <img src="assets/banner.png" alt="Banner" />
+  </div>
 
-    <div class="contenedor-hijo">
-        <div class="contenedor-izq">
-            <app-card>
-                <div class="contenedor-menu">
-                    <div class="card-izq-header">
-                        <app-page-header title="" eyebrow="Menú" />
-                    </div>
-                    <div class="card-izq-body">
-                        <nav class="menu-navigation" aria-label="Menú de administración">
-                            <app-navigation-item label="Dashboard" icon="layout-dashboard"
-                                [active]="menuSelected() === 'dashboard'" (activate)="selectSection('dashboard')" />
-                            <app-navigation-item label="Gestionar Productos" icon="package-search"
-                                [active]="menuSelected() === 'productos'" (activate)="selectSection('productos')" />
-                            <app-navigation-item label="Gestionar Blogs" icon="book-plus"
-                                [active]="menuSelected() === 'blogs'" (activate)="selectSection('blogs')" />
-                            <app-navigation-item label="Gestionar Pedidos" icon="package-open"
-                                [active]="menuSelected() === 'pedidos'" (activate)="selectSection('pedidos')" />
-                            <app-navigation-item label="Productos Digitales" icon="monitor-play"
-                                [active]="menuSelected() === 'digitales'" (activate)="selectSection('digitales')" />
-                        </nav>
-                        <div class="footer">
-                            <app-button class="account__logout" [label]="isLoggingOut() ? 'Saliendo…' : 'Cerrar sesión'"
-                                icon="log-out" variant="outline" size="small" [loading]="isLoggingOut()"
-                                [fullWidth]="true" (click)="logout()" />
-                            @if (logoutError()) {
-                            <p class="logout-error" role="alert">{{ logoutError() }}</p>
-                            }
-                        </div>
-                    </div>
-                </div>
-            </app-card>
-
-        </div>
-        <div class="contenedor-der">
-            @switch (menuSelected()){
-            @case ('dashboard'){
-
-
-            <div class="header">
-
-                <app-page-header title="Dashboard" />
-
+  <div class="contenedor-hijo">
+    <div class="contenedor-izq">
+      <app-card>
+        <div class="contenedor-menu">
+          <div class="card-izq-header">
+            <app-page-header title="" eyebrow="Menú" />
+          </div>
+          <div class="card-izq-body">
+            <nav class="menu-navigation" aria-label="Menú de administración">
+              <app-navigation-item
+                label="Dashboard"
+                icon="layout-dashboard"
+                [active]="menuSelected() === 'dashboard'"
+                (activate)="selectSection('dashboard')"
+              />
+              <app-navigation-item
+                label="Gestionar Productos"
+                icon="package-search"
+                [active]="menuSelected() === 'productos'"
+                (activate)="selectSection('productos')"
+              />
+              <app-navigation-item
+                label="Gestionar Blogs"
+                icon="book-plus"
+                [active]="menuSelected() === 'blogs'"
+                (activate)="selectSection('blogs')"
+              />
+              <app-navigation-item
+                label="Gestionar Pedidos"
+                icon="package-open"
+                [active]="menuSelected() === 'pedidos'"
+                (activate)="selectSection('pedidos')"
+              />
+              <app-navigation-item
+                label="Productos Digitales"
+                icon="monitor-play"
+                [active]="menuSelected() === 'digitales'"
+                (activate)="selectSection('digitales')"
+              />
+              <app-navigation-item
+                label="Tarifas de Envio"
+                icon="truck"
+                [active]="menuSelected() === 'tarifas_de_envio'"
+                (activate)="selectSection('tarifas_de_envio')"
+              />
+            </nav>
+            <div class="footer">
+              <app-button
+                class="account__logout"
+                [label]="isLoggingOut() ? 'Saliendo…' : 'Cerrar sesión'"
+                icon="log-out"
+                variant="outline"
+                size="small"
+                [loading]="isLoggingOut()"
+                [fullWidth]="true"
+                (click)="logout()"
+              />
+              @if (logoutError()) {
+              <p class="logout-error" role="alert">{{ logoutError() }}</p>
+              }
             </div>
-            <div class="contenido">
-                <div class="summary-cards">
-                    <app-card>
-                        <div class="card-header">
-                            <app-page-header title="" eyebrow="Ventas confirmadas" />
-                            <app-icon name="shopping-cart" size="18" />
-                        </div>
-                        <div class="card-body">
-                            <app-page-header title="10" eyebrow="" />
-                        </div>
-                    </app-card>
-                    <app-card>
-                        <div class="card-header">
-                            <app-page-header title="" eyebrow="Pedidos pendientes de pago" />
-                            <app-icon name="package" size="18" />
-                        </div>
-                        <div class="card-body">
-                            <app-page-header title="20" eyebrow="" />
-                        </div>
-                    </app-card>
-                    <app-card>
-                        <div class="card-header">
-                            <app-page-header title="" eyebrow="Productos activos" />
-                            <app-icon name="receipt" size="18" />
-                        </div>
-                        <div class="card-body">
-                            <app-page-header title="320" eyebrow="" />
-                        </div>
-                    </app-card>
-                </div>
-                <app-card>
-
-                    <div class="pedidos-recientes">
-                        <div class="pedidos-recientes-header">
-                            <app-input id="search" label="" [labelHidden]="true" icon="search"
-                                placeholder="Buscar pedidos..." />
-                            <app-select id="ordenar" label="Ordenar pedidos" [labelHidden]="true"
-                                placeholder="Ordenar por..." [options]="opciones" />
-                        </div>
-                        <section class="orders-section" aria-label="Pedidos recientes">
-                            <app-table [columns]="orderColumns" [rows]="orderRows" [actions]="orderActions"
-                                rowKey="referencia" rowLabelKey="referencia" ariaLabel="Pedidos recientes"
-                                emptyMessage="Aún no hay pedidos para mostrar." />
-                        </section>
-                    </div>
-                </app-card>
-            </div>
-            }
-            @case ('productos'){
-
-            <h1>AQUI LA GESTION DE PRODUCTOS</h1>
-            }
-            @case ('blogs'){
-            <H1>AQUI LA GESTION DE BLOGS</H1>
-            }
-            @case ('pedidos'){
-            <H1>AQUI LA GESTION DE PEDIDOS</H1>
-            }
-            @case ('digitales'){
-            <H1>AQUI LA GESTION DE PRODUCTOS DIGITALES</H1>
-            }
-            @default{
-            }
-            }
+          </div>
         </div>
+      </app-card>
     </div>
+    <div class="contenedor-der">
+      @switch (menuSelected()){ @case ('dashboard'){
 
+      <div class="header">
+        <app-page-header title="Dashboard" />
+      </div>
+      <div class="contenido">
+        <div class="summary-cards">
+          <app-card>
+            <div class="card-header">
+              <app-page-header title="" eyebrow="Ventas confirmadas" />
+              <app-icon name="shopping-cart" size="18" />
+            </div>
+            <div class="card-body">
+              <app-page-header title="10" eyebrow="" />
+            </div>
+          </app-card>
+          <app-card>
+            <div class="card-header">
+              <app-page-header title="" eyebrow="Pedidos pendientes de pago" />
+              <app-icon name="package" size="18" />
+            </div>
+            <div class="card-body">
+              <app-page-header title="20" eyebrow="" />
+            </div>
+          </app-card>
+          <app-card>
+            <div class="card-header">
+              <app-page-header title="" eyebrow="Productos activos" />
+              <app-icon name="receipt" size="18" />
+            </div>
+            <div class="card-body">
+              <app-page-header title="320" eyebrow="" />
+            </div>
+          </app-card>
+        </div>
+        <app-card>
+          <div class="pedidos-recientes">
+            <div class="pedidos-recientes-header">
+              <span>Pedidos Recientes</span>
+              <app-input
+                id="search"
+                label=""
+                [labelHidden]="true"
+                icon="search"
+                placeholder="Buscar pedidos..."
+              />
+              <app-select
+                id="ordenar"
+                label="Ordenar pedidos"
+                [labelHidden]="true"
+                placeholder="Ordenar por..."
+                [options]="opciones"
+              />
+            </div>
+            <section class="orders-section" aria-label="Pedidos recientes">
+              <app-table [columns]="orderColumns" />
+            </section>
+          </div>
+        </app-card>
+      </div>
+      } @case ('productos'){
+
+      <h1>AQUI LA GESTION DE PRODUCTOS</h1>
+      } @case ('blogs'){
+      <h1>AQUI LA GESTION DE BLOGS</h1>
+      } @case ('pedidos'){
+      <app-page-header
+        title="Gestion de Pedidos"
+        description="Consulta tus pedidos y acompaña cada etapa de la compra"
+      />
+      <app-card>
+        <div class="contenedor-gestionPedidos">
+          <div class="contenedor-span">
+            <span>Listado de Pedidos</span>
+            <app-button
+              label="Agregar pedido"
+              icon="package-plus"
+              size="medium"
+              (click)="isOrderModalOpen.set(true)"
+            />
+          </div>
+          <div class="pedidos-header">
+            <app-input
+              id="search"
+              label=""
+              [labelHidden]="true"
+              icon="search"
+              placeholder="Buscar por referencia, nombre o correo"
+            />
+            <app-select
+              id="selectpedidos"
+              label=""
+              [labelHidden]="true"
+              placeholder="Estados:"
+              [options]="opcionesEstado"
+            />
+          </div>
+
+          <div class="pedidos-body">
+            <app-table [columns]="orderColumns" [withCount]="true"></app-table>
+          </div>
+        </div>
+      </app-card>
+      } @case ('digitales'){
+      <h1>AQUI LA GESTION DE PRODUCTOS DIGITALES</h1>
+      } @case('tarifas_de_envio'){
+      <div class="contenedor-der">
+        <div class="header">
+          <app-page-header
+            title="Tarifas de Envio"
+            description="Configura aqui el valor de envio de los productos"
+          />
+        </div>
+        <div>
+          <form>
+            <app-input id="city" label="Ciudad" />
+          </form>
+        </div>
+      </div>
+
+      } @default{ } }
+    </div>
+  </div>
 </div>
+
+<app-manual-order-modal [open]="isOrderModalOpen()" (close)="isOrderModalOpen.set(false)" />

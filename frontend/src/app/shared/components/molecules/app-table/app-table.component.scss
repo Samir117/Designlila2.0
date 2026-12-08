@@ -20,14 +20,6 @@
   text-align: start;
 }
 
-.app-table__caption {
-  padding: var(--space-4) var(--space-5);
-  color: var(--palette-purple);
-  font-size: 0.95rem;
-  font-weight: 600;
-  text-align: start;
-}
-
 .app-table th,
 .app-table td {
   padding: var(--space-3) var(--space-4);
@@ -52,47 +44,6 @@
   background: var(--color-lilac-wash);
 }
 
-.app-table__cell--center,
-.app-table__actions {
+.app-table__cell--center {
   text-align: center;
-}
-
-.app-table__cell--end {
-  text-align: end;
-}
-
-.app-table__actions {
-  white-space: nowrap;
-}
-
-.app-table__action {
-  display: inline-grid;
-  width: 2rem;
-  height: 2rem;
-  place-items: center;
-  color: var(--palette-purple);
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius-control);
-  cursor: pointer;
-}
-
-.app-table__action:hover {
-  background: var(--color-violet-wash);
-}
-
-.app-table__action:focus-visible {
-  outline: 3px solid var(--palette-purple-light);
-  outline-offset: 2px;
-}
-
-.app-table__empty,
-.app-table__configuration-error {
-  padding: var(--space-8) var(--space-5);
-  color: var(--color-muted);
-  text-align: center;
-}
-
-.app-table__configuration-error {
-  margin: 0;
 }

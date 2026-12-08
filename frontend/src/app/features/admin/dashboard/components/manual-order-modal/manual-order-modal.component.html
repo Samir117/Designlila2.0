@@ -1,0 +1,448 @@
+<app-modal [open]="open()" title="Registrar pedido manual" size="large" (close)="closeModal()">
+  @if (createdOrder(); as order) {
+    <section class="manual-order-modal__success" role="status" aria-live="polite">
+      <p class="manual-order-modal__eyebrow">Pedido registrado</p>
+      <h2>Referencia {{ order.reference }}</h2>
+      <p>
+        El pedido quedó en estado pendiente de pago. Total:
+        {{ formatPrice(order.total, order.currency) }}.
+      </p>
+      <app-button label="Cerrar" type="button" (click)="closeModal()" />
+    </section>
+  } @else {
+    <form [formGroup]="formPedidoManual" (ngSubmit)="submit()" novalidate>
+      <section aria-labelledby="customer-title">
+        <div class="header-body">
+          <h2 class="section-title" id="customer-title">Datos del cliente</h2>
+        </div>
+        <div class="three-columns">
+          <app-input
+            id="name"
+            label="Nombre"
+            formControlName="name"
+            placeholder="Ingrese nombre"
+            [required]="true"
+            [validationControl]="formPedidoManual.controls.name"
+          />
+          <app-input
+            id="lastName"
+            label="Apellido"
+            formControlName="lastName"
+            placeholder="Ingrese apellido"
+            [validationControl]="formPedidoManual.controls.lastName"
+          />
+          <app-input
+            id="email"
+            label="Correo"
+            type="email"
+            formControlName="email"
+            placeholder="Ingrese el correo"
+            [required]="true"
+            [validationControl]="formPedidoManual.controls.email"
+          />
+        </div>
+        <div class="three-columns">
+          <app-input
+            id="phone"
+            label="Teléfono"
+            type="tel"
+            formControlName="phone"
+            placeholder="Ingrese el teléfono"
+            autocomplete="tel"
+            [required]="true"
+            [validationControl]="formPedidoManual.controls.phone"
+          />
+          <app-input
+            id="document"
+            label="Documento"
+            formControlName="document"
+            placeholder="Ingrese el documento"
+            [validationControl]="formPedidoManual.controls.document"
+          />
+        </div>
+      </section>
+
+      <section aria-labelledby="dates-title">
+        <div class="header-body">
+          <h2 class="section-title" id="dates-title">Fechas programadas</h2>
+        </div>
+        <div class="three-columns">
+          <app-input
+            id="scheduledDate"
+            type="date"
+            label="Fecha de agendamiento"
+            formControlName="scheduledDate"
+            [required]="true"
+            [validationControl]="formPedidoManual.controls.scheduledDate"
+          />
+          <app-input
+            id="scheduledDeliveryDate"
+            type="date"
+            label="Fecha programada de entrega"
+            formControlName="scheduledDeliveryDate"
+            [required]="true"
+            [validationControl]="formPedidoManual.controls.scheduledDeliveryDate"
+          />
+        </div>
+        @if (dateError()) {
+          <p class="manual-order-modal__error" role="alert">{{ dateError() }}</p>
+        }
+      </section>
+
+      <div class="separador"></div>
+
+      <section aria-labelledby="items-title">
+        <div class="manual-order-modal__section-heading">
+          <div class="header-body">
+            <h2 class="section-title" id="items-title">Artículos del pedido</h2>
+            <p class="manual-order-modal__help">
+              Busca productos del catálogo o agrega un artículo personalizado. Puedes combinar
+              ambos.
+            </p>
+          </div>
+          <span class="manual-order-modal__count">{{ orderLines().length }} / 30</span>
+        </div>
+
+        <div formArrayName="items" class="manual-order-modal__lines">
+          @for (line of orderLines(); track line.id; let i = $index) {
+            <section
+              class="manual-order-modal__line"
+              [formGroupName]="i"
+              [attr.aria-labelledby]="'line-title-' + line.id"
+            >
+              <div class="manual-order-modal__line-header">
+                <h3 [id]="'line-title-' + line.id">Artículo {{ i + 1 }}</h3>
+                @if (orderLines().length > 1) {
+                  <button
+                    class="manual-order-modal__remove"
+                    type="button"
+                    (click)="removeOrderLine(line)"
+                    [attr.aria-label]="'Quitar artículo ' + (i + 1)"
+                  >
+                    Quitar
+                  </button>
+                }
+              </div>
+
+              <div
+                class="manual-order-modal__mode"
+                role="group"
+                [attr.aria-label]="'Origen del artículo ' + (i + 1)"
+              >
+                <button
+                  type="button"
+                  [class.is-active]="line.mode() === 'catalog'"
+                  [attr.aria-pressed]="line.mode() === 'catalog'"
+                  (click)="setLineMode(line, 'catalog')"
+                >
+                  Catálogo
+                </button>
+                <button
+                  type="button"
+                  [class.is-active]="line.mode() === 'custom'"
+                  [attr.aria-pressed]="line.mode() === 'custom'"
+                  (click)="setLineMode(line, 'custom')"
+                >
+                  Personalizado
+                </button>
+              </div>
+
+              @if (line.mode() === 'catalog') {
+                <app-input
+                  [id]="'catalog-search-' + line.id"
+                  label="Buscar producto del catálogo"
+                  type="search"
+                  [formControl]="line.searchControl"
+                  placeholder="Escribe nombre o SKU (mínimo 2 caracteres)"
+                  [required]="true"
+                />
+
+                @if (line.isSearching()) {
+                  <p class="manual-order-modal__help" role="status">Buscando en el catálogo…</p>
+                }
+
+                @if (line.searchError()) {
+                  <p class="manual-order-modal__error" role="alert">{{ line.searchError() }}</p>
+                }
+
+                @if (line.results().length > 0) {
+                  <ul
+                    class="manual-order-modal__results"
+                    role="listbox"
+                    aria-label="Productos encontrados"
+                  >
+                    @for (product of line.results(); track product.id) {
+                      <li>
+                        <button
+                          class="manual-order-modal__result"
+                          type="button"
+                          role="option"
+                          (click)="selectProduct(line, product)"
+                        >
+                          <span>
+                            <strong>{{ product.nombre }}</strong>
+                            @if (product.sku) {
+                              <small>SKU {{ product.sku }}</small>
+                            }
+                          </span>
+                          <span class="manual-order-modal__result-meta">
+                            {{ product.tipo_entrega === 'fisico' ? 'Físico' : 'Digital' }}
+                            <strong>
+                              {{ formatPrice(product.precio_oferta ?? product.precio) }}
+                            </strong>
+                          </span>
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                } @else if (showNoResults(line)) {
+                  <div class="manual-order-modal__empty">
+                    <p>No encontramos “{{ line.searchControl.value.trim() }}” en el catálogo.</p>
+                    <app-button
+                      [label]="
+                        'Agregar “' +
+                        line.searchControl.value.trim() +
+                        '” como artículo personalizado'
+                      "
+                      type="button"
+                      variant="outline"
+                      (click)="useSearchAsCustomItem(line)"
+                    />
+                  </div>
+                }
+
+                @if (lineProductError(line)) {
+                  <p class="manual-order-modal__error" role="alert">{{ lineProductError(line) }}</p>
+                }
+
+                @if (line.selectedProduct(); as product) {
+                  <div class="manual-order-modal__selected" aria-live="polite">
+                    <div>
+                      <strong>{{ product.nombre }}</strong>
+                      <span>
+                        {{
+                          product.tipo_entrega === 'fisico' ? 'Entrega física' : 'Entrega digital'
+                        }}
+                        @if (product.sku) {
+                          · SKU {{ product.sku }}
+                        }
+                      </span>
+                    </div>
+
+                    @if (product.modo_inventario === 'variantes') {
+                      @if (line.isLoadingDetails()) {
+                        <p class="manual-order-modal__help" role="status">Cargando variantes…</p>
+                      } @else if (line.variants().length > 0) {
+                        <app-select
+                          [id]="'variant-' + line.id"
+                          label="Variante"
+                          placeholder="Selecciona una variante"
+                          [options]="variantOptions(line)"
+                          [required]="true"
+                          [error]="variantError(line)"
+                          formControlName="variantId"
+                        />
+                      }
+                    }
+
+                    @if (line.detailError()) {
+                      <p class="manual-order-modal__error" role="alert">{{ line.detailError() }}</p>
+                    }
+
+                    <p class="manual-order-modal__price">
+                      Precio unitario
+                      <strong>{{ selectedPrice(line) }}</strong>
+                    </p>
+                  </div>
+                }
+              } @else {
+                <div class="manual-order-modal__custom-note">
+                  Este artículo se guardará únicamente en este pedido; no se crea ni modifica un
+                  producto del catálogo.
+                </div>
+                <div class="three-columns">
+                  <app-input
+                    [id]="'custom-name-' + line.id"
+                    label="Nombre del artículo"
+                    formControlName="name"
+                    placeholder="Nombre del artículo"
+                    [required]="true"
+                    [validationControl]="line.form.controls.name"
+                  />
+                  <app-input
+                    [id]="'custom-sku-' + line.id"
+                    label="SKU (opcional)"
+                    formControlName="sku"
+                    placeholder="SKU"
+                    [validationControl]="line.form.controls.sku"
+                  />
+                  <app-input
+                    [id]="'custom-price-' + line.id"
+                    label="Precio unitario"
+                    type="number"
+                    formControlName="unitPrice"
+                    placeholder="0.00"
+                    [min]="'0.01'"
+                    [step]="'0.01'"
+                    [required]="true"
+                    [validationControl]="line.form.controls.unitPrice"
+                  />
+                </div>
+                <div class="contenedor-select">
+                  <app-select
+                    [id]="'custom-delivery-' + line.id"
+                    label="Tipo de entrega"
+                    placeholder="Selecciona el tipo de entrega"
+                    [options]="opcionesTipoEntrega"
+                    [required]="true"
+                    [error]="deliveryTypeError(line)"
+                    formControlName="deliveryType"
+                  />
+                </div>
+              }
+
+              <div class="manual-order-modal__quantity">
+                <app-input
+                  [id]="'quantity-' + line.id"
+                  label="Cantidad"
+                  type="number"
+                  formControlName="quantity"
+                  [min]="'1'"
+                  [max]="'99'"
+                  [step]="'1'"
+                  [required]="true"
+                  [validationControl]="line.form.controls.quantity"
+                />
+              </div>
+            </section>
+          }
+        </div>
+
+        <app-button
+          label="Añadir otro artículo"
+          icon="plus"
+          type="button"
+          variant="outline"
+          [disabled]="!canAddOrderLine() || isSubmitting()"
+          (click)="addOrderLine()"
+        />
+        @if (shippingRequired()) {
+          <section
+            class="shipping-section"
+            formGroupName="shipping"
+            aria-labelledby="shipping-title"
+          >
+            <div class="header-body">
+              <h2 class="section-title" id="shipping-title">Datos de envío</h2>
+              <p class="manual-order-modal__help">
+                Se solicitan porque el pedido contiene al menos un artículo físico.
+              </p>
+            </div>
+            <div class="three-columns">
+              <app-input
+                id="shippingRecipient"
+                label="Nombre de quien recibe"
+                formControlName="recipient"
+                placeholder="Ingrese el nombre"
+                [required]="true"
+                [validationControl]="formPedidoManual.controls.shipping.controls.recipient"
+              />
+              <app-input
+                id="shippingAddress"
+                label="Dirección"
+                formControlName="address"
+                placeholder="Ingrese la dirección"
+                [required]="true"
+                [validationControl]="formPedidoManual.controls.shipping.controls.address"
+              />
+              <app-input
+                id="shippingComplement"
+                label="Barrio o complemento"
+                formControlName="complement"
+                placeholder="Ingrese el barrio"
+                [validationControl]="formPedidoManual.controls.shipping.controls.complement"
+              />
+              <app-input
+                id="shippingCity"
+                label="Ciudad"
+                formControlName="city"
+                placeholder="Ingrese la ciudad"
+                [required]="true"
+                [validationControl]="formPedidoManual.controls.shipping.controls.city"
+              />
+              <app-input
+                id="shippingDepartment"
+                label="Departamento"
+                formControlName="department"
+                placeholder="Ingrese el departamento"
+                [required]="true"
+                [validationControl]="formPedidoManual.controls.shipping.controls.department"
+              />
+              <app-input
+                id="shippingPostalCode"
+                label="Código postal"
+                formControlName="postalCode"
+                placeholder="Ingrese el código postal"
+                [validationControl]="formPedidoManual.controls.shipping.controls.postalCode"
+              />
+            </div>
+          </section>
+        } @else {
+          <p class="manual-order-modal__notice">
+            No se requiere dirección de envío mientras todos los artículos sean digitales.
+          </p>
+        }
+      </section>
+
+      <div class="separador"></div>
+
+      <section class="payment-section" formGroupName="payment" aria-labelledby="payment-title">
+        <div class="header-body">
+          <h2 class="section-title" id="payment-title">Datos de pago</h2>
+          <p class="manual-order-modal__help">
+            El pedido queda pendiente de pago; el total se calcula en el servidor.
+          </p>
+        </div>
+        <div class="three-columns">
+          <app-select
+            id="selectPaymentMethod"
+            label="Método de pago previsto"
+            placeholder="Seleccione un método de pago"
+            [options]="pagoOptions"
+            [required]="true"
+            [error]="paymentMethodError"
+            formControlName="method"
+          />
+          <app-input
+            id="transactionReference"
+            label="Referencia de transacción"
+            formControlName="transactionReference"
+            placeholder="Ingrese la referencia (si aplica)"
+            [validationControl]="formPedidoManual.controls.payment.controls.transactionReference"
+          />
+        </div>
+      </section>
+
+      @if (submitError()) {
+        <p class="manual-order-modal__error" role="alert">{{ submitError() }}</p>
+      }
+
+      <div class="contenedor-footer">
+        <app-button
+          label="Cancelar"
+          type="button"
+          size="medium"
+          variant="outline"
+          [disabled]="isSubmitting()"
+          (click)="closeModal()"
+        />
+        <app-button
+          label="Registrar pedido"
+          type="submit"
+          size="medium"
+          [loading]="isSubmitting()"
+        />
+      </div>
+    </form>
+  }
+</app-modal>

@@ -1,3 +1,4 @@
+import { FormControl, Validators } from '@angular/forms';
 import { TestBed } from '@angular/core/testing';
 import { AppInputComponent } from './app-input.component';
 
@@ -76,5 +77,32 @@ describe('AppInputComponent', () => {
     const host = fixture.nativeElement as HTMLElement;
     expect(host.querySelector('.app-field__control-wrap--icon-end app-icon')).not.toBeNull();
     expect(host.querySelector('.app-field__icon--end')).not.toBeNull();
+  });
+
+  it('shows validation feedback and links it to the native input', () => {
+    const control = new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required],
+    });
+    const fixture = TestBed.createComponent(AppInputComponent);
+    fixture.componentRef.setInput('id', 'customer-name');
+    fixture.componentRef.setInput('label', 'Nombre');
+    fixture.componentRef.setInput('required', true);
+    fixture.componentRef.setInput('validationControl', control);
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const input = host.querySelector<HTMLInputElement>('input');
+
+    expect(input?.getAttribute('aria-invalid')).toBeNull();
+
+    control.markAsTouched();
+    fixture.detectChanges();
+
+    expect(input?.getAttribute('aria-invalid')).toBe('true');
+    expect(input?.getAttribute('aria-describedby')).toBe('customer-name-error');
+    expect(host.querySelector('.app-field__message')?.textContent?.trim()).toBe(
+      'Nombre es obligatorio.',
+    );
   });
 });

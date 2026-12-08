@@ -24,6 +24,18 @@ El build estático se genera en `deploy/browser`, en la ruta que espera el despl
 
 Consulta [ARCHITECTURE.md](./ARCHITECTURE.md) para conocer las responsabilidades y fases de implementación.
 
+## Registro de pedidos manuales
+
+En el panel, el modal de pedidos permite agregar hasta 30 artículos por pedido y combinar productos del catálogo con artículos personalizados:
+
+- En modo **Catálogo**, escribe al menos dos caracteres para buscar por nombre o SKU. Al elegir un producto, el formulario usa su precio y tipo de entrega del catálogo. Si administra variantes, también solicita seleccionar una variante activa.
+- Si no hay coincidencias, puedes pasar el texto buscado a **Personalizado**. Completa nombre, precio unitario, cantidad y tipo de entrega. Este artículo queda asociado solo al pedido: no crea un producto en el catálogo ni descuenta inventario.
+- Los datos de envío aparecen si al menos una línea es física. Si todas son digitales, se omiten del envío al API.
+- El formulario envía `POST /api/v1/admin/orders` con CSRF. El servidor calcula el total y registra el pedido como pendiente de pago; por eso solo se solicita el método de pago previsto y una referencia opcional, no un monto.
+- Las fechas de agendamiento y entrega programada se envían como `scheduled_date` y `scheduled_delivery_date`. No representan la fecha real de entrega.
+
+La búsqueda requiere permiso `productos.ver`; registrar requiere `pedidos.gestionar`. La API local debe estar activa según las instrucciones de desarrollo de este README.
+
 ## Paleta y componentes reutilizables
 
 Los colores de marca están centralizados en [`src/styles/tokens/_colors.scss`](./src/styles/tokens/_colors.scss) como variables CSS disponibles globalmente:

@@ -44,7 +44,7 @@ final class ShippingRateService
         $department = self::normalizeLocation(Input::string($input, 'department', 100) ?? '');
         $cents = Input::moneyCents($input, 'shipping_cost');
         if ($cents === null) {
-            throw new HttpException('Shipping cost is required.', 422);
+            throw new HttpException('El costo de envío es obligatorio.', 422);
         }
         $cost = Input::moneyFromCents($cents);
         $active = (int) Input::boolean($input, 'active', true);
@@ -67,7 +67,7 @@ final class ShippingRateService
                 $exists = $pdo->prepare('SELECT id FROM tarifas_envio_ciudad WHERE id = :id');
                 $exists->execute(['id' => $id]);
                 if ($exists->fetchColumn() === false) {
-                    throw new HttpException('Shipping rate not found.', 404);
+                    throw new HttpException('No se encontró la tarifa de envío solicitada.', 404);
                 }
 
                 $statement = $pdo->prepare(
@@ -86,7 +86,7 @@ final class ShippingRateService
         } catch (PDOException $exception) {
             if (($exception->errorInfo[0] ?? (string) $exception->getCode()) === '23000') {
                 throw new HttpException(
-                    'A shipping rate already exists for this city and department.',
+                    'Ya existe una tarifa de envío para esta ciudad y este departamento.',
                     409,
                     previous: $exception,
                 );
@@ -103,7 +103,7 @@ final class ShippingRateService
         $statement->execute(['id' => $id]);
         $row = $statement->fetch();
         if (!is_array($row)) {
-            throw new HttpException('Saved shipping rate could not be loaded.', 500);
+            throw new HttpException('No se pudo cargar la tarifa de envío guardada.', 500);
         }
 
         return self::normalizeRow($row);
@@ -120,7 +120,7 @@ final class ShippingRateService
             $exists = Connection::get()->prepare('SELECT id FROM tarifas_envio_ciudad WHERE id = :id');
             $exists->execute(['id' => $id]);
             if ($exists->fetchColumn() === false) {
-                throw new HttpException('Shipping rate not found.', 404);
+                throw new HttpException('No se encontró la tarifa de envío solicitada.', 404);
             }
         }
     }
@@ -140,7 +140,7 @@ final class ShippingRateService
 
         if (!is_string($cost) && !is_int($cost)) {
             throw new HttpException(
-                'Shipping is not configured for the selected city and department.',
+                'No hay una tarifa de envío activa para la ciudad y el departamento seleccionados.',
                 422,
             );
         }
@@ -170,7 +170,7 @@ final class ShippingRateService
     {
         $normalized = preg_replace('/\s+/u', ' ', trim($value));
         if (!is_string($normalized) || $normalized === '') {
-            throw new HttpException('City and department are required.', 422);
+            throw new HttpException('La ciudad y el departamento son obligatorios.', 422);
         }
 
         return $normalized;

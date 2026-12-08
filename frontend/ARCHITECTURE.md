@@ -20,6 +20,8 @@ src/
 │   │   │   ├── dashboard/
 │   │   │   │   ├── pages/
 │   │   │   │   ├── components/
+│   │   │   │   ├── services/
+│   │   │   │   ├── modelos/
 │   │   │   │   └── dashboard.routes.ts
 │   │   │   └── login/
 │   │   │       ├── pages/
@@ -43,7 +45,9 @@ src/
     └── tokens/
 ```
 
-Cada funcionalidad completa seguirá el patrón `pages/`, `components/`, `services/`, `models/` y `feature.routes.ts` según sus necesidades. Los directorios de componentes, servicios y modelos se crean al incorporar código real; no se generan archivos vacíos por anticipado. Los componentes compartidos usarán Atomic Design, y los componentes específicos permanecerán dentro de su funcionalidad.
+Cada funcionalidad completa seguirá el patrón `pages/`, `components/`, `services/`, `modelos/` y `feature.routes.ts` según sus necesidades. Los directorios se crean al incorporar código real; no se generan archivos vacíos por anticipado. Los componentes compartidos usarán Atomic Design, y los componentes específicos permanecerán dentro de su funcionalidad.
+
+Mantén responsabilidades separadas: las páginas coordinan la pantalla y sus componentes; los componentes contienen presentación y comportamiento local; los servicios encapsulan las operaciones y el acceso a la API; y `modelos/` contiene los contratos tipados de dominio y API. No declares modelos de dominio o API dentro de componentes, páginas o servicios, ni pongas peticiones HTTP en las capas de presentación. El Dashboard no debe absorber la lógica de una funcionalidad específica, como pedidos manuales.
 
 ## Límites
 

@@ -1,0 +1,5 @@
+@if (message(); as validationMessage) {
+  <p class="app-form-field-error" [id]="id()" role="alert">
+    {{ validationMessage }}
+  </p>
+}

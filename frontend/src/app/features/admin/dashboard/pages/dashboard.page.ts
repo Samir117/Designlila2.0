@@ -8,16 +8,12 @@ import { AppNavigationItemComponent } from '../../../../shared/components/molecu
 import { AppPageHeaderComponent } from '../../../../shared/components/organisms/app-page-header/app-page-header.component';
 import { AppIconComponent } from '../../../../shared/components/atoms/app-icon/app-icon.component';
 import { AppTableComponent } from '../../../../shared/components/molecules/app-table/app-table.component';
-import type {
-  AppTableAction,
-  AppTableColumn,
-  AppTableRow,
-} from '../../../../shared/components/molecules/app-table/app-table.component';
-import { AppInputComponent } from "../../../../shared/components/atoms/app-input/app-input.component";
-import { AppSelectComponent } from "../../../../shared/components/atoms/app-select/app-select.component";
+import { AppInputComponent } from '../../../../shared/components/atoms/app-input/app-input.component';
+import { AppSelectComponent } from '../../../../shared/components/atoms/app-select/app-select.component';
+import { ManualOrderModalComponent } from '../components/manual-order-modal/manual-order-modal.component';
 
-
-type AdminSection = 'dashboard' | 'productos' | 'blogs' | 'pedidos' | 'digitales';
+type AdminSection =
+  'dashboard' | 'productos' | 'blogs' | 'pedidos' | 'digitales' | 'tarifas_de_envio';
 
 @Component({
   selector: 'app-dashboard-page',
@@ -31,12 +27,12 @@ type AdminSection = 'dashboard' | 'productos' | 'blogs' | 'pedidos' | 'digitales
     AppTableComponent,
     AppInputComponent,
     AppSelectComponent,
+    ManualOrderModalComponent,
   ],
   templateUrl: './dashboard.page.html',
   styleUrl: './dashboard.page.scss',
 })
 export class DashboardPage {
-
   protected readonly menuSelected = signal<AdminSection>('dashboard');
   private readonly auth = inject(AdminAuthService);
   private readonly router = inject(Router);
@@ -44,23 +40,22 @@ export class DashboardPage {
     { value: '1', label: 'Ordenar A-Z' },
     { value: '2', label: 'Ordenar por fecha' },
   ];
+  readonly opcionesEstado = [
+    { value: '1', label: 'Todos los estados' },
+    { value: '2', label: 'Pendientes' },
+    { value: '3', label: 'Confirmados' },
+    { value: '4', label: 'Cancelados' },
+  ];
   protected readonly isLoggingOut = signal(false);
   protected readonly logoutError = signal<string | null>(null);
-  protected readonly orderColumns: readonly AppTableColumn[] = [
-    { key: 'referencia', label: '# Orden' },
-    { key: 'fecha', label: 'Fecha' },
-    { key: 'nombre_cliente', label: 'Nombre' },
-    { key: 'categoria', label: 'Categoría' },
-    {
-      key: 'estado',
-      label: 'Estado',
-    },
-    { key: 'cantidad', label: 'Cantidad', align: 'center' },
-    { key: 'total', label: 'Total', align: 'end' },
-  ];
-  protected readonly orderRows: readonly AppTableRow[] = [];
-  protected readonly orderActions: readonly AppTableAction[] = [
-    { id: 'edit', label: 'Editar pedido', icon: 'pencil' },
+  protected readonly isOrderModalOpen = signal(false);
+  protected readonly orderColumns = [
+    'Referencia',
+    'Fecha',
+    'Cliente',
+    'Estado',
+    'Total',
+    'Acciones',
   ];
 
   protected selectSection(section: AdminSection): void {

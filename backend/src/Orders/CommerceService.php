@@ -38,17 +38,32 @@ final class CommerceService
             throw new HttpException('Payment method is required for a manual order.', 422);
         }
 
+        $scheduledDate = self::optionalDate($input, 'scheduled_date');
+        $scheduledDeliveryDate = self::optionalDate($input, 'scheduled_delivery_date');
+        if (
+            $scheduledDate !== null
+            && $scheduledDeliveryDate !== null
+            && $scheduledDeliveryDate < $scheduledDate
+        ) {
+            throw new HttpException('Scheduled delivery date cannot be before the scheduled date.', 422);
+        }
+
         return self::createOrder($input, $userId, [
             'method' => Input::string($payment, 'method', 50),
             'transaction_reference' => Input::string($payment, 'transaction_reference', 120, false),
-        ]);
+        ], $scheduledDate, $scheduledDeliveryDate);
     }
 
     /** @param array{method:string,transaction_reference:?string}|null $manualPayment
      *  @return array<string, mixed>
      */
-    private static function createOrder(array $input, ?int $registeredBy, ?array $manualPayment): array
-    {
+    private static function createOrder(
+        array $input,
+        ?int $registeredBy,
+        ?array $manualPayment,
+        ?string $scheduledDate = null,
+        ?string $scheduledDeliveryDate = null,
+    ): array {
         $customer = $input['customer'] ?? null;
         $shipping = $input['shipping'] ?? null;
         $items = $input['items'] ?? null;
@@ -221,12 +236,13 @@ final class CommerceService
                  (referencia, cliente_id, nombre_cliente, email_cliente, telefono_cliente,
                   nombre_receptor_envio, direccion_envio, complemento_envio,
                   ciudad_envio, departamento_envio, codigo_postal_envio, pais_envio,
-                  subtotal, costo_envio, descuento, total, estado, requiere_envio, origen, registrado_por)
+                  subtotal, costo_envio, descuento, total, estado, requiere_envio, origen, registrado_por,
+                  fecha_agendamiento, fecha_entrega_programada)
                  VALUES
                  (:reference, :customer_id, :customer_name, :email, :phone,
                   :recipient, :address, :complement, :city, :department, :postal_code, :country,
                   :subtotal, :shipping_fee, 0, :total, \'pendiente_pago\', :requires_shipping,
-                  :origin, :registered_by)'
+                  :origin, :registered_by, :scheduled_date, :scheduled_delivery_date)'
             );
             $order->execute([
                 'reference' => $reference,
@@ -247,6 +263,8 @@ final class CommerceService
                 'requires_shipping' => (int) $requiresShipping,
                 'origin' => $origin,
                 'registered_by' => $registeredBy,
+                'scheduled_date' => $scheduledDate,
+                'scheduled_delivery_date' => $scheduledDeliveryDate,
             ]);
             $orderId = (int) $pdo->lastInsertId();
 
@@ -341,6 +359,8 @@ final class CommerceService
                 $response['registered_by'] = $registeredBy;
                 $response['payment_method'] = $manualPayment['method'];
                 $response['payment_id'] = $paymentId;
+                $response['scheduled_date'] = $scheduledDate;
+                $response['scheduled_delivery_date'] = $scheduledDeliveryDate;
             }
 
             return $response;
@@ -463,6 +483,8 @@ final class CommerceService
                     (SELECT u.nombre FROM usuarios u WHERE u.id = pedidos.registrado_por) AS registrado_por_nombre,
                     (SELECT pa.metodo FROM pagos pa WHERE pa.pedido_id = pedidos.id ORDER BY pa.id DESC LIMIT 1) AS metodo_pago,
                     subtotal, costo_envio, descuento, total, created_at,
+                    fecha_agendamiento AS scheduled_date,
+                    fecha_entrega_programada AS scheduled_delivery_date,
                     (SELECT GROUP_CONCAT(DISTINCT c.nombre ORDER BY c.nombre SEPARATOR ', ')
                      FROM detalle_pedido dp
                      LEFT JOIN productos p ON p.id = dp.producto_id
@@ -554,6 +576,9 @@ final class CommerceService
         if (!is_array($order)) {
             throw new HttpException('Order not found.', 404);
         }
+        $order['scheduled_date'] = $order['fecha_agendamiento'];
+        $order['scheduled_delivery_date'] = $order['fecha_entrega_programada'];
+        unset($order['fecha_agendamiento'], $order['fecha_entrega_programada']);
         $details = $pdo->prepare(
             'SELECT id, producto_id, variante_id, nombre_producto, nombre_variante, sku_producto,
                     cantidad, precio_unitario, subtotal, atributos_variante, tipo_entrega
@@ -1287,5 +1312,31 @@ final class CommerceService
         }
 
         return $number;
+    }
+
+    /** @param array<string, mixed> $input */
+    private static function optionalDate(array $input, string $key): ?string
+    {
+        $rawValue = $input[$key] ?? null;
+        if ($rawValue === null || $rawValue === '') {
+            return null;
+        }
+
+        $value = Input::string($input, $key, 10, false);
+        if ($value === null) {
+            return null;
+        }
+
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+        $errors = \DateTimeImmutable::getLastErrors();
+        if (
+            $date === false
+            || ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0))
+            || $date->format('Y-m-d') !== $value
+        ) {
+            throw new HttpException("Field {$key} must be a valid date in YYYY-MM-DD format.", 422);
+        }
+
+        return $value;
     }
 }

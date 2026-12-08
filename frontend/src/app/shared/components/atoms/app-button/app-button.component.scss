@@ -54,23 +54,6 @@
   background: var(--app-button-soft-background, var(--palette-lilac-light));
 }
 
-.app-button:hover:not(:disabled) {
-  border-color: var(--app-button-hover-border-color, var(--palette-purple-light));
-  transform: translateY(-1px);
-}
-
-.app-button--solid:hover:not(:disabled) {
-  background: var(--app-button-solid-hover-background, var(--palette-purple-light));
-}
-
-.app-button--outline:hover:not(:disabled) {
-  background: var(--app-button-outline-hover-background, var(--color-lilac-wash));
-}
-
-.app-button--soft:hover:not(:disabled) {
-  background: var(--app-button-soft-hover-background, var(--palette-lilac-light));
-}
-
 .app-button:active:not(:disabled) {
   transform: scale(var(--app-button-press-scale, 0.96));
 }

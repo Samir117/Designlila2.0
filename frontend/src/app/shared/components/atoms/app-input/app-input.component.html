@@ -36,7 +36,7 @@
       [required]="required()"
       [disabled]="isDisabled()"
       [readonly]="readOnly()"
-      [attr.aria-invalid]="error() ? 'true' : null"
+      [attr.aria-invalid]="displayedError() ? 'true' : null"
       [attr.aria-describedby]="describedBy()"
       (input)="handleInput($event)"
       (blur)="markTouched()"
@@ -53,11 +53,11 @@
 
   <p
     class="app-field__message"
-    [class.app-field__message--error]="error()"
+    [class.app-field__message--error]="displayedError()"
     [id]="messageId()"
-    [hidden]="!error() && !hint()"
+    [hidden]="!displayedError() && !hint()"
     aria-live="polite"
   >
-    {{ error() || hint() }}
+    {{ displayedError() || hint() }}
   </p>
 </div>

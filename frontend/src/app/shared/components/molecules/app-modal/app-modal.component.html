@@ -1,0 +1,28 @@
+<dialog
+  #dialog
+  class="app-modal"
+  [class.app-modal--small]="size() === 'small'"
+  [class.app-modal--medium]="size() === 'medium'"
+  [class.app-modal--large]="size() === 'large'"
+  [attr.aria-label]="title()"
+  aria-modal="true"
+  (cancel)="handleCancel($event)"
+  (click)="handleBackdropClick($event)"
+>
+  <section class="app-modal__panel">
+    <header class="app-modal__header">
+      <h2 class="app-modal__title">{{ title() }}</h2>
+      <button
+        class="app-modal__close"
+        type="button"
+        aria-label="Cerrar modal"
+        (click)="requestClose()"
+      >
+        <span aria-hidden="true">&times;</span>
+      </button>
+    </header>
+    <div class="app-modal__content">
+      <ng-content></ng-content>
+    </div>
+  </section>
+</dialog>
