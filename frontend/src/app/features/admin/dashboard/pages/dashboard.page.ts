@@ -46,6 +46,8 @@ export class DashboardPage {
     { value: '3', label: 'Confirmados' },
     { value: '4', label: 'Cancelados' },
   ];
+
+  readonly ciudadesenvio = ['Ciudad', 'Departamento', 'Costo de Envio', 'Estado'];
   protected readonly isLoggingOut = signal(false);
   protected readonly logoutError = signal<string | null>(null);
   protected readonly isOrderModalOpen = signal(false);

@@ -57,7 +57,7 @@
 }
 
 .contenedor-der {
-  width: 80%;
+  width: 100%;
   display: flex;
   flex-direction: column;
   min-height: 100%;
@@ -97,8 +97,6 @@
   flex-direction: column;
   justify-content: space-between;
   min-height: 800px;
-
-
 }
 
 @media (max-width: 48rem) {
@@ -127,8 +125,6 @@ span {
   justify-content: space-between;
   align-items: center;
 
-
-
   app-input {
     width: 40%;
   }
@@ -136,7 +132,6 @@ span {
   app-select {
     width: 20%;
   }
-
 }
 
 .pedidos-recientes {
@@ -151,7 +146,6 @@ span {
   gap: var(--space-4);
 }
 
-
 .pedidos-header {
   width: 100%;
   display: flex;
@@ -165,12 +159,16 @@ span {
   app-select {
     width: 30%;
   }
-
 }
-
 
 .contenedor-span {
   display: flex;
   justify-content: space-between;
+}
 
+.three-columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
 }

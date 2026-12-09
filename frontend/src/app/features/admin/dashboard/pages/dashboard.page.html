@@ -182,11 +182,36 @@
             description="Configura aqui el valor de envio de los productos"
           />
         </div>
-        <div>
+        <app-card>
           <form>
-            <app-input id="city" label="Ciudad" />
+            <div class="three-columns">
+              <app-input type="text" [required]="true" id="city" label="Ciudad" />
+              <app-input type="text" [required]="true" id="department" label="Departamento" />
+              <app-input
+                type="number"
+                [required]="true"
+                id="shipping_cost"
+                label="Costo de Envio"
+              />
+            </div>
           </form>
-        </div>
+          <div class="contenedor-tarifas">
+            <div class="tarifas-header">
+              <app-button label="Ingresar Tarifa" />
+            </div>
+          </div>
+        </app-card>
+
+        <app-card>
+          <div class="contenedor-body-tarifas">
+            <app-page-header
+              title="Tarifas de Envios por Ciudad"
+              description="Aqui se carga la lista de los precios por ciudad"
+            />
+
+            <app-table [columns]="ciudadesenvio"></app-table>
+          </div>
+        </app-card>
       </div>
 
       } @default{ } }
