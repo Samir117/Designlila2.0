@@ -1,0 +1,71 @@
+<app-modal [open]="open()" title="Editar categoría" size="large" (close)="closeModal()">
+  <form class="categoria-edit-modal" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <div class="categoria-edit-modal__fields">
+      <app-input
+        id="edit-nombre"
+        label="Nombre"
+        formControlName="name"
+        [required]="true"
+        [validationControl]="form.controls.name"
+      />
+      <app-input
+        id="edit-slug"
+        label="Slug"
+        formControlName="slug"
+        [required]="true"
+        [validationControl]="form.controls.slug"
+        hint="Identificador de URL: minúsculas, sin tildes ni espacios; separa palabras con guiones. Ej.: Serie → serie."
+      />
+      <app-input
+        id="edit-descripcion"
+        label="Descripción"
+        formControlName="description"
+        [validationControl]="form.controls.description"
+      />
+    </div>
+    <app-image-upload
+      id="edit-category-image-upload"
+      [maxFiles]="1"
+      (imagesUploaded)="setCategoryImage($event)"
+    />
+    <div class="categoria-edit-modal__fields">
+      <app-input
+        id="edit-meta-title"
+        label="Título meta"
+        formControlName="meta_title"
+        [validationControl]="form.controls.meta_title"
+      />
+      <app-input
+        id="edit-meta-description"
+        label="Descripción meta"
+        formControlName="meta_description"
+        [validationControl]="form.controls.meta_description"
+      />
+    </div>
+    <app-toggle
+      id="edit-category-active"
+      label="Swicth Categoria"
+      formControlName="active"
+      hint="Las categorías inactivas no aparecen en la tienda."
+    />
+    @if (errorMessage()) {
+      <p class="categoria-edit-modal__error" role="alert">{{ errorMessage() }}</p>
+    }
+    <div class="categoria-edit-modal__actions">
+      <app-button
+        variant="outline"
+        label="Cancelar"
+        type="button"
+        [disabled]="isSaving()"
+        (click)="closeModal()"
+      />
+      <app-button
+        label="Guardar cambios"
+        icon="check"
+        type="submit"
+        [loading]="isSaving()"
+        [disabled]="isSaving()"
+      />
+    </div>
+  </form>
+</app-modal>

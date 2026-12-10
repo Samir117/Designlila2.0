@@ -253,6 +253,7 @@ final class BlogService
         }
         $url = filter_var($value, FILTER_VALIDATE_URL);
         if ($url === false || strtolower((string) parse_url($value, PHP_URL_SCHEME)) !== 'https'
+            || parse_url($value, PHP_URL_HOST) !== 'res.cloudinary.com'
             || parse_url($value, PHP_URL_USER) !== null || parse_url($value, PHP_URL_PASS) !== null) {
             throw new HttpException('Cover image must be an HTTPS URL or a site-relative path.', 422);
         }

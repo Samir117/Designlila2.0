@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace DesignLila\Media;
 
+use Cloudinary\Cloudinary;
+use DesignLila\Config\Env;
 use DesignLila\Support\HttpException;
 
 final class ImageStorageService
@@ -36,41 +38,36 @@ final class ImageStorageService
             $validated[] = $validatedFile;
         }
 
-        $directory = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'storage'
-            . DIRECTORY_SEPARATOR . 'images';
-        if (!is_dir($directory) && !mkdir($directory, 0750, true) && !is_dir($directory)) {
-            throw new \RuntimeException('Unable to create image storage.');
-        }
-
-        $savedPaths = [];
         $images = [];
-        try {
-            foreach ($validated as $file) {
-                $filename = bin2hex(random_bytes(16)) . '.' . $file['extension'];
-                $absolutePath = $directory . DIRECTORY_SEPARATOR . $filename;
-                if (!move_uploaded_file($file['temporary_path'], $absolutePath)) {
-                    throw new \RuntimeException('Unable to save uploaded image.');
-                }
-                $savedPaths[] = $absolutePath;
-                if (!chmod($absolutePath, 0640)) {
-                    throw new \RuntimeException('Unable to set uploaded image permissions.');
-                }
-                $images[] = [
+        $cloudinary = self::client();
+        $folder = trim(Env::get('CLOUDINARY_FOLDER', 'design-lila') ?? 'design-lila', '/');
+        foreach ($validated as $file) {
+            try {
+                $result = $cloudinary->uploadApi()->upload($file['temporary_path'], [
+                    'folder' => $folder,
+                    'resource_type' => 'image',
+                    'allowed_formats' => ['jpg', 'png', 'webp'],
+                    'unique_filename' => true,
+                    'use_filename' => false,
+                    'overwrite' => false,
+                ]);
+            } catch (\Throwable $exception) {
+                error_log('[cloudinary upload] ' . $exception->getMessage());
+                throw new HttpException('No se pudo guardar una imagen en Cloudinary. Inténtalo de nuevo.', 502);
+            }
+
+            $url = $result['secure_url'] ?? null;
+            if (!is_string($url) || !str_starts_with($url, 'https://')) {
+                throw new HttpException('Cloudinary devolvió una URL de imagen no válida.', 502);
+            }
+            $images[] = [
                     'name' => $file['name'],
-                    'url' => '/api/v1/media/images/' . $filename,
+                    'url' => $url,
                     'mime_type' => $file['mime_type'],
                     'size_bytes' => $file['size'],
                     'width' => $file['width'],
                     'height' => $file['height'],
                 ];
-            }
-        } catch (\Throwable $exception) {
-            foreach ($savedPaths as $path) {
-                if (is_file($path) && !unlink($path)) {
-                    error_log('[image storage] Unable to remove an incomplete upload.');
-                }
-            }
-            throw $exception;
         }
 
         return $images;
@@ -78,27 +75,22 @@ final class ImageStorageService
 
     public static function stream(string $filename): never
     {
-        if (!preg_match('/\A[a-f0-9]{32}\.(?:jpg|png|webp)\z/D', $filename)) {
-            throw new HttpException('La imagen solicitada no existe.', 404);
+        throw new HttpException('Las imágenes se sirven directamente desde Cloudinary.', 404);
+    }
+
+    private static function client(): Cloudinary
+    {
+        $cloudName = Env::get('CLOUDINARY_CLOUD_NAME');
+        $apiKey = Env::get('CLOUDINARY_API_KEY');
+        $apiSecret = Env::get('CLOUDINARY_API_SECRET');
+        if (!$cloudName || !$apiKey || !$apiSecret) {
+            throw new HttpException('La carga de imágenes no está configurada. Completa las credenciales de Cloudinary en el backend.', 503);
         }
 
-        $path = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'storage'
-            . DIRECTORY_SEPARATOR . 'images' . DIRECTORY_SEPARATOR . $filename;
-        if (!is_file($path) || !is_readable($path)) {
-            throw new HttpException('La imagen solicitada no existe.', 404);
-        }
-
-        $mimeType = match (pathinfo($filename, PATHINFO_EXTENSION)) {
-            'jpg' => 'image/jpeg',
-            'png' => 'image/png',
-            'webp' => 'image/webp',
-        };
-        header('Content-Type: ' . $mimeType);
-        header('Content-Length: ' . (string) filesize($path));
-        header('Cache-Control: public, max-age=31536000, immutable');
-        header('X-Content-Type-Options: nosniff');
-        readfile($path);
-        exit;
+        return new Cloudinary([
+            'cloud' => ['cloud_name' => $cloudName, 'api_key' => $apiKey, 'api_secret' => $apiSecret],
+            'url' => ['secure' => true],
+        ]);
     }
 
     /** @param array<string, mixed> $file

@@ -89,16 +89,18 @@ La tipografía global se configura en [`src/styles/tokens/_layout.scss`](./src/s
 
 Los componentes standalone globales están en `src/app/shared/components/`, separados por nivel Atomic Design:
 
-- Átomos: `app-button` (sólido, contorno y suave), `app-icon` (iconos Lucide), `app-badge` (neutral, marca e item), `app-input`, `app-textarea` y `app-select`.
-- Moléculas: `app-navigation-item`, `app-card`, `app-pagination` y `app-filter-chips`, con desplazamiento horizontal.
+- Átomos: `app-button` (sólido, contorno y suave), `app-icon` (iconos Lucide), `app-badge` (neutral, marca e item), `app-toggle`, `app-input`, `app-textarea` y `app-select`.
+- Moléculas: `app-navigation-item`, `app-card`, `app-pagination`, `app-filter-chips` y `app-alert` para notificaciones flotantes compartidas.
 - Organismos: `app-page-header`, con eyebrow, título, descripción y un slot opcional para acciones.
 
-Consulta la [guía de componentes](./COMPONENTS.md) para ver las APIs y ejemplos de uso de cada componente, incluidos formularios reactivos, paginación, filtros y el manejo reutilizable de errores de API. `app-card` proyecta contenido y admite dimensiones y layouts configurables; los controles de formulario implementan `ControlValueAccessor`; y `app-input` admite `type="date"` y atributos `min`, `max` y `step`.
+Consulta la [guía de componentes](./COMPONENTS.md) para ver las APIs y ejemplos de uso de cada componente, incluidos formularios reactivos, paginación, filtros, alertas flotantes y el manejo reutilizable de errores de API. `app-card` proyecta contenido y admite dimensiones y layouts configurables; los controles de formulario implementan `ControlValueAccessor`; y `app-input` admite `type="date"` y atributos `min`, `max` y `step`.
 
 Los iconos de Lucide se cargan bajo demanda desde jsDelivr; el navegador necesita conexión a Internet para mostrarlos.
 
 ## Carga de imágenes administrativas
 
-El componente standalone `app-image-upload` está en `src/app/features/admin/dashboard/components/image-upload/` y se puede reutilizar en formularios de productos, categorías y blog. Emite las imágenes guardadas mediante `imagesUploaded`; cada resultado incluye la ruta pública que se guarda en el campo de imagen del contenido. Admite hasta 5 imágenes, JPG/PNG/WebP, 10 MiB por archivo y 25 MiB por carga. Los archivos se suben en su calidad y resolución originales.
+El componente standalone `app-image-upload` está en `src/app/features/admin/dashboard/components/image-upload/` y se puede reutilizar en formularios de productos, categorías y blog. Emite las imágenes subidas mediante `imagesUploaded`; cada resultado incluye una URL HTTPS de Cloudinary para guardar como referencia en el contenido. Admite hasta 5 imágenes, JPG/PNG/WebP, 10 MiB por archivo y 25 MiB por carga. El navegador envía las imágenes al endpoint administrativo del backend; la API las valida y las almacena en Cloudinary. El catálogo y el blog guardan solo la URL y cargan los bytes directamente desde Cloudinary, nunca desde la base de datos.
 
-La carga necesita una sesión administrativa, CSRF y al menos uno de los permisos de categorías, productos o blog. Para el backend, PHP debe permitir `upload_max_filesize=10M`, `post_max_size=26M` y `max_file_uploads=5`; las validaciones del servidor son la autoridad.
+La carga necesita una sesión administrativa, CSRF y al menos uno de los permisos de categorías, productos o blog. Configura `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` y opcionalmente `CLOUDINARY_FOLDER` en el `.env` privado del backend; instala el SDK con Composer allí. Nunca pongas el API Secret en Angular. Para el backend, PHP debe permitir `upload_max_filesize=10M`, `post_max_size=26M` y `max_file_uploads=5`; la configuración completa está en `backend/README.md`.
+
+En el formulario de categorías, primero selecciona una imagen; al terminar la carga, el componente conserva su URL de Cloudinary en el formulario. Al crear la categoría, Angular envía esa URL en el campo `image` a `POST /api/v1/admin/categories`. La API guarda solo la referencia en `categorias.imagen`, y las consultas públicas del catálogo devuelven esa URL para que el navegador cargue la imagen desde Cloudinary.

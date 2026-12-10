@@ -1,39 +1,75 @@
 <section class="image-upload" [attr.aria-labelledby]="id() + '-title'">
-  <h3 [id]="id() + '-title'" class="image-upload__title">Subir imágenes</h3>
-  <p [id]="id() + '-hint'" class="image-upload__hint">
-    Puedes subir hasta {{ maxFiles() }} imágenes. Se guardan en su calidad original, sin compresión.
-    JPG, PNG o WebP; máximo 10 MiB por imagen y 25 MiB por carga.
-  </p>
+  <div class="image-upload__heading">
+    <h3 [id]="id() + '-title'" class="image-upload__title">Imagen de la categoría</h3>
+    <p [id]="id() + '-hint'" class="image-upload__hint">
+      JPG, PNG o WebP · Máximo 10 MiB por imagen
+    </p>
+  </div>
 
-  <label class="image-upload__label" [attr.for]="id() + '-input'">Seleccionar imágenes</label>
-  <input
-    class="image-upload__input"
-    [id]="id() + '-input'"
-    type="file"
-    accept="image/jpeg,image/png,image/webp"
-    [attr.aria-describedby]="id() + '-hint'"
-    [multiple]="maxFiles() > 1"
-    [disabled]="isUploading() || uploadedImages().length >= maxFiles()"
-    (change)="handleSelection($event)"
-  />
+  <div class="image-upload__picker">
+    <input
+      class="image-upload__input"
+      [id]="id() + '-input'"
+      type="file"
+      accept="image/jpeg,image/png,image/webp"
+      [attr.aria-describedby]="id() + '-hint'"
+      [multiple]="maxFiles() > 1"
+      [disabled]="isUploading() || uploadedImages().length >= maxFiles()"
+      (change)="handleSelection($event)"
+    />
+    <label
+      class="image-upload__label"
+      [class.image-upload__label--disabled]="isUploading() || uploadedImages().length >= maxFiles()"
+      [attr.for]="id() + '-input'"
+    >
+      <span class="image-upload__icon" aria-hidden="true">
+        <app-icon [name]="uploadedImages().length > 0 ? 'image-check' : 'image-plus'" [size]="23" />
+      </span>
+      <span class="image-upload__copy">
+        <strong class="image-upload__action">
+          @if (uploadedImages().length > 0) {
+            Imagen lista
+          } @else if (isUploading()) {
+            Subiendo imagen…
+          } @else {
+            Selecciona una imagen
+          }
+        </strong>
+        <span class="image-upload__subtext">
+          @if (uploadedImages().length > 0) {
+            Ya puedes guardar la categoría
+          } @else {
+            Se guardará en Cloudinary y se mostrará en la categoría
+          }
+        </span>
+      </span>
+      <span class="image-upload__badge">
+        @if (uploadedImages().length > 0) {
+          Cargada
+        } @else {
+          Explorar
+        }
+      </span>
+    </label>
+  </div>
 
   @if (isUploading()) {
-    <p class="image-upload__status" role="status">Subiendo imágenes…</p>
+    <p class="image-upload__status" role="status">Subiendo de forma segura a Cloudinary…</p>
   }
   @if (errorMessage()) {
     <p class="image-upload__error" role="alert">{{ errorMessage() }}</p>
   }
 
   @if (uploadedImages().length > 0) {
-    <ul class="image-upload__list" aria-label="Imágenes subidas" role="status">
+    <ul class="image-upload__list" aria-label="Imagen de categoría cargada" role="status">
       @for (image of uploadedImages(); track image.url) {
         <li class="image-upload__item">
           <img [src]="image.url" [alt]="'Vista previa de ' + image.name" />
           <div class="image-upload__details">
             <span>{{ image.name }}</span>
-            <code>{{ image.url }}</code>
-            <span>{{ image.width }} × {{ image.height }} px</span>
+            <span class="image-upload__dimensions">{{ image.width }} × {{ image.height }} px</span>
           </div>
+          <span class="image-upload__check" aria-label="Carga completada">✓</span>
         </li>
       }
     </ul>

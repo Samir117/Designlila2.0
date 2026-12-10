@@ -1,47 +1,129 @@
 .image-upload {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-3);
+  margin: var(--space-4) 0;
+}
+
+.image-upload__heading {
+  display: grid;
+  gap: var(--space-1);
 }
 
 .image-upload__title {
   margin: 0;
-  color: var(--palette-neutral);
-  font-size: 1rem;
+  color: var(--color-ink);
+  font-size: 0.92rem;
+  font-weight: 650;
 }
 
-.image-upload__hint,
-.image-upload__status,
-.image-upload__error {
+.image-upload__hint {
   margin: 0;
+  color: var(--color-muted);
+  font-size: 0.78rem;
 }
 
-.image-upload__hint,
-.image-upload__status {
-  color: var(--palette-neutral);
-}
-
-.image-upload__label {
-  width: fit-content;
-  color: var(--palette-purple);
-  font-weight: 600;
-  cursor: pointer;
+.image-upload__picker {
+  position: relative;
+  min-height: 6rem;
 }
 
 .image-upload__input {
-  max-width: 100%;
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
 }
 
-.image-upload__input:focus-visible {
+.image-upload__label {
+  display: flex;
+  min-height: 6rem;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px dashed var(--color-lilac-mid);
+  border-radius: var(--radius-lg, 1rem);
+  background: var(--color-lilac-wash);
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.image-upload__input:hover:not(:disabled) + .image-upload__label {
+  border-color: var(--palette-purple);
+  background: var(--palette-lilac-light);
+}
+
+.image-upload__input:focus-visible + .image-upload__label {
   outline: 3px solid var(--palette-purple-light);
   outline-offset: 3px;
 }
 
-.image-upload__input:disabled {
+.image-upload__input:disabled + .image-upload__label,
+.image-upload__label--disabled {
   cursor: not-allowed;
+  opacity: 0.75;
+}
+
+.image-upload__icon {
+  display: grid;
+  width: 2.9rem;
+  height: 2.9rem;
+  flex: 0 0 2.9rem;
+  place-items: center;
+  border: 1px solid var(--color-brand-outline);
+  border-radius: 0.85rem;
+  color: var(--palette-purple);
+  background: var(--color-surface);
+}
+
+.image-upload__copy {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: var(--space-1);
+}
+
+.image-upload__action {
+  color: var(--color-ink-lilac);
+  font-size: 0.87rem;
+  font-weight: 650;
+}
+
+.image-upload__subtext {
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.image-upload__badge {
+  display: inline-flex;
+  min-height: 2rem;
+  flex: 0 0 auto;
+  align-items: center;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-brand-outline-strong);
+  border-radius: var(--radius-pill, 999px);
+  color: var(--palette-purple);
+  background: var(--color-surface);
+  font-size: 0.73rem;
+  font-weight: 650;
 }
 
 .image-upload__error {
-  color: #a32121;
+  margin: 0;
+  color: var(--color-error);
+  font-size: 0.82rem;
+}
+
+.image-upload__status {
+  margin: 0;
+  color: var(--palette-purple);
+  font-size: 0.8rem;
 }
 
 .image-upload__list {
@@ -57,14 +139,19 @@
   align-items: center;
   gap: var(--space-3);
   min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: 0.9rem;
+  background: var(--color-surface);
 }
 
 .image-upload__item img {
-  width: 4rem;
-  height: 4rem;
-  flex: 0 0 4rem;
+  width: 4.5rem;
+  height: 4.5rem;
+  flex: 0 0 4.5rem;
   object-fit: cover;
-  border-radius: 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
   background: var(--color-canvas);
 }
 
@@ -73,10 +160,37 @@
   gap: var(--space-1);
   min-width: 0;
   overflow-wrap: anywhere;
+  color: var(--color-ink-lilac);
+  font-size: 0.8rem;
 }
 
-.image-upload__details code {
+.image-upload__dimensions {
+  color: var(--color-muted);
+  font-size: 0.73rem;
+}
+
+.image-upload__check {
+  display: grid;
+  width: 1.6rem;
+  height: 1.6rem;
+  flex: 0 0 1.6rem;
+  place-items: center;
+  margin-left: auto;
+  border-radius: 50%;
   color: var(--palette-purple);
+  background: var(--palette-lilac-light);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+@media (max-width: 34rem) {
+  .image-upload__label {
+    flex-wrap: wrap;
+  }
+
+  .image-upload__badge {
+    margin-left: calc(2.9rem + var(--space-3));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

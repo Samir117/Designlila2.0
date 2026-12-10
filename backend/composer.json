@@ -6,7 +6,8 @@
         "php": ">=8.4",
         "ext-fileinfo": "*",
         "ext-zip": "*",
-        "phpmailer/phpmailer": "^6.10"
+        "phpmailer/phpmailer": "^7.4",
+        "cloudinary/cloudinary_php": "^3.1"
     },
     "autoload": {
         "psr-4": {

@@ -1,0 +1,22 @@
+<div class="app-toggle" [class.app-toggle--disabled]="isDisabled()">
+  <button
+    class="app-toggle__switch"
+    type="button"
+    role="switch"
+    [id]="id()"
+    [attr.aria-label]="label()"
+    [attr.aria-checked]="checked()"
+    [attr.aria-disabled]="isDisabled()"
+    [attr.aria-describedby]="hint() ? hintId() : null"
+    [disabled]="isDisabled()"
+    (click)="toggle()"
+  >
+    <span class="app-toggle__thumb" aria-hidden="true"></span>
+  </button>
+  <div class="app-toggle__copy">
+    <label class="app-toggle__label" [for]="id()">{{ label() }}</label>
+    @if (hint()) {
+      <p class="app-toggle__hint" [id]="hintId()">{{ hint() }}</p>
+    }
+  </div>
+</div>

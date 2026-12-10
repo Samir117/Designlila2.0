@@ -35,4 +35,10 @@ export class AdministradorApiService {
       ),
     );
   }
+
+  put<TSolicitud, TResult>(ruta: string, cuerpo: TSolicitud): Observable<TResult> {
+    return this.auth.loadCsrfToken().pipe(
+      switchMap((tokenCsrf) => this.api.put<TSolicitud, TResult>(ruta, cuerpo, tokenCsrf)),
+    );
+  }
 }

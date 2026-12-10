@@ -1,0 +1,15 @@
+@if (alerts.currentAlert(); as alert) {
+  <div
+    class="app-alert"
+    [class.app-alert--success]="alert.type === 'success'"
+    [class.app-alert--error]="alert.type === 'error'"
+    [class.app-alert--info]="alert.type === 'info'"
+    [attr.role]="alert.type === 'error' ? 'alert' : 'status'"
+    [attr.aria-live]="alert.type === 'error' ? 'assertive' : 'polite'"
+  >
+    <span class="app-alert__message">{{ alert.message }}</span>
+    <button class="app-alert__close" type="button" aria-label="Cerrar notificación" (click)="alerts.dismiss()">
+      <span aria-hidden="true">&times;</span>
+    </button>
+  </div>
+}

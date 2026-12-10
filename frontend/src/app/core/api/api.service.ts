@@ -65,6 +65,19 @@ export class ApiService {
       .pipe(map((response) => this.unwrap(response)));
   }
 
+  put<TRequest, TResponse>(
+    path: string,
+    body: TRequest,
+    csrfToken: string,
+  ): Observable<TResponse> {
+    return this.http
+      .put<ApiEnvelope<TResponse>>(`${this.apiPrefix}${path}`, body, {
+        headers: new HttpHeaders({ 'X-CSRF-Token': csrfToken }),
+        withCredentials: true,
+      })
+      .pipe(map((response) => this.unwrap(response)));
+  }
+
   private unwrap<TResponse>(response: ApiEnvelope<TResponse>): TResponse {
     if (!response.success) {
       throw new Error(response.error.message);

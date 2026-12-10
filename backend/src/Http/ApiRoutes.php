@@ -127,10 +127,9 @@ final class ApiRoutes
             JsonResponse::success(CatalogService::saveCategory(Request::json(), self::routeId($params)));
         });
 
-        $router->delete('/api/v1/admin/categories/{id}', static function (array $params) use ($authorize): never {
+        $router->patch('/api/v1/admin/categories/{id}', static function (array $params) use ($authorize): never {
             $authorize('categorias.gestionar');
-            CatalogService::deactivateCategory(self::routeId($params));
-            JsonResponse::success(['deactivated' => true]);
+            JsonResponse::success(CatalogService::patchCategory(Request::json(), self::routeId($params)));
         });
 
         $router->get('/api/v1/admin/products', static function () use ($authorize): never {

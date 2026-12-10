@@ -3,6 +3,7 @@ import { finalize } from 'rxjs';
 import { MensajeErrorService } from '../../../../../core/api/mensaje-error.service';
 import type { ImagenSubida } from '../../modelos/imagen.models';
 import { ImagenService } from '../../services/imagen.service';
+import { AppIconComponent } from '../../../../../shared/components/atoms/app-icon/app-icon.component';
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const MAX_BATCH_BYTES = 25 * 1024 * 1024;
@@ -13,6 +14,7 @@ const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
   standalone: true,
   templateUrl: './image-upload.component.html',
   styleUrl: './image-upload.component.scss',
+  imports: [AppIconComponent],
 })
 export class ImageUploadComponent {
   readonly id = input('image-upload');
@@ -25,6 +27,11 @@ export class ImageUploadComponent {
 
   private readonly imageService = inject(ImagenService);
   private readonly mensajeError = inject(MensajeErrorService);
+
+  reset(): void {
+    this.uploadedImages.set([]);
+    this.errorMessage.set('');
+  }
 
   protected handleSelection(event: Event): void {
     const inputElement = event.target;

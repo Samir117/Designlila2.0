@@ -1,35 +1,132 @@
 <div class="contenedor-padre">
-  <div class="contenedor-header">
-    <app-page-header
-      title="Gestionar Categorias"
-      description="Crea, edita y actualiza las categorias de la tienda."
-    ></app-page-header>
-  </div>
   <app-card>
+    <div class="contenedor-header">
+      <app-page-header
+        title="Gestionar Categorias"
+        description="Crea, edita y actualiza las categorias de la tienda."
+      />
+    </div>
     <div class="contenedor-body">
-      <form action="">
+      <form [formGroup]="form" (ngSubmit)="guardar()">
         <div class="three-columns">
-          <app-input id="nombre" label="Nombre" />
-          <app-input id="slug" label="Slug" />
-          <app-input id="descripcion" label="Descripcion" />
           <app-input
-            id="image"
-            label="Ruta de imagen"
-            hint="Esta ruta se guarda en la categoría y también puede reutilizarse en otros contenidos."
-            [formControl]="imagePath"
+            id="nombre"
+            label="Nombre"
+            hint="Aqui el nombre de la categoria. Ej: Agendas"
+            formControlName="name"
+            [required]="true"
+            [validationControl]="form.controls.name"
           />
+          <app-input
+            id="slug"
+            label="Slug"
+            hint="Identificador para la URL: usa minúsculas, sin tildes ni espacios; separa palabras con guiones. Ej.: ‘Serie’ → serie, ‘Serie Navidad’ → serie-navidad."
+            formControlName="slug"
+            [required]="true"
+            [validationControl]="form.controls.slug"
+          />
+          <app-input
+            id="descripcion"
+            label="Descripción"
+            hint="Aqui debe ir la descripcion de la categoria Ej: Explora  nuestra seccion de agendas personalizadas"
+            formControlName="description"
+            [validationControl]="form.controls.description"
+          />
+        </div>
+        <div class="contenedor-imagen">
           <app-image-upload
             id="category-image-upload"
             [maxFiles]="1"
             (imagesUploaded)="setCategoryImage($event)"
           />
-          <app-input id="descripcion" label="Descripcion" />
-          <app-input id="descripcion" label="Descripcion" />
+          @if (errorMessage()) {
+          <p
+            class="categoria-management__message categoria-management__message--error"
+            role="alert"
+          >
+            {{ errorMessage() }}
+          </p>
+          } @if (successMessage()) {
+          <p class="categoria-management__message" role="status">{{ successMessage() }}</p>
+          }
         </div>
-        <div>
-          <app-button label="Crear Categoria" icon="plus"></app-button>
+        <div class="three-columns">
+          <app-input
+            hint="Aqui debe ir el titulo SEO"
+            id="meta_title"
+            label="Titulo meta"
+            formControlName="meta_title"
+          ></app-input>
+          <app-input
+            hint="Aqui va la descripcion SEO"
+            id="meta_description"
+            label="Meta Descripción"
+            formControlName="meta_description"
+          ></app-input>
+        </div>
+
+        <div class="footer">
+          <app-button
+            label="Crear categoría"
+            icon="plus"
+            type="submit"
+            [loading]="isSaving()"
+            [disabled]="isSaving()"
+          />
         </div>
       </form>
     </div>
   </app-card>
+  <div class="container-table">
+    <app-card>
+      <div class="titulo">
+        <app-page-header title="Listas de Categorias" description="Categorias creadas" />
+      </div>
+      @if (cargandoCategorias()) {
+      <app-badge label="Cargando categorías" variant="brand" />
+      } @else if (errorCategorias()) {
+      <p class="categoria-management__message categoria-management__message--error" role="alert">
+        {{ errorCategorias() }}
+      </p>
+      } @else if (categorias().length === 0) {
+      <p class="categoria-management__message" role="status">Todavía no hay categorías creadas.</p>
+      } @else {
+      <app-table [withCount]="true" [columns]="columnasCategorias">
+        @for (categoria of categorias(); track categoria.id; let i = $index) {
+        <tr>
+          <td>{{ i + 1 }}</td>
+          <td>{{ categoria.nombre }}</td>
+          <td>{{ categoria.slug }}</td>
+          <td>{{ categoria.descripcion || '—' }}</td>
+          <td>{{ categoria.meta_title || '—' }}</td>
+          <td>{{ categoria.meta_description || '—' }}</td>
+          <td>
+            <app-badge
+              [label]="categoria.estado === 1 ? 'Activa' : 'Inactiva'"
+              [variant]="categoria.estado === 1 ? 'success' : 'neutral'"
+            />
+          </td>
+          <td>
+            <app-button
+              variant="outline"
+              label=""
+              [iconOnly]="true"
+              icon="pencil"
+              ariaLabel="Editar categoría"
+              (click)="abrirEdicion(categoria)"
+            ></app-button>
+          </td>
+        </tr>
+        }
+      </app-table>
+      }
+    </app-card>
+  </div>
 </div>
+
+<app-categoria-edit-modal
+  [open]="editando()"
+  [categoria]="categoriaEnEdicion()"
+  (close)="cerrarEdicion()"
+  (saved)="categoriaActualizada($event)"
+/>

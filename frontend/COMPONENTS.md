@@ -214,6 +214,37 @@ Etiqueta compacta para mostrar un estado o categoría.
 - `appearance`: `soft` (predeterminada) u `outline`.
 - Variantes semánticas adicionales: `success`, `warning`, `info` y `danger`.
 
+### `app-toggle`
+
+Switch accesible que implementa `ControlValueAccessor` y se enlaza a un control booleano de un formulario reactivo. Importa `AppToggleComponent` en el componente standalone que lo utilice y declara un `FormControl<boolean>`.
+
+```ts
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { AppToggleComponent } from '../../shared/components/atoms/app-toggle/app-toggle.component';
+
+@Component({ standalone: true, imports: [ReactiveFormsModule, AppToggleComponent] })
+export class SettingsComponent {
+  protected readonly form = new FormGroup({ active: new FormControl(true, { nonNullable: true }) });
+}
+```
+
+```html
+<form [formGroup]="form">
+  <app-toggle
+    id="category-active"
+    label="Categoría activa"
+    hint="Las categorías inactivas no aparecen en la tienda."
+    formControlName="active"
+  />
+</form>
+```
+
+- `id` y `label` son obligatorios; `hint` es opcional y se asocia al switch con `aria-describedby`.
+- El estado se expone con `role="switch"` y `aria-checked`; admite teclado como botón nativo y muestra foco visible.
+- `disabled` puede deshabilitarlo desde el consumidor, y el estado deshabilitado del formulario también se respeta.
+- `writeValue` interpreta booleanos y el estado numérico/string `1` que puede devolver la API.
+- En el editor de categorías, el control se envía como `active` al endpoint `PATCH /api/v1/admin/categories/{id}`; las categorías nuevas continúan activas por defecto.
+
 ### `app-input`
 
 Campo de una línea que implementa `ControlValueAccessor`, por lo que funciona con formularios reactivos.
@@ -539,3 +570,28 @@ Encabezado de página con un título principal `h1`, texto contextual y un espac
 `app-input`, `app-textarea` y `app-select` implementan `ControlValueAccessor`. Añade `ReactiveFormsModule` y los componentes utilizados al arreglo `imports` del consumidor. Luego enlázalos con `formControlName` dentro de un formulario con `[formGroup]` o con `[formControl]` directamente.
 
 Los componentes usan los tokens de diseño globales y mantienen sus archivos TypeScript, HTML y SCSS separados.
+
+## Alertas flotantes compartidas
+
+`AppAlertService` y `AppAlertComponent` muestran notificaciones flotantes reutilizables. El componente visual está montado una sola vez en la plantilla raíz (`src/app/app.html`); cualquier componente puede solicitar una alerta sin agregar `<app-alert>` a cada pantalla. Aparece centrada en la parte superior, se cierra automáticamente después de cinco segundos y también ofrece un botón para descartarla manualmente.
+
+El servicio está en `src/app/shared/services/app-alert.service.ts` y ofrece `success(mensaje)`, `error(mensaje)` e `info(mensaje)`. Una alerta nueva reemplaza la anterior y reinicia el temporizador.
+
+Ejemplo desde un componente standalone:
+
+```ts
+import { Component, inject } from '@angular/core';
+import { AppAlertService } from '../../shared/services/app-alert.service';
+
+@Component({ standalone: true, templateUrl: './example.component.html' })
+export class ExampleComponent {
+  private readonly alerts = inject(AppAlertService);
+
+  protected save(): void {
+    // Ejecuta la operación y llama esto solo en el callback de éxito.
+    this.alerts.success('Los cambios se guardaron correctamente.');
+  }
+}
+```
+
+Los errores se anuncian con `role="alert"`; las confirmaciones e información, con `role="status"`. Al confirmar una operación desde un modal, cierra primero el modal y luego llama a `success()` desde el componente que coordina la pantalla. La edición de categorías implementa ese flujo en `categoria-management`: el formulario y la petición PUT son responsabilidad de `categoria-edit-modal`, mientras que la pantalla actualiza la fila, cierra el modal y muestra la alerta compartida.

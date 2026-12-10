@@ -3,10 +3,29 @@
   flex-direction: column;
   gap: var(--space-4);
 }
-
+.container-table {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+  margin-top: var(--space-10);
+}
 .three-columns {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-4);
   margin-bottom: var(--space-4);
+}
+
+.categoria-management__message {
+  margin: var(--space-3) 0;
+}
+
+.categoria-management__message--error {
+  color: #a32121;
+}
+
+@media (max-width: 48rem) {
+  .three-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

@@ -150,12 +150,12 @@ final class CatalogService
     }
 
     /** @return array<string, mixed> */
-    public static function saveCategory(array $input, ?int $id = null): array
+    public static function saveCategory(array $input, ?int $id = null, bool $allowStateChange = false): array
     {
         $name = Input::string($input, 'name', 150);
         $slug = self::slug(Input::string($input, 'slug', 180));
         $description = Input::string($input, 'description', 65535, false);
-        $image = self::imagePath(Input::string($input, 'image', 255, false));
+        $image = self::imagePath(Input::string($input, 'image', 2048, false));
         $metaTitle = Input::string($input, 'meta_title', 255, false);
         $metaDescription = Input::string($input, 'meta_description', 320, false);
         $order = Input::integer($input + ['order' => 0], 'order', -2147483648, 2147483647);
@@ -173,6 +173,19 @@ final class CatalogService
         }
 
         $pdo = Connection::get();
+        $isActive = true;
+        if ($id !== null) {
+            $currentCategory = $pdo->prepare('SELECT estado FROM categorias WHERE id = :id');
+            $currentCategory->execute(['id' => $id]);
+            $currentState = $currentCategory->fetchColumn();
+            if ($currentState === false) {
+                throw new HttpException('Category not found.', 404);
+            }
+            $isActive = $allowStateChange
+                ? Input::boolean($input, 'active', (int) $currentState === 1)
+                : (int) $currentState === 1;
+        }
+
         if ($id === null) {
             $statement = $pdo->prepare(
                 'INSERT INTO categorias
@@ -188,17 +201,38 @@ final class CatalogService
             $statement = $pdo->prepare(
                 'UPDATE categorias SET categoria_padre_id = :parent_id, nombre = :name, slug = :slug,
                  descripcion = :description, imagen = :image, meta_title = :meta_title,
-                 meta_description = :meta_description, orden = :sort_order WHERE id = :id'
+                 meta_description = :meta_description, estado = :active, orden = :sort_order WHERE id = :id'
             );
             $statement->execute([
                 'parent_id' => $parentId, 'name' => $name, 'slug' => $slug, 'description' => $description,
                 'image' => $image, 'meta_title' => $metaTitle, 'meta_description' => $metaDescription,
-                'sort_order' => $order, 'id' => $id,
+                'active' => (int) $isActive, 'sort_order' => $order, 'id' => $id,
             ]);
             self::requireAffectedOrExisting($statement->rowCount(), 'categorias', $id);
         }
 
         return self::getCategory($id);
+    }
+
+    /** @param array<string, mixed> $input
+     *  @return array<string, mixed>
+     */
+    public static function patchCategory(array $input, int $id): array
+    {
+        $current = self::getCategory($id);
+        $existingValues = [
+            'name' => $current['nombre'],
+            'slug' => $current['slug'],
+            'parent_id' => $current['categoria_padre_id'],
+            'description' => $current['descripcion'],
+            'image' => $current['imagen'],
+            'meta_title' => $current['meta_title'],
+            'meta_description' => $current['meta_description'],
+            'order' => (int) $current['orden'],
+            'active' => (int) $current['estado'] === 1,
+        ];
+
+        return self::saveCategory(array_replace($existingValues, $input), $id, true);
     }
 
     /** @return array<string, mixed> */
@@ -217,13 +251,6 @@ final class CatalogService
         }
 
         return $row;
-    }
-
-    public static function deactivateCategory(int $id): void
-    {
-        $statement = Connection::get()->prepare('UPDATE categorias SET estado = 0 WHERE id = :id');
-        $statement->execute(['id' => $id]);
-        self::requireAffectedOrExisting($statement->rowCount(), 'categorias', $id);
     }
 
     /** @return array<string, mixed> */
@@ -468,7 +495,7 @@ final class CatalogService
             }
             $insert->execute([
                 'product_id' => $productId,
-                'path' => self::imagePath(Input::string($image, 'path', 255)),
+                'path' => self::imagePath(Input::string($image, 'path', 2048)),
                 'alt' => Input::string($image, 'alt', 255, false),
                 'primary' => (int) Input::boolean($image, 'primary', $index === 0),
                 'sort_order' => Input::integer($image + ['order' => $index], 'order', -2147483648, 2147483647),
@@ -603,11 +630,13 @@ final class CatalogService
         ) {
             return $path;
         }
-        if (filter_var($path, FILTER_VALIDATE_URL) !== false && parse_url($path, PHP_URL_SCHEME) === 'https') {
+        if (filter_var($path, FILTER_VALIDATE_URL) !== false
+            && parse_url($path, PHP_URL_SCHEME) === 'https'
+            && parse_url($path, PHP_URL_HOST) === 'res.cloudinary.com') {
             return $path;
         }
 
-        throw new HttpException('Image paths must be relative URLs or HTTPS URLs.', 422);
+        throw new HttpException('Image paths must be site-relative URLs or Cloudinary HTTPS URLs.', 422);
     }
 
     private static function decimal(mixed $value, string $field, int $scale, bool $nullable): ?string

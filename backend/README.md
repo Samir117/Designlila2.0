@@ -5,7 +5,7 @@ API REST para la tienda y su panel administrativo. Está implementada para PHP 8
 ## Requisitos y configuración
 
 - PHP 8.4 con `pdo_mysql`, `mbstring`, `fileinfo` y `zip`.
-- Composer para instalar PHPMailer, usado por la entrega de correo SMTP.
+- Composer para instalar PHPMailer (correo SMTP) y el SDK oficial de Cloudinary para PHP (imágenes).
 - Acceso a la base de datos MariaDB existente.
 - Document root del sitio apuntando a `backend/public`; conserva `.env` y `storage` fuera de la raíz pública.
 
@@ -26,6 +26,11 @@ MAIL_ENCRYPTION=tls
 MAIL_FROM_ADDRESS=
 MAIL_FROM_NAME=Design Lila
 
+CLOUDINARY_CLOUD_NAME=
+CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=
+CLOUDINARY_FOLDER=design-lila
+
 DB_HOST=localhost
 DB_PORT=3306
 DB_NAME=designli_database
@@ -35,6 +40,15 @@ DB_CHARSET=utf8mb4
 ```
 
 No agregues `.env`, archivos de clientes, credenciales ni el volcado SQL a Git. Ejecuta `composer install --no-dev` desde `backend`; el despliegue cPanel también instala las dependencias. El `DOWNLOAD_TOKEN_SECRET` debe tener al menos 32 caracteres aleatorios y mantenerse estable para poder reenviar enlaces ya emitidos; cambiarlo no invalida los enlaces enviados, pero impedirá reconstruirlos para un reenvío. Configura SMTP y los secretos directamente en el `.env` del servidor, nunca en el repositorio ni en el chat. La tienda/API deben usar HTTPS para que los enlaces de descarga solo viajen cifrados.
+
+### Configurar Cloudinary para imágenes
+
+1. Crea una cuenta en Cloudinary y copia **Cloud name**, **API Key** y **API Secret** desde el Dashboard de la cuenta.
+2. En `backend/.env`, asigna esos valores a `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` y `CLOUDINARY_API_SECRET`. Define opcionalmente `CLOUDINARY_FOLDER` (por defecto `design-lila`) para elegir la carpeta de activos.
+3. Instala las dependencias desde `backend` con `composer install` en desarrollo o `composer install --no-dev` en producción/despliegue. El despliegue debe ejecutar Composer para instalar el SDK.
+4. No copies las credenciales al frontend, a `environment.ts`, al HTML ni al repositorio. `.env` está excluido de Git. En producción, configura los secretos en el `.env` privado del servidor y rota el API Secret si se expone.
+
+La carga está disponible cuando las tres credenciales son válidas. Sin configuración, el endpoint responde 503 y explica que falta completar Cloudinary. El backend verifica MIME, dimensiones (máximo 50 megapíxeles), formatos JPEG/PNG/WebP y límites de 10 MiB por imagen, cinco imágenes y 25 MiB por carga antes de enviar el archivo a Cloudinary. El SDK requiere que PHP pueda realizar solicitudes HTTPS salientes.
 
 ## Iniciar la API local en Windows
 
@@ -131,6 +145,8 @@ La tienda y el API deben compartir origen en producción. Las sesiones administr
 
 La documentación interactiva está en `backend/public/docs/` y usa el contrato versionado `backend/public/docs/openapi.json`. Con el document root del sitio apuntando a `backend/public`, abre `/docs/`; el JSON de OpenAPI también queda disponible en `/docs/openapi.json`. Swagger UI se carga desde jsDelivr, por lo que el navegador necesita acceso a Internet para mostrar la interfaz.
 
+Cada respuesta exitosa de las operaciones JSON documenta ahora el esquema de `data` con sus campos y tipos. En Swagger UI, abre una operación, despliega **Responses** y expande el código 200 o 201; el esquema indica el objeto o lista devueltos. Las descargas documentan sus tipos binarios. `GET /api/v1/media/images/{filename}` está marcado obsoleto: las nuevas imágenes se entregan desde las URLs HTTPS de Cloudinary que devuelve el endpoint de carga.
+
 El contrato cubre los endpoints de salud, autenticación, tienda pública y administración. Para probar operaciones administrativas desde Swagger UI, inicia sesión en el mismo origen, conserva la cookie de sesión y autoriza el esquema `csrfToken` con un token reciente obtenido de `/api/v1/auth/csrf` o de la respuesta del login. Cada operación indica el permiso administrativo requerido. La página lleva `noindex` y no se debe usar para publicar documentación SEO.
 
 ### Sesión administrativa y CSRF
@@ -226,7 +242,7 @@ Todos requieren sesión y permiso correspondiente. Las operaciones que cambian d
 
 | Método y ruta                                                                                                                                                  | Permiso / función                                                                                                                                                              |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET /api/v1/admin/categories`, `POST /api/v1/admin/categories`, `PUT /api/v1/admin/categories/{id}`, `DELETE /api/v1/admin/categories/{id}`                   | `categorias.gestionar`                                                                                                                                                         |
+| `GET /api/v1/admin/categories`, `POST /api/v1/admin/categories`, `PUT/PATCH /api/v1/admin/categories/{id}`                                                | `categorias.gestionar`                                                                                                                                                         |
 | `GET /api/v1/admin/products`, `GET /api/v1/admin/products/{id}`                                                                                                | `productos.ver`                                                                                                                                                                |
 | `POST /api/v1/admin/products`                                                                                                                                  | `productos.crear`                                                                                                                                                              |
 | `PUT /api/v1/admin/products/{id}`                                                                                                                              | `productos.editar`                                                                                                                                                             |
@@ -256,9 +272,9 @@ Los listados paginados aceptan `page` y `per_page` (máximo 100); pedidos, pagos
 
 ### Imágenes reutilizables
 
-`POST /api/v1/admin/media/images` recibe `multipart/form-data` con uno o más campos `files[]`. Acepta JPG, PNG y WebP, hasta 5 archivos y 25 MiB combinados, con un máximo de 10 MiB por archivo. El servidor comprueba el tipo real y las dimensiones, y conserva los bytes originales sin recomprimir ni cambiar la resolución. La respuesta contiene la ruta pública, el formato, el peso y las dimensiones; esa ruta puede guardarse en imágenes de producto, categorías o portadas de blog. `GET /api/v1/media/images/{filename}` sirve la imagen con una URL versionada e inmutable.
+`POST /api/v1/admin/media/images` recibe `multipart/form-data` con uno o más campos `files[]`. Requiere sesión administrativa, token CSRF y uno de los permisos de categorías, productos o blog. Acepta JPG, PNG y WebP, hasta 5 archivos y 25 MiB combinados, con un máximo de 10 MiB por archivo y 50 megapíxeles por imagen. El backend comprueba el contenido real y sube cada archivo al folder configurado en Cloudinary. La respuesta conserva el contrato `{name, url, mime_type, size_bytes, width, height}`, donde `url` es la URL HTTPS de entrega de Cloudinary. El frontend guarda esa referencia en el campo de imagen correspondiente; la base de datos solo conserva URL y texto alternativo, nunca bytes. El navegador carga la imagen directamente desde Cloudinary.
 
-Los archivos quedan en `backend/storage/images`, fuera de la raíz pública, y se sirven mediante la API. Asegura que PHP pueda escribir en `backend/storage`. La configuración de PHP debe permitir al menos `upload_max_filesize=10M`, `post_max_size=26M` y `max_file_uploads=5`; los límites de la aplicación siguen siendo obligatorios aunque estos valores sean mayores.
+No se requiere una tabla nueva ni migración. Los campos de categoría, producto y blog ya almacenan referencias de imagen; sus validaciones admiten URLs HTTPS de `res.cloudinary.com` (además de rutas relativas del sitio para recursos locales existentes). El endpoint histórico `GET /api/v1/media/images/{filename}` ya no almacena ni sirve imágenes locales. Configura PHP con `upload_max_filesize=10M`, `post_max_size=26M` y `max_file_uploads=5`; los límites de aplicación siguen siendo obligatorios.
 
 ### Pedidos manuales
 
@@ -351,7 +367,20 @@ Cancelar o reembolsar revoca los accesos. Al marcar un pedido como `reembolsado`
 
 ### Gestión de productos e inventario
 
-Las categorías aceptan `name`, `slug`, `parent_id`, `description`, `image`, `meta_title`, `meta_description` y `order`.
+#### Cómo escribir un `slug`
+
+El `slug` es el identificador legible que aparece en la URL pública del recurso. Debe ser único dentro de su tipo y conviene conservarlo después de publicar el recurso para no cambiar sus enlaces. Escríbelo en minúsculas, sin tildes, espacios ni signos de puntuación; usa guiones para separar palabras. Ejemplos:
+
+| Recurso | Nombre o título | `slug` |
+| --- | --- | --- |
+| Categoría | Serie | `serie` |
+| Categoría | Serie Navidad | `serie-navidad` |
+| Producto | Blusa Lila | `blusa-lila` |
+| Artículo del blog | Nueva colección de verano | `nueva-coleccion-de-verano` |
+
+En categorías se envía en `slug`, en productos también en `slug` y en artículos del blog en `slug`. Por ejemplo, una categoría con slug `serie` se puede usar como filtro del catálogo con `?category=serie`; un producto y un artículo se consultan con sus respectivas rutas `/{slug}`. Revisa la referencia OpenAPI (`backend/public/docs/openapi.json`) para los límites de longitud y los contratos completos.
+
+Las categorías aceptan `name`, `slug`, `parent_id`, `description`, `image`, `meta_title`, `meta_description` y `order`. Para cambiar el estado usa `PATCH /api/v1/admin/categories/{id}` con `{"active": true}` para activar o `{"active": false}` para desactivar. El `PUT` de edición conserva el estado actual y las categorías nuevas se crean activas.
 
 Las imágenes de categorías y productos se cargan con `POST /api/v1/admin/catalog/images` como `multipart/form-data`, usando el campo `file`. Requiere sesión administrativa, token CSRF y al menos uno de estos permisos: `categorias.gestionar`, `productos.crear` o `productos.editar`. Acepta JPEG, PNG y WebP de hasta 5 MiB y 50 megapíxeles. El backend valida el MIME y las dimensiones, genera un nombre aleatorio y conserva los bytes originales sin recodificar. La respuesta incluye una ruta como `/media/catalog/<nombre>`, que se guarda en `image` de la categoría o en `path` de `images` del producto.
 
