@@ -153,3 +153,10 @@ export interface ProductosPaginados {
     total: number;
   };
 }
+
+export interface MetricasProductos {
+  total_products: number;
+  active_products: number;
+  physical_products: number;
+  digital_products: number;
+}

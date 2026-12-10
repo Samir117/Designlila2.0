@@ -1,4 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
+import { finalize } from 'rxjs';
 import { AppPageHeaderComponent } from '../../../../../shared/components/organisms/app-page-header/app-page-header.component';
 import { AppCardComponent } from '../../../../../shared/components/molecules/app-card/app-card.component';
 import { AppTableComponent } from '../../../../../shared/components/molecules/app-table/app-table.component';
@@ -8,7 +9,7 @@ import { AppAlertService } from '../../../../../shared/services/app-alert.servic
 import { AppInputComponent } from '../../../../../shared/components/atoms/app-input/app-input.component';
 import { ProductosService } from '../../services/productos.service';
 import { MensajeErrorService } from '../../../../../core/api/mensaje-error.service';
-import { ProductoAdminListado } from '../../modelos/producto.models';
+import type { MetricasProductos, ProductoAdminListado } from '../../modelos/producto.models';
 import { AppBadgeComponent } from '../../../../../shared/components/atoms/app-badge/app-badge.component';
 import { ProductEditModal } from '../product-edit-modal/product-edit-modal';
 @Component({
@@ -30,10 +31,13 @@ import { ProductEditModal } from '../product-edit-modal/product-edit-modal';
 export class ProductsManagementComponent {
   private readonly alerts = inject(AppAlertService);
   protected readonly productos = signal<ProductoAdminListado[]>([]);
+  protected readonly metricas = signal<MetricasProductos | null>(null);
   protected readonly productoEnEdicion = signal<ProductoAdminListado | null>(null);
   protected readonly editando = signal(false);
   protected readonly errorProductos = signal<string | null>(null);
   protected readonly cargarPorductos = signal(false);
+  protected readonly cargandoMetricas = signal(false);
+  protected readonly errorMetricas = signal<string | null>(null);
   protected readonly productosApi = inject(ProductosService);
   private readonly mensajeError = inject(MensajeErrorService);
 
@@ -49,6 +53,7 @@ export class ProductsManagementComponent {
 
   ngOnInit(): void {
     this.listarProductos();
+    this.cargarMetricas();
   }
   protected abrirModal(): void {
     this.editando.set(true);
@@ -92,5 +97,17 @@ export class ProductsManagementComponent {
         this.errorProductos.set(this.mensajeError.obtener(error));
       },
     });
+  }
+
+  protected cargarMetricas(): void {
+    this.errorMetricas.set(null);
+    this.cargandoMetricas.set(true);
+    this.productosApi
+      .getMetricas()
+      .pipe(finalize(() => this.cargandoMetricas.set(false)))
+      .subscribe({
+        next: (metricas) => this.metricas.set(metricas),
+        error: (error: unknown) => this.errorMetricas.set(this.mensajeError.obtener(error)),
+      });
   }
 }

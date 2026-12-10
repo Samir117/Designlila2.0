@@ -5,9 +5,24 @@
   />
 
   <div class="container-cards">
-    <app-card><app-page-header eyebrow="Total Productos" title="" /></app-card>
-    <app-card><app-page-header eyebrow="Productos Fisicos" title="" /></app-card>
-    <app-card><app-page-header eyebrow="Productos Digitales" title="" /></app-card>
+    <app-card>
+      <app-page-header
+        eyebrow="Total Productos"
+        [title]="metricas()?.total_products?.toString() ?? '—'"
+      />
+    </app-card>
+    <app-card>
+      <app-page-header
+        eyebrow="Productos Fisicos"
+        [title]="metricas()?.physical_products?.toString() ?? '-'"
+      />
+    </app-card>
+    <app-card>
+      <app-page-header
+        eyebrow="Productos Digitales"
+        [title]="metricas()?.digital_products?.toString() ?? '-'"
+      />
+    </app-card>
   </div>
   <app-card>
     <div class="contenedor-productos">

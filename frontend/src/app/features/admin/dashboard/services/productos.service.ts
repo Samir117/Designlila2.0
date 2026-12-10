@@ -6,6 +6,7 @@ import type {
   ProductoAdminDetalle,
   ProductoGuardado,
   ProductosPaginados,
+  MetricasProductos,
 } from '../modelos/producto.models';
 import { ApiService } from '../../../../core/api/api.service';
 @Injectable({ providedIn: 'root' })
@@ -28,7 +29,10 @@ export class ProductosService {
   }
 
   editarProducto(id: number, producto: ProductoCreacion): Observable<ProductoGuardado> {
-    return this.adminApi.put<ProductoCreacion, ProductoGuardado>(`${this.endpoint}/${id}`, producto);
+    return this.adminApi.put<ProductoCreacion, ProductoGuardado>(
+      `${this.endpoint}/${id}`,
+      producto,
+    );
   }
 
   cambiarEstado(id: number, active: boolean): Observable<{ active: boolean }> {
@@ -36,5 +40,9 @@ export class ProductosService {
       `${this.endpoint}/${id}/status`,
       { active },
     );
+  }
+
+  getMetricas(): Observable<MetricasProductos> {
+    return this.api.get<MetricasProductos>('/admin/metrics');
   }
 }
