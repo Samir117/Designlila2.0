@@ -1426,6 +1426,49 @@
         }
       }
     },
+    "/api/v1/admin/products/{id}/status": {
+      "parameters": [
+        { "$ref": "#/components/parameters/Id" }
+      ],
+      "patch": {
+        "tags": ["AdministraciÃ³n Â· CatÃ¡logo"],
+        "summary": "Activar o desactivar un producto",
+        "operationId": "setAdminProductStatus",
+        "description": "Permiso requerido: productos.editar. EnvÃ­a active=true para mostrar el producto en la tienda o active=false para ocultarlo.",
+        "security": [{ "csrfToken": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ProductStatusPatch" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Estado del producto actualizado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    { "$ref": "#/components/schemas/SuccessEnvelope" },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": { "$ref": "#/components/schemas/ProductStatusData" }
+                      },
+                      "required": ["data"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": { "$ref": "#/components/responses/Error" },
+          "5XX": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
     "/api/v1/admin/products/{id}/digital-files": {
       "parameters": [
         {
@@ -2944,7 +2987,7 @@
         ],
         "summary": "Consultar métricas del panel",
         "operationId": "getAdminMetrics",
-        "description": "Permiso requerido: metricas.ver.",
+        "description": "Permiso requerido: metricas.ver. `data` incluye `total_products` (todos los productos), `physical_products` y `digital_products` (ambos cuentan activos e inactivos) y `active_products` (solo productos con estado activo).",
         "responses": {
           "200": {
             "description": "Solicitud exitosa.",
@@ -3913,6 +3956,7 @@
           },
           "images": {
             "type": "array",
+            "description": "Al actualizar un producto, esta lista reemplaza su galerÃ­a. Los assets de Cloudinary que se quiten se eliminan si ningÃºn producto, categorÃ­a o artÃ­culo del blog los referencia.",
             "items": {
               "$ref": "#/components/schemas/ProductImageInput"
             }
@@ -3923,6 +3967,20 @@
               "$ref": "#/components/schemas/ProductVariantInput"
             }
           }
+        }
+      },
+      "ProductStatusPatch": {
+        "type": "object",
+        "required": ["active"],
+        "properties": {
+          "active": { "type": "boolean" }
+        }
+      },
+      "ProductStatusData": {
+        "type": "object",
+        "required": ["active"],
+        "properties": {
+          "active": { "type": "boolean" }
         }
       },
       "BlogPostInput": {
@@ -7366,13 +7424,25 @@
           },
           "active_products": {
             "type": "integer"
+          },
+          "total_products": {
+            "type": "integer"
+          },
+          "physical_products": {
+            "type": "integer"
+          },
+          "digital_products": {
+            "type": "integer"
           }
         },
         "required": [
           "orders",
           "approved_payments_total",
           "customers",
-          "active_products"
+          "active_products",
+          "total_products",
+          "physical_products",
+          "digital_products"
         ]
       },
       "TopSellingProduct": {

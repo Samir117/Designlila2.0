@@ -1,0 +1,200 @@
+<app-modal [open]="open()" title="Editar producto" size="large" (close)="closeModal()">
+  @if (isLoading()) {
+    <p class="product-edit-modal__status" role="status">Cargando producto…</p>
+  } @else if (detalle()) {
+    <form class="product-edit-modal" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <div class="product-edit-modal__fields">
+        <app-input
+          id="edit-product-name"
+          label="Nombre"
+          formControlName="name"
+          [required]="true"
+          [validationControl]="form.controls.name"
+        />
+        <app-input
+          id="edit-product-sku"
+          label="SKU"
+          formControlName="sku"
+          [required]="true"
+          [validationControl]="form.controls.sku"
+        />
+        <app-input
+          id="edit-product-slug"
+          label="Slug"
+          hint="URL en minúsculas y separada por guiones. Ej.: blusa-lila."
+          formControlName="slug"
+          [required]="true"
+          [validationControl]="form.controls.slug"
+        />
+        <app-select
+          id="edit-product-category"
+          label="Categoría"
+          formControlName="category_id"
+          placeholder="Sin categoría"
+          [options]="categoryOptions()"
+          [disabled]="isLoadingCategories()"
+        />
+        <app-input
+          id="edit-product-price"
+          label="Precio"
+          type="number"
+          formControlName="price"
+          [required]="true"
+          [validationControl]="form.controls.price"
+        />
+        <app-input
+          id="edit-product-sale-price"
+          label="Precio de oferta"
+          type="number"
+          formControlName="sale_price"
+          [validationControl]="form.controls.sale_price"
+        />
+        <app-input
+          id="edit-product-minimum-stock"
+          label="Stock mínimo"
+          type="number"
+          formControlName="minimum_stock"
+          [min]="'0'"
+          [validationControl]="form.controls.minimum_stock"
+        />
+        <app-input
+          id="edit-product-weight"
+          label="Peso (kg)"
+          type="number"
+          formControlName="weight"
+          [validationControl]="form.controls.weight"
+        />
+        <app-textarea
+          id="edit-product-short-description"
+          label="Descripción corta"
+          formControlName="short_description"
+          [rows]="2"
+        />
+        <app-textarea
+          id="edit-product-description"
+          label="Descripción"
+          formControlName="description"
+          [rows]="4"
+        />
+        <app-input
+          id="edit-product-meta-title"
+          label="Título meta"
+          formControlName="meta_title"
+          [validationControl]="form.controls.meta_title"
+        />
+        <app-textarea
+          id="edit-product-meta-description"
+          label="Descripción meta"
+          formControlName="meta_description"
+          [rows]="3"
+          [maxLength]="320"
+        />
+      </div>
+
+      <div class="product-edit-modal__toggles">
+        <app-toggle
+          id="edit-product-stock-control"
+          label="Controlar stock"
+          hint="El inventario inicial se gestiona desde los ajustes de inventario."
+          formControlName="stock_control"
+          [disabled]="detalle()?.tipo_entrega === 'digital'"
+        />
+        <app-toggle
+          id="edit-product-featured"
+          label="Producto destacado"
+          hint="Resalta el producto en la tienda."
+          formControlName="featured"
+        />
+        <app-toggle
+          id="edit-product-active"
+          label="Producto visible en la tienda"
+          hint="Al desactivarlo, deja de aparecer en el catálogo público."
+          formControlName="active"
+        />
+      </div>
+
+      <section class="product-edit-modal__gallery" aria-labelledby="edit-product-gallery-title">
+        <div>
+          <h3 id="edit-product-gallery-title">Portada y galería</h3>
+          <p>Selecciona una portada, agrega fotos o elimina las que ya no necesites. Máximo 20 imágenes.</p>
+        </div>
+        @if (maxNewImages() > 0) {
+          <app-image-upload
+            id="edit-product-image-upload"
+            title="Agregar fotos"
+            loadedMessage="La imagen ya se agregó a la galería"
+            emptyMessage="Las imágenes se guardarán en Cloudinary"
+            [maxFiles]="maxNewImages()"
+            [showUploadedImages]="false"
+            (imagesUploaded)="onImagesUploaded($event)"
+            (uploadingChange)="onImageUploadStateChange($event)"
+          />
+        } @else {
+          <p class="product-edit-modal__status" role="status">Llegaste al límite de 20 imágenes. Elimina alguna para agregar otra.</p>
+        }
+        @if (galleryImages().length > 0) {
+          <div class="product-edit-modal__image-list" role="group" aria-label="Imágenes del producto">
+            @for (image of galleryImages(); track image.url; let index = $index) {
+              <article class="product-edit-modal__image-card" [class.product-edit-modal__image-card--cover]="coverImageUrl() === image.url">
+                <img [src]="image.url" [alt]="image.alt || 'Imagen del producto'" />
+                <label class="product-edit-modal__cover-choice" [for]="'product-cover-' + index">
+                  <input
+                    [id]="'product-cover-' + index"
+                    type="radio"
+                    name="product-cover-image"
+                    [checked]="coverImageUrl() === image.url"
+                    (change)="selectCover(image.url)"
+                  />
+                  <span>{{ coverImageUrl() === image.url ? 'Portada' : 'Galería' }}</span>
+                </label>
+                <app-button
+                  variant="soft"
+                  label=""
+                  [iconOnly]="true"
+                  icon="trash-2"
+                  [ariaLabel]="'Eliminar imagen ' + (index + 1)"
+                  [disabled]="isSaving() || isUploadingImages()"
+                  (click)="removeGalleryImage(image.url)"
+                />
+              </article>
+            }
+          </div>
+        } @else {
+          <p class="product-edit-modal__status" role="status">Este producto aún no tiene imágenes.</p>
+        }
+        @if (imageUploadError()) {
+          <app-error-message [message]="imageUploadError()!" />
+        }
+      </section>
+
+      @if (isLoadingCategories()) {
+        <p class="product-edit-modal__status" role="status">Cargando categorías…</p>
+      }
+      @if (categoryError()) {
+        <app-error-message [message]="categoryError()!" />
+      }
+      @if (errorMessage()) {
+        <app-error-message [message]="errorMessage()!" />
+      }
+
+      <div class="product-edit-modal__actions">
+        <app-button
+          variant="outline"
+          label="Cancelar"
+          type="button"
+          [disabled]="isSaving() || isUploadingImages()"
+          (click)="closeModal()"
+        />
+        <app-button
+          label="Guardar cambios"
+          icon="check"
+          type="submit"
+          [loading]="isSaving()"
+          [disabled]="isSaving() || isLoadingCategories() || isUploadingImages()"
+        />
+      </div>
+    </form>
+  } @else if (errorMessage()) {
+    <app-error-message [message]="errorMessage()!" />
+  }
+</app-modal>

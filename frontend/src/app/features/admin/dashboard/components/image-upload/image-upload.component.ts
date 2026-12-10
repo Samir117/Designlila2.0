@@ -19,7 +19,12 @@ const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 export class ImageUploadComponent {
   readonly id = input('image-upload');
   readonly maxFiles = input(5);
+  readonly showUploadedImages = input(true);
+  readonly title = input('Imagen de la categoría');
+  readonly loadedMessage = input('Ya puedes guardar la categoría');
+  readonly emptyMessage = input('Se guardará en Cloudinary y se mostrará en la categoría');
   readonly imagesUploaded = output<ImagenSubida[]>();
+  readonly uploadingChange = output<boolean>();
 
   protected readonly isUploading = signal(false);
   protected readonly errorMessage = signal('');
@@ -31,6 +36,10 @@ export class ImageUploadComponent {
   reset(): void {
     this.uploadedImages.set([]);
     this.errorMessage.set('');
+  }
+
+  removeImage(url: string): void {
+    this.uploadedImages.update((images) => images.filter((image) => image.url !== url));
   }
 
   protected handleSelection(event: Event): void {
@@ -64,9 +73,15 @@ export class ImageUploadComponent {
     }
 
     this.isUploading.set(true);
+    this.uploadingChange.emit(true);
     this.imageService
       .subirImagenes(files)
-      .pipe(finalize(() => this.isUploading.set(false)))
+      .pipe(
+        finalize(() => {
+          this.isUploading.set(false);
+          this.uploadingChange.emit(false);
+        }),
+      )
       .subscribe({
         next: (images) => {
           this.uploadedImages.update((current) => [...current, ...images]);

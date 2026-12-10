@@ -2,3 +2,29 @@
   display: block;
   width: 100%;
 }
+
+.container-cards {
+  display: flex;
+  grid-template-columns: auto;
+  gap: var(--space-4);
+}
+
+.contenedor-padre {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.header-productos {
+  display: flex;
+  justify-content: space-between;
+}
+.contenedor-productos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.contenedor-search {
+  width: 50%;
+}

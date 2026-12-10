@@ -76,7 +76,16 @@ final class AdminService
         ]);
     }
 
-    /** @return array<string, mixed> */
+    /** @return array{
+     *   orders:array{total:int,pending_payment:int,paid:int,preparing:int,ready_to_ship:int,shipped:int,delivered:int,cancelled:int},
+     *   approved_payments_total:string,
+     *   customers:int,
+     *   active_products:int,
+     *   total_products:int,
+     *   physical_products:int,
+     *   digital_products:int
+     * }
+     */
     public static function metrics(): array
     {
         $pdo = Connection::get();
@@ -96,13 +105,22 @@ final class AdminService
              FROM pagos WHERE estado = 'aprobado'"
         )->fetch();
         $customers = (int) $pdo->query('SELECT COUNT(*) FROM clientes')->fetchColumn();
-        $products = (int) $pdo->query('SELECT COUNT(*) FROM productos WHERE estado = 1')->fetchColumn();
+        $products = $pdo->query(
+            "SELECT COUNT(*) AS total_products,
+                    COALESCE(SUM(estado = 1), 0) AS active_products,
+                    COALESCE(SUM(tipo_entrega = 'fisico'), 0) AS physical_products,
+                    COALESCE(SUM(tipo_entrega = 'digital'), 0) AS digital_products
+             FROM productos"
+        )->fetch() ?: [];
 
         return [
             'orders' => array_map(static fn ($value): int => (int) ($value ?? 0), $orders ?: []),
             'approved_payments_total' => (string) ($payments['approved_total'] ?? '0.00'),
             'customers' => $customers,
-            'active_products' => $products,
+            'active_products' => (int) ($products['active_products'] ?? 0),
+            'total_products' => (int) ($products['total_products'] ?? 0),
+            'physical_products' => (int) ($products['physical_products'] ?? 0),
+            'digital_products' => (int) ($products['digital_products'] ?? 0),
         ];
     }
 

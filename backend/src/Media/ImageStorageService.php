@@ -78,6 +78,71 @@ final class ImageStorageService
         throw new HttpException('Las imágenes se sirven directamente desde Cloudinary.', 404);
     }
 
+    public static function deleteCloudinaryImage(string $url): void
+    {
+        $publicId = self::publicIdFromUrl($url);
+        if ($publicId === null) {
+            return;
+        }
+
+        try {
+            $result = self::client()->uploadApi()->destroy($publicId, [
+                'invalidate' => true,
+                'resource_type' => 'image',
+                'type' => 'upload',
+            ]);
+            if (!in_array($result['result'] ?? null, ['ok', 'not found'], true)) {
+                error_log('[cloudinary delete] Cloudinary did not confirm asset deletion.');
+            }
+        } catch (\Throwable $exception) {
+            error_log('[cloudinary delete] ' . $exception->getMessage());
+        }
+    }
+
+    private static function publicIdFromUrl(string $url): ?string
+    {
+        $cloudName = Env::get('CLOUDINARY_CLOUD_NAME');
+        $parts = parse_url($url);
+        if (
+            !$cloudName
+            || !is_array($parts)
+            || strtolower((string) ($parts['host'] ?? '')) !== 'res.cloudinary.com'
+        ) {
+            return null;
+        }
+
+        $segments = array_values(array_filter(
+            explode('/', rawurldecode((string) ($parts['path'] ?? ''))),
+            static fn (string $segment): bool => $segment !== '',
+        ));
+        if (
+            count($segments) < 5
+            || $segments[0] !== $cloudName
+            || $segments[1] !== 'image'
+            || $segments[2] !== 'upload'
+        ) {
+            return null;
+        }
+
+        $publicIdSegments = array_slice($segments, 3);
+        if (preg_match('/^v\d+$/', $publicIdSegments[0]) === 1) {
+            array_shift($publicIdSegments);
+        }
+        if ($publicIdSegments === []) {
+            return null;
+        }
+
+        $last = array_key_last($publicIdSegments);
+        $publicIdSegments[$last] = (string) preg_replace('/\.[a-z0-9]+$/i', '', $publicIdSegments[$last]);
+        $publicId = implode('/', $publicIdSegments);
+        $folder = trim(Env::get('CLOUDINARY_FOLDER', 'design-lila') ?? 'design-lila', '/');
+        if ($folder !== '' && !str_starts_with($publicId, $folder . '/')) {
+            return null;
+        }
+
+        return $publicId;
+    }
+
     private static function client(): Cloudinary
     {
         $cloudName = Env::get('CLOUDINARY_CLOUD_NAME');

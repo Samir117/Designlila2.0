@@ -1,0 +1,308 @@
+<app-modal [open]="open()" title="Nuevo producto" size="large" (close)="closeModal()">
+  <form class="nuevo-producto" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <section class="nuevo-producto__section" aria-labelledby="product-basic-title">
+      <div class="nuevo-producto__section-header">
+        <h3 id="product-basic-title">Información del producto</h3>
+        <p>Completa los datos que se mostrarán en la tienda.</p>
+      </div>
+
+      <div class="nuevo-producto__grid">
+        <app-input
+          id="product-name"
+          label="Nombre"
+          formControlName="name"
+          placeholder="Ej.: Blusa Lila"
+          [required]="true"
+          [validationControl]="form.controls.name"
+        />
+        <app-input
+          id="product-sku"
+          label="SKU"
+          formControlName="sku"
+          placeholder="Ej.: BLU-LIL-001"
+          [required]="true"
+          [validationControl]="form.controls.sku"
+        />
+        <app-input
+          id="product-slug"
+          label="Slug"
+          formControlName="slug"
+          hint="URL del producto en minúsculas y separada con guiones. Ej.: blusa-lila."
+          [required]="true"
+          [validationControl]="form.controls.slug"
+        />
+
+        <app-select
+          id="product-category"
+          label="Categoría"
+          formControlName="category_id"
+          placeholder="Sin categoría"
+          hint="Solo se muestran categorías activas."
+          [options]="categoryOptions()"
+        />
+        @if (isLoadingCategories()) {
+          <p class="nuevo-producto__hint" role="status">Cargando categorías…</p>
+        }
+        @if (categoryError()) {
+          <app-error-message [message]="categoryError()" />
+        }
+
+        <app-input
+          id="product-short-description"
+          label="Descripción corta"
+          formControlName="short_description"
+          placeholder="Resumen para las tarjetas de producto"
+          [validationControl]="form.controls.short_description"
+        />
+        <app-textarea
+          id="product-description"
+          label="Descripción"
+          formControlName="description"
+          placeholder="Describe los detalles del producto"
+          [rows]="4"
+        />
+      </div>
+    </section>
+
+    <section class="nuevo-producto__section" aria-labelledby="product-pricing-title">
+      <div class="nuevo-producto__section-header">
+        <h3 id="product-pricing-title">Precio y entrega</h3>
+        <p>Los precios se envían como cadenas decimales para conservar sus centavos.</p>
+      </div>
+      <div class="nuevo-producto__grid nuevo-producto__grid--three">
+        <app-input
+          id="product-price"
+          label="Precio"
+          type="number"
+          formControlName="price"
+          placeholder="0.00"
+          [required]="true"
+          [validationControl]="form.controls.price"
+        />
+        <app-input
+          id="product-sale-price"
+          label="Precio de oferta"
+          type="number"
+          formControlName="sale_price"
+          placeholder="Opcional"
+          [validationControl]="form.controls.sale_price"
+        />
+        <app-select
+          id="product-delivery-type"
+          label="Tipo de entrega"
+          formControlName="delivery_type"
+          [options]="deliveryTypes"
+        />
+        <app-input
+          id="product-weight"
+          label="Peso (kg)"
+          type="number"
+          formControlName="weight"
+          placeholder="Opcional"
+          [validationControl]="form.controls.weight"
+        />
+      </div>
+    </section>
+
+    <section class="nuevo-producto__section" aria-labelledby="product-inventory-title">
+      <div class="nuevo-producto__section-header">
+        <h3 id="product-inventory-title">Inventario</h3>
+        <p>El stock inicial se registra después desde los ajustes de inventario.</p>
+      </div>
+      <div class="nuevo-producto__grid nuevo-producto__grid--three">
+        <app-select
+          id="product-inventory-mode"
+          label="Control de inventario"
+          formControlName="inventory_mode"
+          [options]="inventoryModes"
+        />
+        @if (form.controls.inventory_mode.value === 'simple') {
+          <app-input
+            id="product-minimum-stock"
+            label="Stock mínimo"
+            type="number"
+            formControlName="minimum_stock"
+            [min]="'0'"
+            [validationControl]="form.controls.minimum_stock"
+          />
+        }
+        <app-toggle
+          id="product-stock-control"
+          label="Controlar stock"
+          hint="Los productos digitales no controlan stock."
+          formControlName="stock_control"
+          [disabled]="form.controls.delivery_type.value === 'digital'"
+        />
+      </div>
+
+      @if (form.controls.inventory_mode.value === 'variantes') {
+        <div class="nuevo-producto__variants" formArrayName="variants">
+          <div class="nuevo-producto__variants-header">
+            <div>
+              <h4>Variantes del producto</h4>
+              <p>Agrega un registro por combinación, por ejemplo cada talla o color.</p>
+            </div>
+            <app-button
+              label="Agregar variante"
+              icon="plus"
+              type="button"
+              variant="outline"
+              (click)="addVariant()"
+            />
+          </div>
+
+          @for (variant of variants.controls; track $index; let index = $index) {
+            <fieldset class="nuevo-producto__variant" [formGroupName]="index">
+              <legend>Variante {{ index + 1 }}</legend>
+              <div class="nuevo-producto__grid nuevo-producto__grid--variant">
+                <app-input
+                  [id]="'variant-sku-' + index"
+                  label="SKU de variante"
+                  formControlName="sku"
+                  [required]="true"
+                  [validationControl]="variant.controls.sku"
+                />
+                <app-input
+                  [id]="'variant-name-' + index"
+                  label="Nombre"
+                  formControlName="name"
+                  placeholder="Ej.: Talla M"
+                  [required]="true"
+                  [validationControl]="variant.controls.name"
+                />
+                <app-input
+                  [id]="'variant-attribute-name-' + index"
+                  label="Atributo"
+                  formControlName="attributeName"
+                  placeholder="Ej.: talla"
+                />
+                <app-input
+                  [id]="'variant-attribute-value-' + index"
+                  label="Valor del atributo"
+                  formControlName="attributeValue"
+                  placeholder="Ej.: M"
+                />
+                <app-input
+                  [id]="'variant-price-' + index"
+                  label="Precio propio (opcional)"
+                  type="number"
+                  formControlName="price"
+                  placeholder="Usa el precio del producto"
+                  [validationControl]="variant.controls.price"
+                />
+                <app-input
+                  [id]="'variant-minimum-stock-' + index"
+                  label="Stock mínimo"
+                  type="number"
+                  formControlName="minimumStock"
+                  [min]="'0'"
+                  [validationControl]="variant.controls.minimumStock"
+                />
+              </div>
+              <app-button
+                label="Eliminar variante"
+                icon="trash-2"
+                type="button"
+                variant="soft"
+                (click)="removeVariant(index)"
+              />
+            </fieldset>
+          }
+          @if (variantError()) {
+            <p class="nuevo-producto__error" role="alert">{{ variantError() }}</p>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="nuevo-producto__section" aria-labelledby="product-images-title">
+      <div class="nuevo-producto__section-header">
+        <h3 id="product-images-title">Imágenes</h3>
+        <p>Se suben a Cloudinary; el producto guarda las URL de entrega.</p>
+      </div>
+      <app-image-upload
+        id="product-image-upload"
+        [maxFiles]="5"
+        title="Imágenes del producto"
+        loadedMessage="Puedes elegir la portada y agregar imágenes a la galería"
+        emptyMessage="Se guardarán en Cloudinary y se mostrarán en la ficha del producto"
+        (imagesUploaded)="onImagesUploaded($event)"
+        (uploadingChange)="onImageUploadStateChange($event)"
+      />
+      @if (uploadedImages().length > 0) {
+        <fieldset class="nuevo-producto__image-choices">
+          <legend>Portada y galería</legend>
+          <p class="nuevo-producto__hint">Elige una imagen de portada. Las demás se mostrarán en la galería.</p>
+          <div class="nuevo-producto__image-grid">
+            @for (image of uploadedImages(); track image.url) {
+              <label class="nuevo-producto__image-choice" [class.nuevo-producto__image-choice--cover]="coverImageUrl() === image.url">
+                <img [src]="image.url" [alt]="'Vista previa de ' + image.name" />
+                <span class="nuevo-producto__image-choice-info">
+                  <input
+                    type="radio"
+                    name="product-cover-image"
+                    [value]="image.url"
+                    [checked]="coverImageUrl() === image.url"
+                    (change)="selectCoverImage(image.url)"
+                  />
+                  <span>{{ coverImageUrl() === image.url ? 'Portada' : 'Galería' }}</span>
+                </span>
+              </label>
+            }
+          </div>
+        </fieldset>
+      }
+      @if (isUploadingImages()) {
+        <p class="nuevo-producto__hint" role="status">Espera a que termine la carga de imágenes antes de crear el producto.</p>
+      }
+    </section>
+
+    <section class="nuevo-producto__section" aria-labelledby="product-seo-title">
+      <div class="nuevo-producto__section-header">
+        <h3 id="product-seo-title">Visibilidad y SEO</h3>
+      </div>
+      <div class="nuevo-producto__grid">
+        <app-toggle
+          id="product-featured"
+          label="Producto destacado"
+          hint="Permite resaltarlo en la tienda."
+          formControlName="featured"
+        />
+        <app-input
+          id="product-meta-title"
+          label="Título meta"
+          formControlName="meta_title"
+          [validationControl]="form.controls.meta_title"
+        />
+        <app-textarea
+          id="product-meta-description"
+          label="Descripción meta"
+          formControlName="meta_description"
+          [rows]="3"
+          [maxLength]="320"
+        />
+      </div>
+    </section>
+
+    @if (submitError()) {
+      <app-error-message [message]="submitError()" />
+    }
+
+    <div class="nuevo-producto__actions">
+      <app-button
+        label="Cancelar"
+        type="button"
+        variant="outline"
+        [disabled]="isSaving() || isUploadingImages()"
+        (click)="closeModal()"
+      />
+      <app-button
+        label="Crear producto"
+        icon="plus"
+        type="submit"
+        [loading]="isSaving()"
+        [disabled]="isSaving() || isUploadingImages()"
+      />
+    </div>
+  </form>
+</app-modal>

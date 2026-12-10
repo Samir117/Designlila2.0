@@ -1,0 +1,95 @@
+.product-edit-modal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.product-edit-modal__fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.product-edit-modal__toggles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  padding-block: var(--space-3);
+}
+
+.product-edit-modal__gallery {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.product-edit-modal__gallery h3 {
+  margin: 0;
+  color: var(--color-ink, #30283a);
+  font-size: 1rem;
+}
+
+.product-edit-modal__gallery p,
+.product-edit-modal__status {
+  margin: 0;
+  color: var(--color-ink-muted, #716a79);
+  font-size: 0.875rem;
+}
+
+.product-edit-modal__image-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  gap: var(--space-3);
+}
+
+.product-edit-modal__image-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-2);
+  overflow: hidden;
+  border: 1px solid var(--color-border, #e9e3ed);
+  border-radius: var(--radius-card, 0.9rem);
+  padding: var(--space-2);
+  background: var(--color-surface, #fff);
+}
+
+.product-edit-modal__image-card--cover {
+  border-color: var(--color-primary, #8f5caa);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary, #8f5caa) 18%, transparent);
+}
+
+.product-edit-modal__image-card > img {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: calc(var(--radius-card, 0.9rem) - 0.25rem);
+  object-fit: cover;
+}
+
+.product-edit-modal__cover-choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-ink, #30283a);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.product-edit-modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+@media (max-width: 48rem) {
+  .product-edit-modal__fields,
+  .product-edit-modal__toggles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .product-edit-modal__actions {
+    flex-direction: column-reverse;
+  }
+}

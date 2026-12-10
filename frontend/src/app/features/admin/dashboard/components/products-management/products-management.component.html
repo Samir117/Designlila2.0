@@ -1,1 +1,65 @@
-<h1>AQUI LA GESTION DE PRODUCTOS</h1>
+<div class="contenedor-padre">
+  <app-page-header
+    title="Productos"
+    description="Gestiona inventario, precios y disponibilidad de productos"
+  />
+
+  <div class="container-cards">
+    <app-card><app-page-header eyebrow="Total Productos" title="" /></app-card>
+    <app-card><app-page-header eyebrow="Productos Fisicos" title="" /></app-card>
+    <app-card><app-page-header eyebrow="Productos Digitales" title="" /></app-card>
+  </div>
+  <app-card>
+    <div class="contenedor-productos">
+      <div class="header-productos">
+        <app-page-header title="Lista de productos" />
+
+        <app-button (click)="abrirModal()" icon="list-plus" label="Nuevo Producto" />
+      </div>
+      <div class="contenedor-search">
+        <app-input
+          id="search"
+          label="Buscar productos"
+          placeholder="Buscar aqui tu producto"
+          icon="search"
+        ></app-input>
+      </div>
+      <app-table [withCount]="true" [columns]="columnasProductos">
+        @for (producto of productos(); track producto.id) {
+          <tr>
+            <td>{{ producto.id }}</td>
+            <td>{{ producto.nombre }}</td>
+            <td>{{ producto.categoria }}</td>
+            <td>{{ producto.precio }}</td>
+            <td>{{ producto.in_stock }}</td>
+            <td>{{ producto.modo_inventario }}</td>
+            <td>
+              <app-badge
+                [variant]="producto.estado === 1 ? 'success' : 'danger'"
+                [label]="producto.estado === 1 ? 'Activo' : 'Inactivo'"
+              />
+            </td>
+            <td>
+              <app-button
+                variant="outline"
+                label=""
+                [iconOnly]="true"
+                icon="pencil"
+                ariaLabel="Editar producto"
+                (click)="abrirEdicion(producto)"
+              />
+            </td>
+          </tr>
+        }
+      </app-table>
+    </div>
+  </app-card>
+</div>
+
+<app-nuevo-producto-modal [open]="editando()" (close)="cerrarModal()" (saved)="productoCreado()" />
+<app-product-edit-modal
+  [open]="productoEnEdicion() !== null"
+  [producto]="productoEnEdicion()"
+  (close)="cerrarEdicion()"
+  (saved)="productoActualizado()"
+/>

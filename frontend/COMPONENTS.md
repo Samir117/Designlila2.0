@@ -595,3 +595,36 @@ export class ExampleComponent {
 ```
 
 Los errores se anuncian con `role="alert"`; las confirmaciones e información, con `role="status"`. Al confirmar una operación desde un modal, cierra primero el modal y luego llama a `success()` desde el componente que coordina la pantalla. La edición de categorías implementa ese flujo en `categoria-management`: el formulario y la petición PUT son responsabilidad de `categoria-edit-modal`, mientras que la pantalla actualiza la fila, cierra el modal y muestra la alerta compartida.
+
+## Modal de creación de productos
+
+`NuevoProductoModal` es standalone y vive en `src/app/features/admin/dashboard/components/nuevo-producto-modal/`. Su responsabilidad es mostrar y validar el formulario, consultar categorías activas, cargar imágenes y convertir los valores del formulario al contrato `ProductoCreacion`. No contiene la política HTTP: delega la creación en `ProductosService.crearProducto()`.
+
+La pantalla consumidora controla su apertura mediante `open` y escucha `close` y `saved`:
+
+```html
+<app-nuevo-producto-modal
+  [open]="productModalOpen()"
+  (close)="closeProductModal()"
+  (saved)="handleProductCreated($event)"
+/>
+```
+
+`ProductsManagementComponent` cierra el modal y muestra la alerta global al recibir el producto creado. Los errores de API se muestran dentro del modal con `AppErrorMessageComponent`.
+
+### Categorías e imágenes
+
+El selector llama `CategoriasService.listarActivas()`, que consulta `GET /api/v1/categories`, por lo que solo ofrece categorías activas sin exigir el permiso administrativo `categorias.gestionar`. El usuario ve el nombre y el formulario envía el ID numérico en `category_id`; puede dejarlo vacío si el producto no pertenece a una categoría.
+
+`app-image-upload` carga hasta cinco imágenes con el flujo de Cloudinary. El formulario muestra las vistas previas y permite elegir una como portada; las demás quedan en la galería. Cada resultado se envía como `images: [{ path, alt, primary, sort_order }]`: `path` contiene la URL HTTPS, solo la seleccionada lleva `primary: true` y `sort_order` conserva el orden de carga. El componente acepta `title`, `loadedMessage` y `emptyMessage` para adaptar sus textos a cada uso. No se requiere un cambio de esquema si el backend ya persiste la lista `images` con esos campos. La creación y el botón de cierre quedan bloqueados mientras una carga de imagen sigue en curso para no perder esas referencias.
+
+La edición se coordina desde `ProductsManagementComponent` y vive en `components/product-edit-modal/`. El modal consulta el detalle administrativo al abrirse, envía los cambios de información con `PUT /api/v1/admin/products/{id}` y actualiza la visibilidad mediante `PATCH /api/v1/admin/products/{id}/status` (`active: true|false`). En la galería se puede cambiar la portada, subir fotos a Cloudinary y eliminar imágenes existentes; si la galería cambió, el modal envía la lista completa con una sola imagen marcada `primary: true` y el orden actualizado. El backend borra de Cloudinary las imágenes quitadas cuando ya no están referenciadas por productos, categorías ni artículos del blog. Si no se modifica la galería, el campo `images` se omite para que el backend conserve las imágenes. Las variantes se conservan al omitirse del payload. El endpoint de estado requiere el permiso `productos.editar`.
+
+### Inventario simple y variantes
+
+- Para `inventory_mode: "simple"`, el formulario muestra `stock_control` y `minimum_stock`, envía `stock: 0` y omite `variants`. La cantidad inicial se registra después en el ajuste de inventario.
+- Para `inventory_mode: "variantes"`, se requiere al menos una variante. Cada registro captura SKU, nombre, un atributo opcional (por ejemplo `talla: "M"`), precio propio opcional y stock mínimo. El formulario envía `stock: 0`; el inventario inicial se registra después por los ajustes.
+- `delivery_type` admite `fisico` o `digital`. Al elegir `digital`, el control de stock se apaga y el payload envía `stock_control: false`.
+- El precio principal es obligatorio; el precio de oferta es opcional y el backend exige que sea menor al precio normal. Los valores monetarios se envían como cadenas decimales.
+
+El payload de creación está tipado en `src/app/features/admin/dashboard/modelos/producto.models.ts`; `ProductosService` hace el `POST /api/v1/admin/products` a través de `AdministradorApiService`, que obtiene y adjunta el token CSRF. Las categorías nuevas no se crean desde este modal: primero se registran en el módulo de categorías.

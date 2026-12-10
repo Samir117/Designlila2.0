@@ -1,0 +1,248 @@
+import { Component, computed, DestroyRef, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { finalize, of, switchMap } from 'rxjs';
+import { MensajeErrorService } from '../../../../../core/api/mensaje-error.service';
+import { AppButtonComponent } from '../../../../../shared/components/atoms/app-button/app-button.component';
+import { AppInputComponent } from '../../../../../shared/components/atoms/app-input/app-input.component';
+import { AppSelectComponent, type AppSelectOption } from '../../../../../shared/components/atoms/app-select/app-select.component';
+import { AppTextareaComponent } from '../../../../../shared/components/atoms/app-textarea/app-textarea.component';
+import { AppToggleComponent } from '../../../../../shared/components/atoms/app-toggle/app-toggle.component';
+import { AppErrorMessageComponent } from '../../../../../shared/components/molecules/app-error-message/app-error-message.component';
+import { AppModalComponent } from '../../../../../shared/components/molecules/app-modal/app-modal.component';
+import type { ImagenSubida } from '../../modelos/imagen.models';
+import type { ProductoAdminDetalle, ProductoAdminListado, ProductoCreacion } from '../../modelos/producto.models';
+import { CategoriasService } from '../../services/categorias.service';
+import { ImageUploadComponent } from '../image-upload/image-upload.component';
+import { ProductosService } from '../../services/productos.service';
+
+@Component({
+  selector: 'app-product-edit-modal',
+  standalone: true,
+  imports: [
+    AppModalComponent,
+    AppButtonComponent,
+    AppInputComponent,
+    AppSelectComponent,
+    AppTextareaComponent,
+    AppToggleComponent,
+    AppErrorMessageComponent,
+    ImageUploadComponent,
+    ReactiveFormsModule,
+  ],
+  templateUrl: './product-edit-modal.html',
+  styleUrl: './product-edit-modal.scss',
+})
+export class ProductEditModal {
+  readonly open = input(false);
+  readonly producto = input<ProductoAdminListado | null>(null);
+  readonly close = output<void>();
+  readonly saved = output<void>();
+
+  protected readonly isLoading = signal(false);
+  protected readonly isSaving = signal(false);
+  protected readonly isLoadingCategories = signal(false);
+  protected readonly errorMessage = signal<string | null>(null);
+  protected readonly categoryError = signal<string | null>(null);
+  protected readonly categoryOptions = signal<readonly AppSelectOption[]>([]);
+  protected readonly detalle = signal<ProductoAdminDetalle | null>(null);
+  protected readonly galleryImages = signal<Array<{ url: string; alt: string; isNew: boolean }>>([]);
+  protected readonly coverImageUrl = signal<string | null>(null);
+  protected readonly imageGalleryChanged = signal(false);
+  protected readonly imageUploadError = signal<string | null>(null);
+  protected readonly isUploadingImages = signal(false);
+  protected readonly maxNewImages = computed(() => Math.max(
+    0,
+    20 - this.galleryImages().filter((image) => !image.isNew).length,
+  ));
+
+  protected readonly form = new FormGroup({
+    name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(200)] }),
+    sku: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(80)] }),
+    slug: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(220), Validators.pattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)] }),
+    category_id: new FormControl('', { nonNullable: true }),
+    short_description: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(500)] }),
+    description: new FormControl('', { nonNullable: true }),
+    price: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^(0|[1-9][0-9]{0,9})(\.[0-9]{1,2})?$/)] }),
+    sale_price: new FormControl('', { nonNullable: true, validators: [Validators.pattern(/^(0|[1-9][0-9]{0,9})(\.[0-9]{1,2})?$/)] }),
+    minimum_stock: new FormControl('0', { nonNullable: true, validators: [Validators.pattern(/^\d+$/)] }),
+    weight: new FormControl('', { nonNullable: true, validators: [Validators.pattern(/^\d+(\.\d{1,3})?$/)] }),
+    stock_control: new FormControl(true, { nonNullable: true }),
+    featured: new FormControl(false, { nonNullable: true }),
+    active: new FormControl(false, { nonNullable: true }),
+    meta_title: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(255)] }),
+    meta_description: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(320)] }),
+  });
+
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly imageUploader = viewChild(ImageUploadComponent);
+  private readonly productsService = inject(ProductosService);
+  private readonly categoriesService = inject(CategoriasService);
+  private readonly mensajeError = inject(MensajeErrorService);
+
+  constructor() {
+    effect(() => {
+      const producto = this.producto();
+      if (!this.open() || !producto) return;
+      this.errorMessage.set(null);
+      this.categoryError.set(null);
+      this.detalle.set(null);
+      this.galleryImages.set([]);
+      this.coverImageUrl.set(null);
+      this.imageGalleryChanged.set(false);
+      this.imageUploadError.set(null);
+      this.isUploadingImages.set(false);
+      untracked(() => this.imageUploader()?.reset());
+      this.loadCategories();
+      this.loadProduct(producto.id);
+    });
+  }
+
+  protected closeModal(): void {
+    if (!this.isLoading() && !this.isSaving() && !this.isUploadingImages()) this.close.emit();
+  }
+
+  protected onImagesUploaded(images: ImagenSubida[]): void {
+    const current = this.galleryImages();
+    const accepted = images.slice(0, Math.max(0, 20 - current.length));
+    if (accepted.length !== images.length) {
+      this.imageUploadError.set('El producto admite hasta 20 imágenes en total.');
+    }
+    if (accepted.length === 0) return;
+
+    const added = accepted.map((image) => ({ url: image.url, alt: image.name, isNew: true }));
+    this.galleryImages.set([...current, ...added]);
+    if (!this.coverImageUrl()) this.coverImageUrl.set(added[0].url);
+    this.imageGalleryChanged.set(true);
+    this.imageUploadError.set(null);
+  }
+
+  protected onImageUploadStateChange(uploading: boolean): void {
+    this.isUploadingImages.set(uploading);
+  }
+
+  protected selectCover(url: string): void {
+    if (this.galleryImages().some((image) => image.url === url)) {
+      this.coverImageUrl.set(url);
+      this.imageGalleryChanged.set(true);
+    }
+  }
+
+  protected removeGalleryImage(url: string): void {
+    this.galleryImages.update((images) => images.filter((image) => image.url !== url));
+    this.imageUploader()?.removeImage(url);
+    if (this.coverImageUrl() === url) {
+      this.coverImageUrl.set(this.galleryImages()[0]?.url ?? null);
+    }
+    this.imageGalleryChanged.set(true);
+    this.imageUploadError.set(null);
+  }
+
+  protected save(): void {
+    const current = this.detalle();
+    this.errorMessage.set(null);
+    this.form.markAllAsTouched();
+    if (!current || this.form.invalid || this.isSaving() || this.isLoading() || this.isUploadingImages()) return;
+
+    const value = this.form.getRawValue();
+    const payload: ProductoCreacion = {
+      sku: value.sku.trim(),
+      name: value.name.trim(),
+      slug: value.slug.trim(),
+      category_id: value.category_id ? Number(value.category_id) : null,
+      description: value.description.trim() || null,
+      short_description: value.short_description.trim() || null,
+      price: value.price.trim(),
+      sale_price: value.sale_price.trim() || null,
+      stock_control: current.tipo_entrega === 'digital' ? false : value.stock_control,
+      stock: current.stock,
+      minimum_stock: current.modo_inventario === 'variantes' || current.tipo_entrega === 'digital'
+        ? 0
+        : Number(value.minimum_stock || 0),
+      weight: value.weight.trim() || null,
+      meta_title: value.meta_title.trim() || null,
+      meta_description: value.meta_description.trim() || null,
+      featured: value.featured,
+      inventory_mode: current.modo_inventario,
+      delivery_type: current.tipo_entrega,
+      ...(this.imageGalleryChanged() ? {
+        images: this.galleryImages().map((image, index) => ({
+          path: image.url,
+          alt: image.alt || null,
+          primary: image.url === this.coverImageUrl(),
+          sort_order: index,
+        })),
+      } : {}),
+    };
+
+    const activeChanged = value.active !== (current.estado === 1);
+    this.isSaving.set(true);
+    this.productsService.editarProducto(current.id, payload)
+      .pipe(
+        switchMap(() => activeChanged
+          ? this.productsService.cambiarEstado(current.id, value.active)
+          : of(null)),
+        finalize(() => this.isSaving.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => {
+          this.saved.emit();
+          this.close.emit();
+        },
+        error: (error: unknown) => this.errorMessage.set(this.mensajeError.obtener(error)),
+      });
+  }
+
+  private loadProduct(id: number): void {
+    this.isLoading.set(true);
+    this.productsService.getProducto(id)
+      .pipe(finalize(() => this.isLoading.set(false)), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (product) => {
+          this.detalle.set(product);
+          this.form.reset({
+            name: product.nombre,
+            sku: product.sku,
+            slug: product.slug,
+            category_id: product.categoria_id === null ? '' : String(product.categoria_id),
+            short_description: product.descripcion_corta ?? '',
+            description: product.descripcion ?? '',
+            price: product.precio,
+            sale_price: product.precio_oferta ?? '',
+            minimum_stock: String(product.stock_minimo),
+            weight: product.peso ?? '',
+            stock_control: product.controlar_stock === 1,
+            featured: product.destacado === 1,
+            active: product.estado === 1,
+            meta_title: product.meta_title ?? '',
+            meta_description: product.meta_description ?? '',
+          });
+          const gallery = product.images.map((image) => ({
+            url: image.ruta,
+            alt: image.texto_alternativo ?? '',
+            isNew: false,
+          }));
+          this.galleryImages.set(gallery);
+          this.coverImageUrl.set(
+            product.images.find((image) => image.es_principal === 1)?.ruta ?? gallery[0]?.url ?? null,
+          );
+          this.imageGalleryChanged.set(false);
+        },
+        error: (error: unknown) => this.errorMessage.set(this.mensajeError.obtener(error)),
+      });
+  }
+
+  private loadCategories(): void {
+    this.isLoadingCategories.set(true);
+    this.categoriesService.listarActivas()
+      .pipe(finalize(() => this.isLoadingCategories.set(false)), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (categories) => this.categoryOptions.set(categories.map((category) => ({
+          label: category.nombre,
+          value: String(category.id),
+        }))),
+        error: (error: unknown) => this.categoryError.set(this.mensajeError.obtener(error)),
+      });
+  }
+}

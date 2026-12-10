@@ -142,6 +142,14 @@ final class ApiRoutes
             JsonResponse::success(CatalogService::getAdminProduct(self::routeId($params)));
         });
 
+        $router->patch('/api/v1/admin/products/{id}/status', static function (array $params) use ($authorize): never {
+            $authorize('productos.editar');
+            JsonResponse::success(CatalogService::setProductActive(
+                self::routeId($params),
+                Request::json(),
+            ));
+        });
+
         $router->get('/api/v1/admin/products/{id}/digital-files', static function (array $params) use ($authorize): never {
             $authorize('productos.ver');
             JsonResponse::success(DigitalFileService::listForProduct(self::routeId($params)));

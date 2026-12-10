@@ -1,6 +1,6 @@
 <section class="image-upload" [attr.aria-labelledby]="id() + '-title'">
   <div class="image-upload__heading">
-    <h3 [id]="id() + '-title'" class="image-upload__title">Imagen de la categoría</h3>
+    <h3 [id]="id() + '-title'" class="image-upload__title">{{ title() }}</h3>
     <p [id]="id() + '-hint'" class="image-upload__hint">
       JPG, PNG o WebP · Máximo 10 MiB por imagen
     </p>
@@ -37,9 +37,9 @@
         </strong>
         <span class="image-upload__subtext">
           @if (uploadedImages().length > 0) {
-            Ya puedes guardar la categoría
+            {{ loadedMessage() }}
           } @else {
-            Se guardará en Cloudinary y se mostrará en la categoría
+            {{ emptyMessage() }}
           }
         </span>
       </span>
@@ -60,7 +60,7 @@
     <p class="image-upload__error" role="alert">{{ errorMessage() }}</p>
   }
 
-  @if (uploadedImages().length > 0) {
+  @if (showUploadedImages() && uploadedImages().length > 0) {
     <ul class="image-upload__list" aria-label="Imagen de categoría cargada" role="status">
       @for (image of uploadedImages(); track image.url) {
         <li class="image-upload__item">

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DesignLila\Catalog;
 
 use DesignLila\Database\Connection;
+use DesignLila\Media\ImageStorageService;
 use DesignLila\Support\HttpException;
 use DesignLila\Support\Input;
 use PDO;
@@ -257,6 +258,7 @@ final class CatalogService
     public static function saveProduct(array $input, ?int $id = null): array
     {
         $pdo = Connection::get();
+        $removedImageUrls = [];
         $pdo->beginTransaction();
 
         try {
@@ -395,7 +397,19 @@ final class CatalogService
             }
 
             if (isset($input['images'])) {
+                $previousImages = [];
+                if ($existing !== null) {
+                    $previousQuery = $pdo->prepare('SELECT ruta FROM producto_imagenes WHERE producto_id = :id');
+                    $previousQuery->execute(['id' => $id]);
+                    $previousImages = $previousQuery->fetchAll(PDO::FETCH_COLUMN);
+                }
                 self::replaceProductImages($pdo, $id, $input['images']);
+                if ($previousImages !== []) {
+                    $currentQuery = $pdo->prepare('SELECT ruta FROM producto_imagenes WHERE producto_id = :id');
+                    $currentQuery->execute(['id' => $id]);
+                    $currentImages = $currentQuery->fetchAll(PDO::FETCH_COLUMN);
+                    $removedImageUrls = array_values(array_diff($previousImages, $currentImages));
+                }
             }
 
             if (isset($input['variants'])) {
@@ -416,6 +430,8 @@ final class CatalogService
             }
 
             $pdo->commit();
+
+            self::deleteUnreferencedCloudinaryImages($removedImageUrls);
 
             return self::getProductById($id);
         } catch (\Throwable $exception) {
@@ -477,6 +493,22 @@ final class CatalogService
         self::requireAffectedOrExisting($statement->rowCount(), 'productos', $id);
     }
 
+    /** @param array<string, mixed> $input
+     *  @return array{active:bool}
+     */
+    public static function setProductActive(int $id, array $input): array
+    {
+        if (!array_key_exists('active', $input)) {
+            throw new HttpException('Field active is required.', 422);
+        }
+        $active = Input::boolean($input, 'active');
+        self::getAdminProduct($id);
+        $statement = Connection::get()->prepare('UPDATE productos SET estado = :status WHERE id = :id');
+        $statement->execute(['status' => (int) $active, 'id' => $id]);
+
+        return ['active' => $active];
+    }
+
     private static function replaceProductImages(PDO $pdo, int $productId, mixed $images): void
     {
         if (!is_array($images) || !array_is_list($images) || count($images) > 20) {
@@ -500,6 +532,37 @@ final class CatalogService
                 'primary' => (int) Input::boolean($image, 'primary', $index === 0),
                 'sort_order' => Input::integer($image + ['order' => $index], 'order', -2147483648, 2147483647),
             ]);
+        }
+    }
+
+    /** @param list<string> $candidateUrls */
+    private static function deleteUnreferencedCloudinaryImages(array $candidateUrls): void
+    {
+        if ($candidateUrls === []) {
+            return;
+        }
+
+        $pdo = Connection::get();
+        $references = $pdo->prepare(
+            'SELECT
+                (SELECT COUNT(*) FROM producto_imagenes WHERE ruta = :product_url) +
+                (SELECT COUNT(*) FROM categorias WHERE imagen = :category_url) +
+                (SELECT COUNT(*) FROM articulos_blog WHERE imagen_portada = :blog_url)'
+        );
+
+        foreach (array_unique($candidateUrls) as $url) {
+            try {
+                $references->execute([
+                    'product_url' => $url,
+                    'category_url' => $url,
+                    'blog_url' => $url,
+                ]);
+                if ((int) $references->fetchColumn() === 0) {
+                    ImageStorageService::deleteCloudinaryImage($url);
+                }
+            } catch (\Throwable $exception) {
+                error_log('[cloudinary cleanup] ' . $exception->getMessage());
+            }
         }
     }
 
