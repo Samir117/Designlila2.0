@@ -13,7 +13,17 @@
           <app-input id="nombre" label="Nombre" />
           <app-input id="slug" label="Slug" />
           <app-input id="descripcion" label="Descripcion" />
-          <app-input id="image" label="Imagen" />
+          <app-input
+            id="image"
+            label="Ruta de imagen"
+            hint="Esta ruta se guarda en la categoría y también puede reutilizarse en otros contenidos."
+            [formControl]="imagePath"
+          />
+          <app-image-upload
+            id="category-image-upload"
+            [maxFiles]="1"
+            (imagesUploaded)="setCategoryImage($event)"
+          />
           <app-input id="descripcion" label="Descripcion" />
           <app-input id="descripcion" label="Descripcion" />
         </div>

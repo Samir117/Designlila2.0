@@ -1,0 +1,41 @@
+<section class="image-upload" [attr.aria-labelledby]="id() + '-title'">
+  <h3 [id]="id() + '-title'" class="image-upload__title">Subir imágenes</h3>
+  <p [id]="id() + '-hint'" class="image-upload__hint">
+    Puedes subir hasta {{ maxFiles() }} imágenes. Se guardan en su calidad original, sin compresión.
+    JPG, PNG o WebP; máximo 10 MiB por imagen y 25 MiB por carga.
+  </p>
+
+  <label class="image-upload__label" [attr.for]="id() + '-input'">Seleccionar imágenes</label>
+  <input
+    class="image-upload__input"
+    [id]="id() + '-input'"
+    type="file"
+    accept="image/jpeg,image/png,image/webp"
+    [attr.aria-describedby]="id() + '-hint'"
+    [multiple]="maxFiles() > 1"
+    [disabled]="isUploading() || uploadedImages().length >= maxFiles()"
+    (change)="handleSelection($event)"
+  />
+
+  @if (isUploading()) {
+    <p class="image-upload__status" role="status">Subiendo imágenes…</p>
+  }
+  @if (errorMessage()) {
+    <p class="image-upload__error" role="alert">{{ errorMessage() }}</p>
+  }
+
+  @if (uploadedImages().length > 0) {
+    <ul class="image-upload__list" aria-label="Imágenes subidas" role="status">
+      @for (image of uploadedImages(); track image.url) {
+        <li class="image-upload__item">
+          <img [src]="image.url" [alt]="'Vista previa de ' + image.name" />
+          <div class="image-upload__details">
+            <span>{{ image.name }}</span>
+            <code>{{ image.url }}</code>
+            <span>{{ image.width }} × {{ image.height }} px</span>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</section>

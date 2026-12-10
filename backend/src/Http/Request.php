@@ -42,6 +42,32 @@ final class Request
         return is_array($file) ? $file : null;
     }
 
+    /** @return list<array<string, mixed>> */
+    public static function files(string $key): array
+    {
+        $files = $_FILES[$key] ?? null;
+        if (!is_array($files) || !isset($files['name'])) {
+            return [];
+        }
+
+        if (!is_array($files['name'])) {
+            return [$files];
+        }
+
+        $normalized = [];
+        foreach (array_keys($files['name']) as $index) {
+            $file = [];
+            foreach (['name', 'type', 'tmp_name', 'error', 'size'] as $field) {
+                if (isset($files[$field]) && is_array($files[$field]) && array_key_exists($index, $files[$field])) {
+                    $file[$field] = $files[$field][$index];
+                }
+            }
+            $normalized[] = $file;
+        }
+
+        return $normalized;
+    }
+
     public static function header(string $name): ?string
     {
         $key = 'HTTP_' . strtoupper(str_replace('-', '_', $name));

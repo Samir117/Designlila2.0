@@ -96,3 +96,9 @@ Los componentes standalone globales están en `src/app/shared/components/`, sepa
 Consulta la [guía de componentes](./COMPONENTS.md) para ver las APIs y ejemplos de uso de cada componente, incluidos formularios reactivos, paginación, filtros y el manejo reutilizable de errores de API. `app-card` proyecta contenido y admite dimensiones y layouts configurables; los controles de formulario implementan `ControlValueAccessor`; y `app-input` admite `type="date"` y atributos `min`, `max` y `step`.
 
 Los iconos de Lucide se cargan bajo demanda desde jsDelivr; el navegador necesita conexión a Internet para mostrarlos.
+
+## Carga de imágenes administrativas
+
+El componente standalone `app-image-upload` está en `src/app/features/admin/dashboard/components/image-upload/` y se puede reutilizar en formularios de productos, categorías y blog. Emite las imágenes guardadas mediante `imagesUploaded`; cada resultado incluye la ruta pública que se guarda en el campo de imagen del contenido. Admite hasta 5 imágenes, JPG/PNG/WebP, 10 MiB por archivo y 25 MiB por carga. Los archivos se suben en su calidad y resolución originales.
+
+La carga necesita una sesión administrativa, CSRF y al menos uno de los permisos de categorías, productos o blog. Para el backend, PHP debe permitir `upload_max_filesize=10M`, `post_max_size=26M` y `max_file_uploads=5`; las validaciones del servidor son la autoridad.

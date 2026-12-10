@@ -10,6 +10,7 @@ use DesignLila\Auth\Session;
 use DesignLila\Blog\BlogService;
 use DesignLila\Catalog\CatalogService;
 use DesignLila\Catalog\DigitalFileService;
+use DesignLila\Media\ImageStorageService;
 use DesignLila\Orders\CommerceService;
 use DesignLila\Orders\DigitalDownloadsService;
 use DesignLila\Shipping\ShippingRateService;
@@ -94,6 +95,21 @@ final class ApiRoutes
 
         $router->get('/api/v1/digital-downloads/{token}', static function (array $params): never {
             DigitalDownloadsService::stream($params['token']);
+        });
+
+        $router->get('/api/v1/media/images/{filename}', static function (array $params): never {
+            ImageStorageService::stream($params['filename']);
+        });
+
+        $router->post('/api/v1/admin/media/images', static function (): never {
+            Session::verifyCsrf();
+            $user = AdminAuth::currentUser();
+            $imagePermissions = ['categorias.gestionar', 'productos.crear', 'productos.editar', 'blog.gestionar'];
+            if (array_intersect($imagePermissions, $user['permissions']) === []) {
+                throw new HttpException('Permission denied.', 403);
+            }
+
+            JsonResponse::success(ImageStorageService::upload(Request::files('files')), 201);
         });
 
         $router->get('/api/v1/admin/categories', static function () use ($authorize): never {

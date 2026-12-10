@@ -233,6 +233,7 @@ Todos requieren sesión y permiso correspondiente. Las operaciones que cambian d
 | `DELETE /api/v1/admin/products/{id}`                                                                                                                           | `productos.eliminar`                                                                                                                                                           |
 | `GET /api/v1/admin/products/{id}/digital-files`                                                                                                                | `productos.ver`                                                                                                                                                                |
 | `POST /api/v1/admin/products/{id}/digital-files`, `PATCH /api/v1/admin/products/{id}/digital-files/{fileId}`                                                   | `productos.editar`                                                                                                                                                             |
+| `POST /api/v1/admin/media/images`                                                                                                                               | `categorias.gestionar`, `productos.crear`, `productos.editar` o `blog.gestionar`; hasta 5 JPG/PNG/WebP (10 MiB por archivo, 25 MiB combinados)                               |
 | `GET /api/v1/admin/blog`, `GET /api/v1/admin/blog/{id}`                                                                                                        | `blog.gestionar`                                                                                                                                                               |
 | `POST /api/v1/admin/blog`, `PUT /api/v1/admin/blog/{id}`, `DELETE /api/v1/admin/blog/{id}`                                                                     | `blog.gestionar`                                                                                                                                                               |
 | `GET /api/v1/admin/orders`, `GET /api/v1/admin/orders/{id}`                                                                                                    | `pedidos.ver`                                                                                                                                                                  |
@@ -252,6 +253,12 @@ Todos requieren sesión y permiso correspondiente. Las operaciones que cambian d
 | `GET /api/v1/admin/roles`, `GET /api/v1/admin/users`, `POST /api/v1/admin/users`, `PUT /api/v1/admin/users/{id}`                                               | `usuarios.gestionar`                                                                                                                                                           |
 
 Los listados paginados aceptan `page` y `per_page` (máximo 100); pedidos, pagos y envíos también aceptan `status`, y los listados de productos/clientes/inventario admiten búsqueda según el módulo.
+
+### Imágenes reutilizables
+
+`POST /api/v1/admin/media/images` recibe `multipart/form-data` con uno o más campos `files[]`. Acepta JPG, PNG y WebP, hasta 5 archivos y 25 MiB combinados, con un máximo de 10 MiB por archivo. El servidor comprueba el tipo real y las dimensiones, y conserva los bytes originales sin recomprimir ni cambiar la resolución. La respuesta contiene la ruta pública, el formato, el peso y las dimensiones; esa ruta puede guardarse en imágenes de producto, categorías o portadas de blog. `GET /api/v1/media/images/{filename}` sirve la imagen con una URL versionada e inmutable.
+
+Los archivos quedan en `backend/storage/images`, fuera de la raíz pública, y se sirven mediante la API. Asegura que PHP pueda escribir en `backend/storage`. La configuración de PHP debe permitir al menos `upload_max_filesize=10M`, `post_max_size=26M` y `max_file_uploads=5`; los límites de la aplicación siguen siendo obligatorios aunque estos valores sean mayores.
 
 ### Pedidos manuales
 

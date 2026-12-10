@@ -19,6 +19,12 @@ export class AdministradorApiService {
     );
   }
 
+  postFormData<TResult>(ruta: string, cuerpo: FormData): Observable<TResult> {
+    return this.auth
+      .loadCsrfToken()
+      .pipe(switchMap((tokenCsrf) => this.api.postFormData<TResult>(ruta, cuerpo, tokenCsrf)));
+  }
+
   patch<TSolicitud, TResult>(
     ruta: string,
     cuerpo: TSolicitud,
