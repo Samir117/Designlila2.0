@@ -45,9 +45,15 @@
             <td>{{ producto.id }}</td>
             <td>{{ producto.nombre }}</td>
             <td>{{ producto.categoria }}</td>
-            <td>{{ producto.precio }}</td>
+            <td>{{ producto.precio | currency: 'COP' : 'symbol-narrow' : '1.0-0' : 'en-US' }}</td>
             <td>{{ producto.in_stock }}</td>
             <td>{{ producto.modo_inventario }}</td>
+            <td>
+              <app-badge
+                [label]="producto.tipo_entrega === 'fisico' ? 'fisico' : 'digital'"
+                [variant]="producto.tipo_entrega === 'fisico' ? 'warning' : 'info'"
+              />
+            </td>
             <td>
               <app-badge
                 [variant]="producto.estado === 1 ? 'success' : 'danger'"

@@ -52,7 +52,7 @@ npm test -- --watch=false
 npm run build
 ```
 
-El build estático se genera en `deploy/browser`, en la ruta que espera el despliegue existente de cPanel. El sitio conserva `noindex, nofollow`; no se debe habilitar indexación ni desplegar a producción.
+El build de verificación se genera en `dist/frontend/browser`, ignorado por Git. Solo cuando prepares un despliegue a staging ejecuta `npm run build:deploy`; ese comando genera `deploy/browser`, que consume cPanel. El sitio conserva `noindex, nofollow`; no se debe habilitar indexación ni desplegar a producción.
 
 ## Arquitectura
 

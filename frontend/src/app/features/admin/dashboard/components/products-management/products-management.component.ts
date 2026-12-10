@@ -1,4 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
+import { CurrencyPipe } from '@angular/common';
 import { finalize } from 'rxjs';
 import { AppPageHeaderComponent } from '../../../../../shared/components/organisms/app-page-header/app-page-header.component';
 import { AppCardComponent } from '../../../../../shared/components/molecules/app-card/app-card.component';
@@ -26,6 +27,7 @@ import { ProductEditModal } from '../product-edit-modal/product-edit-modal';
     AppInputComponent,
     AppBadgeComponent,
     ProductEditModal,
+    CurrencyPipe,
   ],
 })
 export class ProductsManagementComponent {
@@ -47,6 +49,7 @@ export class ProductsManagementComponent {
     'Precio',
     'Stock',
     'Tipo',
+    'Tipo Producto',
     'Estado',
     'Acciones',
   ];
