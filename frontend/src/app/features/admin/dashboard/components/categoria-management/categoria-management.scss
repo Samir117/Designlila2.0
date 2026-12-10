@@ -1,12 +1,7 @@
 .contenedor-padre {
   display: flex;
   flex-direction: column;
-}
-
-.contenedor-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+  gap: var(--space-4);
 }
 
 .three-columns {
