@@ -1,4 +1,3 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
   DestroyRef,
@@ -22,8 +21,10 @@ import {
   takeUntil,
   tap,
 } from 'rxjs';
+import { MensajeErrorService } from '../../../../../core/api/mensaje-error.service';
 import { AppButtonComponent } from '../../../../../shared/components/atoms/app-button/app-button.component';
 import { AppInputComponent } from '../../../../../shared/components/atoms/app-input/app-input.component';
+import { AppErrorMessageComponent } from '../../../../../shared/components/molecules/app-error-message/app-error-message.component';
 import { AppModalComponent } from '../../../../../shared/components/molecules/app-modal/app-modal.component';
 import { AppSelectComponent } from '../../../../../shared/components/atoms/app-select/app-select.component';
 import type {
@@ -95,6 +96,7 @@ function createOrderLineForm(): OrderLineForm {
     AppInputComponent,
     AppSelectComponent,
     ReactiveFormsModule,
+    AppErrorMessageComponent,
   ],
   templateUrl: './manual-order-modal.component.html',
   styleUrl: './manual-order-modal.component.scss',
@@ -103,6 +105,7 @@ export class ManualOrderModalComponent {
   readonly open = input(false);
   readonly close = output<void>();
   private readonly destroyRef = inject(DestroyRef);
+  private readonly mensajeError = inject(MensajeErrorService);
   private readonly orderService = inject(ManualOrderService);
   private nextLineId = 0;
 
@@ -648,30 +651,10 @@ export class ManualOrderModalComponent {
   }
 
   private errorMessage(error: unknown): string {
-    if (error instanceof HttpErrorResponse) {
-      if (error.status === 0) {
-        return 'No se pudo conectar con la API local. Verifica PHP y MariaDB.';
-      }
-      if (error.status === 401) {
-        return 'La sesión administrativa expiró. Inicia sesión de nuevo.';
-      }
-      if (error.status === 403) {
-        return 'No tienes permiso para consultar productos o registrar pedidos.';
-      }
-
-      const body = isRecord(error.error) ? error.error : null;
-      const details = body && isRecord(body['error']) ? body['error'] : null;
-      if (details && typeof details['message'] === 'string') {
-        return details['message'];
-      }
-    }
-
-    return error instanceof Error
-      ? error.message
-      : 'No se pudo completar la solicitud. Inténtalo de nuevo.';
+    return this.mensajeError.obtener(error, {
+      conexion: 'No se pudo conectar con la API local. Verifica PHP y MariaDB.',
+      noAutorizado: 'La sesión administrativa expiró. Inicia sesión de nuevo.',
+      sinPermiso: 'No tienes permiso para consultar productos o registrar pedidos.',
+    });
   }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
 }

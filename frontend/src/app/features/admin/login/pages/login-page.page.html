@@ -27,9 +27,7 @@
         <p class="notice" role="status">{{ notice() }}</p>
       }
 
-      @if (formError()) {
-        <p class="form-alert" role="alert">{{ formError() }}</p>
-      }
+      <app-error-message [message]="formError()" />
 
       <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
         <div class="form-field">

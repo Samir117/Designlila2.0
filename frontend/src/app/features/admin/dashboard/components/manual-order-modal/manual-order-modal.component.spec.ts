@@ -6,8 +6,8 @@ import { AppButtonComponent } from '../../../../../shared/components/atoms/app-b
 import {
   CatalogProduct,
   CatalogProductDetail,
-  ManualOrderService,
-} from '../../services/manual-order.service';
+} from '../../modelos/pedidomanual.models';
+import { ManualOrderService } from '../../services/manual-order.service';
 import { ManualOrderModalComponent } from './manual-order-modal.component';
 
 let originalShowModal: PropertyDescriptor | undefined;

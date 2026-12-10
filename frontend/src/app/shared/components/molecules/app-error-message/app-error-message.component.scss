@@ -1,0 +1,13 @@
+:host {
+  display: block;
+}
+
+.app-error-message {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  color: var(--color-error);
+  background: var(--color-error-wash);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}

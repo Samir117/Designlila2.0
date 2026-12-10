@@ -48,12 +48,7 @@
 }
 
 .logout-error {
-  margin: var(--space-3) 0 0;
-  padding: var(--space-3) var(--space-4);
-  color: var(--color-error);
-  background: var(--color-error-wash);
-  border-radius: var(--radius-control);
-  font-size: 0.8rem;
+  margin-top: var(--space-3);
 }
 
 .contenedor-der {
@@ -171,4 +166,8 @@ span {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-4);
   margin-bottom: var(--space-4);
+}
+
+.contenedor-body-tarifas app-page-header {
+  margin-bottom: 1rem;
 }

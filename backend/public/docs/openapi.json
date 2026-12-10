@@ -1680,14 +1680,14 @@
         ],
         "summary": "Actualizar tarifa por ciudad",
         "operationId": "updateAdminShippingRate",
-        "description": "Permiso requerido: configuracion.gestionar.",
+        "description": "Permiso requerido: configuracion.gestionar. Actualiza ciudad, departamento y costo; el estado solo se modifica mediante PATCH.",
         "security": [
           {
             "csrfToken": []
           }
         ],
         "requestBody": {
-          "$ref": "#/components/requestBodies/ShippingRate"
+          "$ref": "#/components/requestBodies/ShippingRateUpdate"
         },
         "responses": {
           "200": {
@@ -1701,18 +1701,21 @@
           }
         }
       },
-      "delete": {
+      "patch": {
         "tags": [
           "Administración · Operación"
         ],
-        "summary": "Desactivar tarifa por ciudad",
-        "operationId": "deactivateAdminShippingRate",
-        "description": "Permiso requerido: configuracion.gestionar. Conserva la tarifa en pedidos históricos.",
+        "summary": "Activar o desactivar tarifa por ciudad",
+        "operationId": "changeAdminShippingRateStatus",
+        "description": "Permiso requerido: configuracion.gestionar. Envía active=true para activar o active=false para desactivar. La tarifa se conserva para pedidos históricos.",
         "security": [
           {
             "csrfToken": []
           }
         ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/ShippingRateStatus"
+        },
         "responses": {
           "200": {
             "$ref": "#/components/responses/Success"
@@ -2076,6 +2079,26 @@
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/ShippingRateInput"
+            }
+          }
+        }
+      },
+      "ShippingRateUpdate": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ShippingRateUpdateInput"
+            }
+          }
+        }
+      },
+      "ShippingRateStatus": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ShippingRateStatusInput"
             }
           }
         }
@@ -3180,6 +3203,44 @@
           "active": {
             "type": "boolean",
             "default": true
+          }
+        }
+      },
+      "ShippingRateUpdateInput": {
+        "type": "object",
+        "required": [
+          "city",
+          "department",
+          "shipping_cost"
+        ],
+        "properties": {
+          "city": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "department": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "shipping_cost": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "pattern": "^(0|[1-9][0-9]{0,9})(\\.[0-9]{1,2})?$"
+          }
+        }
+      },
+      "ShippingRateStatusInput": {
+        "type": "object",
+        "required": [
+          "active"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean"
           }
         }
       },

@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, map, switchMap } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { ApiService } from '../../../../core/api/api.service';
-import { AdminAuthService } from '../../../../core/auth/admin-auth.service';
+import { AdministradorApiService } from '../../../../core/api/administrador-api.service';
 import {
   CatalogProduct,
   CatalogProductDetail,
@@ -13,7 +13,8 @@ import {
 @Injectable({ providedIn: 'root' })
 export class ManualOrderService {
   private readonly api = inject(ApiService);
-  private readonly adminAuth = inject(AdminAuthService);
+  private readonly administradorApi = inject(AdministradorApiService);
+  private readonly endpoint = '/admin';
 
   searchProducts(query: string): Observable<CatalogProduct[]> {
     const search = encodeURIComponent(query.trim());
@@ -28,12 +29,9 @@ export class ManualOrderService {
   }
 
   createManualOrder(payload: ManualOrderPayload): Observable<ManualOrderResult> {
-    return this.adminAuth
-      .loadCsrfToken()
-      .pipe(
-        switchMap((csrfToken) =>
-          this.api.post<ManualOrderPayload, ManualOrderResult>('/admin/orders', payload, csrfToken),
-        ),
-      );
+    return this.administradorApi.post<ManualOrderPayload, ManualOrderResult>(
+      `${this.endpoint}/orders`,
+      payload,
+    );
   }
 }

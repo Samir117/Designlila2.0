@@ -1,4 +1,3 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { isPlatformBrowser } from '@angular/common';
 import { Component, OnInit, PLATFORM_ID, inject, signal } from '@angular/core';
 import {
@@ -9,21 +8,20 @@ import {
 } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
+import { MensajeErrorService } from '../../../../core/api/mensaje-error.service';
 import { AdminAuthService } from '../../../../core/auth/admin-auth.service';
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
+import { AppErrorMessageComponent } from '../../../../shared/components/molecules/app-error-message/app-error-message.component';
 
 @Component({
   selector: 'app-admin-login-page',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, AppErrorMessageComponent],
   templateUrl: './login-page.page.html',
   styleUrl: './login-page.page.scss',
 })
 export class AdminLoginPage implements OnInit {
   private readonly auth = inject(AdminAuthService);
+  private readonly mensajeError = inject(MensajeErrorService);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -57,7 +55,7 @@ export class AdminLoginPage implements OnInit {
       .pipe(finalize(() => this.isPreparing.set(false)))
       .subscribe({
         next: () => this.csrfReady.set(true),
-        error: (error: unknown) => this.formError.set(this.errorMessage(error)),
+        error: (error: unknown) => this.formError.set(this.obtenerMensajeError(error)),
       });
   }
 
@@ -79,7 +77,7 @@ export class AdminLoginPage implements OnInit {
       .pipe(finalize(() => this.isSubmitting.set(false)))
       .subscribe({
         next: () => void this.router.navigateByUrl(this.returnUrl()),
-        error: (error: unknown) => this.formError.set(this.errorMessage(error)),
+        error: (error: unknown) => this.formError.set(this.obtenerMensajeError(error)),
       });
   }
 
@@ -107,30 +105,12 @@ export class AdminLoginPage implements OnInit {
     }
   }
 
-  private errorMessage(error: unknown): string {
-    if (error instanceof HttpErrorResponse) {
-      if (error.status === 0) {
-        return 'No se pudo conectar con la API local. Verifica PHP y MySQL.';
-      }
-      if (error.status === 401) {
-        return 'El correo o la contraseña no son correctos.';
-      }
-      if (error.status === 403) {
-        return 'La validación de seguridad expiró. Recarga la página e inténtalo de nuevo.';
-      }
-      if (error.status >= 500) {
-        return 'La API devolvió un error. Comprueba que PHP y MariaDB estén activos.';
-      }
-
-      const body = isRecord(error.error) ? error.error : null;
-      const details = body && isRecord(body['error']) ? body['error'] : null;
-      if (details && typeof details['message'] === 'string') {
-        return details['message'];
-      }
-    }
-
-    return error instanceof Error
-      ? error.message
-      : 'No se pudo completar la solicitud. Inténtalo de nuevo.';
+  private obtenerMensajeError(error: unknown): string {
+    return this.mensajeError.obtener(error, {
+      conexion: 'No se pudo conectar con la API local. Verifica PHP y MySQL.',
+      noAutorizado: 'El correo o la contraseña no son correctos.',
+      sinPermiso: 'La validación de seguridad expiró. Recarga la página e inténtalo de nuevo.',
+      servidor: 'La API devolvió un error. Comprueba que PHP y MariaDB estén activos.',
+    });
   }
 }

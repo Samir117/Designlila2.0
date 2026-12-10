@@ -47,11 +47,11 @@ final class ShippingRateService
             throw new HttpException('El costo de envío es obligatorio.', 422);
         }
         $cost = Input::moneyFromCents($cents);
-        $active = (int) Input::boolean($input, 'active', true);
         $pdo = Connection::get();
 
         try {
             if ($id === null) {
+                $active = (int) Input::boolean($input, 'active', true);
                 $statement = $pdo->prepare(
                     'INSERT INTO tarifas_envio_ciudad (ciudad, departamento, costo, estado)
                      VALUES (:city, :department, :cost, :active)'
@@ -72,14 +72,13 @@ final class ShippingRateService
 
                 $statement = $pdo->prepare(
                     'UPDATE tarifas_envio_ciudad
-                     SET ciudad = :city, departamento = :department, costo = :cost, estado = :active
+                     SET ciudad = :city, departamento = :department, costo = :cost
                      WHERE id = :id'
                 );
                 $statement->execute([
                     'city' => $city,
                     'department' => $department,
                     'cost' => $cost,
-                    'active' => $active,
                     'id' => $id,
                 ]);
             }
@@ -109,20 +108,37 @@ final class ShippingRateService
         return self::normalizeRow($row);
     }
 
-    public static function deactivate(int $id): void
+    /** @param array<string, mixed> $input
+     *  @return array{id: int, city: string, department: string, shipping_cost: string, active: int}
+     */
+    public static function cambiarEstado(int $id, array $input): array
     {
-        $statement = Connection::get()->prepare(
-            'UPDATE tarifas_envio_ciudad SET estado = 0 WHERE id = :id'
+        if (!array_key_exists('active', $input)) {
+            throw new HttpException('El estado de la tarifa es obligatorio.', 422);
+        }
+
+        $active = Input::boolean($input, 'active');
+        $pdo = Connection::get();
+        $statement = $pdo->prepare(
+            'UPDATE tarifas_envio_ciudad SET estado = :active WHERE id = :id'
+        );
+        $statement->execute([
+            'active' => (int) $active,
+            'id' => $id,
+        ]);
+
+        $statement = $pdo->prepare(
+            'SELECT id, ciudad AS city, departamento AS department,
+                    costo AS shipping_cost, estado AS active
+             FROM tarifas_envio_ciudad WHERE id = :id'
         );
         $statement->execute(['id' => $id]);
-
-        if ($statement->rowCount() === 0) {
-            $exists = Connection::get()->prepare('SELECT id FROM tarifas_envio_ciudad WHERE id = :id');
-            $exists->execute(['id' => $id]);
-            if ($exists->fetchColumn() === false) {
-                throw new HttpException('No se encontró la tarifa de envío solicitada.', 404);
-            }
+        $row = $statement->fetch();
+        if (!is_array($row)) {
+            throw new HttpException('No se encontró la tarifa de envío solicitada.', 404);
         }
+
+        return self::normalizeRow($row);
     }
 
     public static function costCents(string $city, string $department): int

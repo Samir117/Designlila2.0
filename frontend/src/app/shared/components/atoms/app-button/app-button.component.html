@@ -7,6 +7,7 @@
   [class.app-button--medium]="size() === 'medium'"
   [class.app-button--large]="size() === 'large'"
   [class.app-button--full-width]="fullWidth()"
+  [class.app-button--icon-only]="iconOnly()"
   [disabled]="disabled() || loading()"
   [type]="type()"
   [attr.aria-label]="ariaLabel()"
@@ -18,7 +19,9 @@
     <app-icon [name]="iconName()" [size]="16" />
   }
 
-  <span class="app-button__label">{{ label() }}</span>
+  @if (!iconOnly()) {
+    <span class="app-button__label">{{ label() }}</span>
+  }
 
   @if (!loading() && icon() && iconPosition() === 'end') {
     <app-icon [name]="iconName()" [size]="16" />

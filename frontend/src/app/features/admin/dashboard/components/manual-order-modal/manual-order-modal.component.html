@@ -162,7 +162,7 @@
                 }
 
                 @if (line.searchError()) {
-                  <p class="manual-order-modal__error" role="alert">{{ line.searchError() }}</p>
+                  <app-error-message [message]="line.searchError()" />
                 }
 
                 @if (line.results().length > 0) {
@@ -246,7 +246,7 @@
                     }
 
                     @if (line.detailError()) {
-                      <p class="manual-order-modal__error" role="alert">{{ line.detailError() }}</p>
+                      <app-error-message [message]="line.detailError()" />
                     }
 
                     <p class="manual-order-modal__price">
@@ -424,7 +424,7 @@
       </section>
 
       @if (submitError()) {
-        <p class="manual-order-modal__error" role="alert">{{ submitError() }}</p>
+        <app-error-message [message]="submitError()" />
       }
 
       <div class="contenedor-footer">

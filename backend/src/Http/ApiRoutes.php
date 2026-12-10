@@ -330,10 +330,14 @@ final class ApiRoutes
             );
         });
 
-        $router->delete('/api/v1/admin/shipping-rates/{id}', static function (array $params) use ($authorize): never {
+        $router->patch('/api/v1/admin/shipping-rates/{id}', static function (array $params) use ($authorize): never {
             $authorize('configuracion.gestionar');
-            ShippingRateService::deactivate(self::routeId($params));
-            JsonResponse::success(['deactivated' => true]);
+            JsonResponse::success(
+                ShippingRateService::cambiarEstado(
+                    self::routeId($params),
+                    Request::json(),
+                ),
+            );
         });
 
         $router->get('/api/v1/admin/metrics', static function () use ($authorize): never {

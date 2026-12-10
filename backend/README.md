@@ -38,7 +38,31 @@ No agregues `.env`, archivos de clientes, credenciales ni el volcado SQL a Git. 
 
 ## Iniciar la API local en Windows
 
-Inicia MySQL desde XAMPP. Como `php` puede no estar en el `PATH`, llama directamente al ejecutable de PHP de XAMPP. Desde la raíz del repositorio `Designlila2.0`, ejecuta:
+Inicia MySQL desde el Panel de Control de XAMPP. Luego abre una terminal en PowerShell y configura el backend.
+
+Desde la raíz del repositorio `Designlila2.0`:
+
+```powershell
+cd .\backend
+composer install
+```
+
+Si Composer no reconoce a PHP 8.4, usa el ejecutable de XAMPP al ejecutar Composer:
+
+```powershell
+C:\xampp\php\php.exe C:\xampp\composer\composer.phar install
+```
+
+Mantén `backend/.env` configurado como se indica arriba. Comprueba primero PHP y la base de datos:
+
+```powershell
+C:\xampp\php\php.exe -v
+C:\xampp\php\php.exe .\scripts\test-connection.php
+```
+
+La prueba debe terminar con `CONNECTION_OK`.
+
+Después inicia el servidor PHP. Desde la raíz del repositorio `Designlila2.0`, ejecuta:
 
 ```powershell
 C:\xampp\php\php.exe -S 127.0.0.1:8000 -t .\backend\public .\backend\public\index.php
@@ -56,10 +80,12 @@ El backend requiere PHP 8.4 o superior (`composer.json`). Comprueba la versión 
 
 Comprueba el servidor en `http://127.0.0.1:8000/api/v1/health` y la conexión a la base de datos en `http://127.0.0.1:8000/api/v1/health/database`.
 
+En desarrollo local, `public/index.php` sirve directamente `backend/public/docs/index.html` en `/docs/` y el contrato `backend/public/docs/openapi.json` en `/docs/openapi.json`. Las demás rutas continúan pasando por el router de la API.
+
 Prueba local de conexión:
 
 ```powershell
-php .\scripts\test-connection.php
+C:\xampp\php\php.exe .\scripts\test-connection.php
 ```
 
 Endpoints básicos:
@@ -94,7 +120,7 @@ El segundo ejecuta `SELECT 1`; responde 200 si PDO se conecta y 503 si falla, si
 Todas las respuestas JSON siguen este formato:
 
 ```json
-{"success": true, "data": {}}
+{ "success": true, "data": {} }
 ```
 
 Los errores usan `success: false` y `error.message`; algunas respuestas incluyen `error.details`. Se usan códigos HTTP como 401 (sesión), 403 (CSRF/permisos), 404, 409 (conflicto de estado o datos), 422 (validación) y 503 (servicio temporalmente no disponible). Los montos se envían y devuelven como cadenas decimales para evitar errores de precisión.
@@ -118,19 +144,19 @@ No se requiere CSRF para solicitudes de lectura (`GET`). El usuario obtiene acce
 
 ## Endpoints públicos
 
-| Método y ruta | Uso |
-|---|---|
-| `GET /api/v1/config` | Datos públicos de tienda |
-| `GET /api/v1/shipping-rates` | Destinos y tarifas de envío activas |
-| `GET /api/v1/categories` | Categorías activas |
-| `GET /api/v1/products` | Catálogo paginado |
-| `GET /api/v1/products/{slug}` | Detalle, imágenes, variantes y disponibilidad |
-| `GET /api/v1/blog` | Artículos publicados y programados cuya fecha ya llegó |
-| `GET /api/v1/blog/{slug}` | Detalle de un artículo público |
-| `POST /api/v1/orders` | Checkout de invitado |
+| Método y ruta                           | Uso                                                              |
+| --------------------------------------- | ---------------------------------------------------------------- |
+| `GET /api/v1/config`                    | Datos públicos de tienda                                         |
+| `GET /api/v1/shipping-rates`            | Destinos y tarifas de envío activas                              |
+| `GET /api/v1/categories`                | Categorías activas                                               |
+| `GET /api/v1/products`                  | Catálogo paginado                                                |
+| `GET /api/v1/products/{slug}`           | Detalle, imágenes, variantes y disponibilidad                    |
+| `GET /api/v1/blog`                      | Artículos publicados y programados cuya fecha ya llegó           |
+| `GET /api/v1/blog/{slug}`               | Detalle de un artículo público                                   |
+| `POST /api/v1/orders`                   | Checkout de invitado                                             |
 | `GET /api/v1/orders/{reference}/status` | Consultar públicamente el estado del pedido usando su referencia |
-| `POST /api/v1/payments/report` | Reportar pago y adjuntar comprobante |
-| `GET /api/v1/digital-downloads/{token}` | Descargar un archivo digital con acceso autorizado |
+| `POST /api/v1/payments/report`          | Reportar pago y adjuntar comprobante                             |
+| `GET /api/v1/digital-downloads/{token}` | Descargar un archivo digital con acceso autorizado               |
 
 El catálogo admite `page`, `per_page` (máximo 100), `category` (slug), `search`, `featured=1` y `sort` (`newest`, `name`, `price_asc`, `price_desc`). La respuesta paginada contiene `items` y `pagination`. `in_stock` es un indicador booleano numérico; no revela las unidades disponibles.
 Los registros de catálogo se devuelven con los nombres de columna existentes en español (`nombre`, `precio`, `categoria_id`, `tipo_entrega`, etc.); los campos agregados incluyen `categoria`, `in_stock` e `imagen`. Los detalles incluyen `images` y `variants`; `atributos` de cada variante se serializa como objeto JSON.
@@ -181,8 +207,8 @@ Ejemplo de `POST /api/v1/orders`:
     "country": "Colombia"
   },
   "items": [
-    {"product_id": 12, "quantity": 1},
-    {"product_id": 24, "variant_id": 31, "quantity": 2}
+    { "product_id": 12, "quantity": 1 },
+    { "product_id": 24, "variant_id": 31, "quantity": 2 }
   ]
 }
 ```
@@ -198,32 +224,32 @@ Para una compra solo digital, omite la propiedad `shipping`; para un carrito mix
 
 Todos requieren sesión y permiso correspondiente. Las operaciones que cambian datos requieren también `X-CSRF-Token`.
 
-| Método y ruta | Permiso / función |
-|---|---|
-| `GET /api/v1/admin/categories`, `POST /api/v1/admin/categories`, `PUT /api/v1/admin/categories/{id}`, `DELETE /api/v1/admin/categories/{id}` | `categorias.gestionar` |
-| `GET /api/v1/admin/products`, `GET /api/v1/admin/products/{id}` | `productos.ver` |
-| `POST /api/v1/admin/products` | `productos.crear` |
-| `PUT /api/v1/admin/products/{id}` | `productos.editar` |
-| `DELETE /api/v1/admin/products/{id}` | `productos.eliminar` |
-| `GET /api/v1/admin/products/{id}/digital-files` | `productos.ver` |
-| `POST /api/v1/admin/products/{id}/digital-files`, `PATCH /api/v1/admin/products/{id}/digital-files/{fileId}` | `productos.editar` |
-| `GET /api/v1/admin/blog`, `GET /api/v1/admin/blog/{id}` | `blog.gestionar` |
-| `POST /api/v1/admin/blog`, `PUT /api/v1/admin/blog/{id}`, `DELETE /api/v1/admin/blog/{id}` | `blog.gestionar` |
-| `GET /api/v1/admin/orders`, `GET /api/v1/admin/orders/{id}` | `pedidos.ver` |
-| `POST /api/v1/admin/orders` | `pedidos.gestionar`; registrar pedido manual |
-| `POST /api/v1/admin/orders/{id}/status` | `pedidos.gestionar` |
-| `POST /api/v1/admin/orders/{id}/digital-delivery/resend` | `pedidos.gestionar` |
-| `GET /api/v1/admin/payments`, `POST /api/v1/admin/payments/{id}/approve`, `POST /api/v1/admin/payments/{id}/reject`, `GET /api/v1/admin/payments/{id}/receipt` | `pagos.validar` |
-| `GET /api/v1/admin/shipments`, `PATCH /api/v1/admin/orders/{id}/shipping` | `envios.gestionar` |
-| `GET /api/v1/admin/customers` | `clientes.ver` |
-| `GET /api/v1/admin/inventory`, `GET /api/v1/admin/inventory/movements` | `inventario.gestionar` |
-| `POST /api/v1/admin/inventory/adjustments` | `inventario.ajustar` |
-| `GET /api/v1/admin/settings`, `PUT /api/v1/admin/settings` | `configuracion.gestionar` |
-| `GET /api/v1/admin/shipping-rates`, `POST /api/v1/admin/shipping-rates` | Listar y crear tarifas de envío; `configuracion.gestionar` |
-| `PUT /api/v1/admin/shipping-rates/{id}`, `DELETE /api/v1/admin/shipping-rates/{id}` | Actualizar o desactivar una tarifa; `configuracion.gestionar` |
-| `GET /api/v1/admin/metrics` | `metricas.ver` |
-| `GET /api/v1/admin/metrics/top-products` | Devuelve `product_name`, `units_sold` y `total_sold` para los cinco productos con más unidades vendidas; excluye pedidos no pagados, cancelados o reembolsados; `metricas.ver` |
-| `GET /api/v1/admin/roles`, `GET /api/v1/admin/users`, `POST /api/v1/admin/users`, `PUT /api/v1/admin/users/{id}` | `usuarios.gestionar` |
+| Método y ruta                                                                                                                                                  | Permiso / función                                                                                                                                                              |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /api/v1/admin/categories`, `POST /api/v1/admin/categories`, `PUT /api/v1/admin/categories/{id}`, `DELETE /api/v1/admin/categories/{id}`                   | `categorias.gestionar`                                                                                                                                                         |
+| `GET /api/v1/admin/products`, `GET /api/v1/admin/products/{id}`                                                                                                | `productos.ver`                                                                                                                                                                |
+| `POST /api/v1/admin/products`                                                                                                                                  | `productos.crear`                                                                                                                                                              |
+| `PUT /api/v1/admin/products/{id}`                                                                                                                              | `productos.editar`                                                                                                                                                             |
+| `DELETE /api/v1/admin/products/{id}`                                                                                                                           | `productos.eliminar`                                                                                                                                                           |
+| `GET /api/v1/admin/products/{id}/digital-files`                                                                                                                | `productos.ver`                                                                                                                                                                |
+| `POST /api/v1/admin/products/{id}/digital-files`, `PATCH /api/v1/admin/products/{id}/digital-files/{fileId}`                                                   | `productos.editar`                                                                                                                                                             |
+| `GET /api/v1/admin/blog`, `GET /api/v1/admin/blog/{id}`                                                                                                        | `blog.gestionar`                                                                                                                                                               |
+| `POST /api/v1/admin/blog`, `PUT /api/v1/admin/blog/{id}`, `DELETE /api/v1/admin/blog/{id}`                                                                     | `blog.gestionar`                                                                                                                                                               |
+| `GET /api/v1/admin/orders`, `GET /api/v1/admin/orders/{id}`                                                                                                    | `pedidos.ver`                                                                                                                                                                  |
+| `POST /api/v1/admin/orders`                                                                                                                                    | `pedidos.gestionar`; registrar pedido manual                                                                                                                                   |
+| `POST /api/v1/admin/orders/{id}/status`                                                                                                                        | `pedidos.gestionar`                                                                                                                                                            |
+| `POST /api/v1/admin/orders/{id}/digital-delivery/resend`                                                                                                       | `pedidos.gestionar`                                                                                                                                                            |
+| `GET /api/v1/admin/payments`, `POST /api/v1/admin/payments/{id}/approve`, `POST /api/v1/admin/payments/{id}/reject`, `GET /api/v1/admin/payments/{id}/receipt` | `pagos.validar`                                                                                                                                                                |
+| `GET /api/v1/admin/shipments`, `PATCH /api/v1/admin/orders/{id}/shipping`                                                                                      | `envios.gestionar`                                                                                                                                                             |
+| `GET /api/v1/admin/customers`                                                                                                                                  | `clientes.ver`                                                                                                                                                                 |
+| `GET /api/v1/admin/inventory`, `GET /api/v1/admin/inventory/movements`                                                                                         | `inventario.gestionar`                                                                                                                                                         |
+| `POST /api/v1/admin/inventory/adjustments`                                                                                                                     | `inventario.ajustar`                                                                                                                                                           |
+| `GET /api/v1/admin/settings`, `PUT /api/v1/admin/settings`                                                                                                     | `configuracion.gestionar`                                                                                                                                                      |
+| `GET /api/v1/admin/shipping-rates`, `POST /api/v1/admin/shipping-rates`                                                                                        | Listar y crear tarifas de envío; `configuracion.gestionar`                                                                                                                     |
+| `PUT /api/v1/admin/shipping-rates/{id}`, `PATCH /api/v1/admin/shipping-rates/{id}`                                                                            | Actualizar datos o cambiar el estado de una tarifa; `configuracion.gestionar`                                                                                                 |
+| `GET /api/v1/admin/metrics`                                                                                                                                    | `metricas.ver`                                                                                                                                                                 |
+| `GET /api/v1/admin/metrics/top-products`                                                                                                                       | Devuelve `product_name`, `units_sold` y `total_sold` para los cinco productos con más unidades vendidas; excluye pedidos no pagados, cancelados o reembolsados; `metricas.ver` |
+| `GET /api/v1/admin/roles`, `GET /api/v1/admin/users`, `POST /api/v1/admin/users`, `PUT /api/v1/admin/users/{id}`                                               | `usuarios.gestionar`                                                                                                                                                           |
 
 Los listados paginados aceptan `page` y `per_page` (máximo 100); pedidos, pagos y envíos también aceptan `status`, y los listados de productos/clientes/inventario admiten búsqueda según el módulo.
 
@@ -253,7 +279,7 @@ Ejemplo de `POST /api/v1/admin/orders`:
     "department": "Cundinamarca"
   },
   "items": [
-    {"product_id": 12, "quantity": 1},
+    { "product_id": 12, "quantity": 1 },
     {
       "type": "custom",
       "name": "Agenda personalizada",
@@ -333,13 +359,18 @@ Los productos aceptan `category_id`, `sku`, `name`, `slug`, `description`, `shor
     {
       "sku": "CAMISA-01-M",
       "name": "Talla M",
-      "attributes": {"talla": "M", "color": "azul"},
+      "attributes": { "talla": "M", "color": "azul" },
       "price": null,
       "minimum_stock": 2
     }
   ],
   "images": [
-    {"path": "/assets/camisa.jpg", "alt": "Camisa azul", "primary": true, "order": 0}
+    {
+      "path": "/assets/camisa.jpg",
+      "alt": "Camisa azul",
+      "primary": true,
+      "order": 0
+    }
   ]
 }
 ```
@@ -349,7 +380,7 @@ Al actualizar, las propiedades omitidas conservan su valor. Si se envía `images
 El stock inicial y los cambios posteriores se realizan con `POST /api/v1/admin/inventory/adjustments`, por ejemplo:
 
 ```json
-{"product_id": 12, "delta": 5, "notes": "Inventario inicial"}
+{ "product_id": 12, "delta": 5, "notes": "Inventario inicial" }
 ```
 
 Para una variante, incluye `variant_id`. Cada ajuste registra el usuario y los valores anterior/nuevo en `movimientos_inventario`. El CRUD de productos no permite editar cantidades directamente.
@@ -359,6 +390,8 @@ Para una variante, incluye `variant_id`. Cada ajuste registra el usuario y los v
 Ejecuta una sola vez `backend/database/migrations/20261202_create_city_shipping_rates.sql` en la base de datos de pruebas antes de habilitar el checkout físico. Después, configura las ciudades y departamentos cubiertos desde `/admin/shipping-rates`; cada combinación debe tener una tarifa activa para que el checkout pueda crear pedidos físicos. La API empareja ciudad y departamento, ya que el nombre de una ciudad puede repetirse en distintos departamentos. Si no encuentra una tarifa activa para el destino, devuelve HTTP 422 con el mensaje «No hay una tarifa de envío activa para la ciudad y el departamento seleccionados» y no crea el pedido; agrega o activa esa combinación en la gestión de tarifas.
 
 Los productos digitales no tienen tarifa adicional. En pedidos mixtos se aplica una sola tarifa del destino al envío físico; los archivos digitales se entregan por separado después de aprobar el pago. No elimines la antigua clave `configuracion.costo_envio_base` si existe: el checkout ya no la utiliza.
+
+Para activar o desactivar una tarifa, usa `PATCH /api/v1/admin/shipping-rates/{id}` con `{ "active": true }` o `{ "active": false }`. `PUT` solo actualiza ciudad, departamento y costo, y conserva el estado actual.
 
 Los usuarios administrativos se crean con `POST /api/v1/admin/users` y `{ "name": "...", "email": "...", "password": "...", "role_ids": [1] }`. La contraseña debe tener entre 12 y 200 caracteres. `PUT /api/v1/admin/users/{id}` acepta los mismos campos, excepto que `password` puede omitirse para conservarla; `active` permite habilitar o deshabilitar la cuenta. No se permite editar la cuenta propia desde este módulo.
 

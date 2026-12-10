@@ -28,6 +28,7 @@ export class AppButtonComponent {
   readonly disabled = input(false);
   readonly loading = input(false);
   readonly fullWidth = input(false);
+  readonly iconOnly = input(false);
 
   protected readonly iconName = computed(() => this.icon() ?? 'plus');
 }

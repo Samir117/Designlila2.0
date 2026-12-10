@@ -38,6 +38,15 @@
   font-size: var(--app-button-font-size, 0.9rem);
 }
 
+.app-button--icon-only {
+  width: 2.5rem;
+  height: 2.5rem;
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0;
+  gap: 0;
+}
+
 .app-button--solid {
   color: var(--app-button-solid-color, var(--color-surface));
   background: var(--app-button-solid-background, var(--palette-purple));

@@ -4,12 +4,46 @@ Frontend Angular 21 con componentes standalone, TypeScript estricto, SCSS y ruta
 
 ## Desarrollo
 
+### Preparación
+
+Abre PowerShell en la raíz del repositorio `Designlila2.0`. Requisitos: Node.js/npm compatibles con Angular 21 y PHP 8.4 para el backend.
+
 ```powershell
+cd .\frontend
 npm ci
+```
+
+### Ejecutar backend y frontend
+
+Usa dos terminales abiertas al mismo tiempo.
+
+**Terminal 1 — API PHP:**
+
+```powershell
+cd C:\Users\Samira\Desktop\DESIGNLILA\Designlila2.0
+C:\xampp\php\php.exe -S 127.0.0.1:8000 -t .\backend\public .\backend\public\index.php
+```
+
+Antes de iniciar la API, configura `backend/.env` e inicia MySQL desde XAMPP. Consulta [../backend/README.md](../backend/README.md) para Composer y la configuración de la base de datos.
+
+**Terminal 2 — Angular:**
+
+```powershell
+cd C:\Users\Samira\Desktop\DESIGNLILA\Designlila2.0\frontend
 npm start
 ```
 
-Antes de iniciar Angular, levanta la API local siguiendo las instrucciones de `../backend/README.md` y asegúrate de usar PHP 8.4 o superior. `npm start` inicia Angular en `http://localhost:4200/` y reenvía `/api/` a `http://127.0.0.1:8000`; el navegador nunca se conecta directamente a MariaDB. El acceso a `/admin/dashboard` requiere una sesión válida. `/admin/login` obtiene primero el token CSRF y luego inicia sesión con la cookie HttpOnly del backend; no almacena la contraseña ni la sesión en el navegador.
+`npm start` inicia Angular en `http://localhost:4200/` y reenvía `/api/` a `http://127.0.0.1:8000`; el navegador nunca se conecta directamente a MariaDB. Mantén ambas terminales abiertas y detén cada proceso con `Ctrl+C`.
+
+Para comprobar que ambos servicios están disponibles:
+
+- Frontend: `http://localhost:4200/`
+- Salud del backend: `http://127.0.0.1:8000/api/v1/health`
+- Conexión de MariaDB: `http://127.0.0.1:8000/api/v1/health/database`
+
+Swagger puede abrirse en `http://127.0.0.1:8000/docs/` y carga el contrato desde `http://127.0.0.1:8000/docs/openapi.json`. Swagger necesita Internet para cargar sus recursos desde jsDelivr.
+
+El acceso a `/admin/dashboard` requiere una sesión válida. `/admin/login` obtiene primero el token CSRF y luego inicia sesión con la cookie HttpOnly del backend; no almacena la contraseña ni la sesión en el navegador.
 
 ## Verificación y build
 
@@ -59,6 +93,6 @@ Los componentes standalone globales están en `src/app/shared/components/`, sepa
 - Moléculas: `app-navigation-item`, `app-card`, `app-pagination` y `app-filter-chips`, con desplazamiento horizontal.
 - Organismos: `app-page-header`, con eyebrow, título, descripción y un slot opcional para acciones.
 
-Consulta la [guía de componentes](./COMPONENTS.md) para ver las APIs y ejemplos de uso de cada componente, incluidos formularios reactivos, paginación y filtros. `app-card` proyecta contenido y admite dimensiones y layouts configurables; los controles de formulario implementan `ControlValueAccessor`; y `app-input` admite `type="date"` y atributos `min`, `max` y `step`.
+Consulta la [guía de componentes](./COMPONENTS.md) para ver las APIs y ejemplos de uso de cada componente, incluidos formularios reactivos, paginación, filtros y el manejo reutilizable de errores de API. `app-card` proyecta contenido y admite dimensiones y layouts configurables; los controles de formulario implementan `ControlValueAccessor`; y `app-input` admite `type="date"` y atributos `min`, `max` y `step`.
 
 Los iconos de Lucide se cargan bajo demanda desde jsDelivr; el navegador necesita conexión a Internet para mostrarlos.

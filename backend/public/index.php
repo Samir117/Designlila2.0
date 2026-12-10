@@ -2,6 +2,23 @@
 
 declare(strict_types=1);
 
+$requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && ($requestPath === '/docs' || $requestPath === '/docs/')) {
+    header('Content-Type: text/html; charset=UTF-8');
+    header('Cache-Control: no-store');
+    header('X-Robots-Tag: noindex, nofollow');
+    readfile(__DIR__ . '/docs/index.html');
+    exit;
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && $requestPath === '/docs/openapi.json') {
+    header('Content-Type: application/json; charset=UTF-8');
+    header('Cache-Control: no-store');
+    readfile(__DIR__ . '/docs/openapi.json');
+    exit;
+}
+
 use DesignLila\Config\Env;
 use DesignLila\Database\Connection;
 use DesignLila\Http\ApiRoutes;

@@ -60,9 +60,7 @@
                 [fullWidth]="true"
                 (click)="logout()"
               />
-              @if (logoutError()) {
-              <p class="logout-error" role="alert">{{ logoutError() }}</p>
-              }
+              <app-error-message class="logout-error" [message]="logoutError()" />
             </div>
           </div>
         </div>
@@ -183,21 +181,39 @@
           />
         </div>
         <app-card>
-          <form>
-            <div class="three-columns">
-              <app-input type="text" [required]="true" id="city" label="Ciudad" />
-              <app-input type="text" [required]="true" id="department" label="Departamento" />
-              <app-input
-                type="number"
-                [required]="true"
-                id="shipping_cost"
-                label="Costo de Envio"
-              />
-            </div>
-          </form>
           <div class="contenedor-tarifas">
             <div class="tarifas-header">
-              <app-button label="Ingresar Tarifa" />
+              <form [formGroup]="formularioTarifa" (ngSubmit)="IngresarTarifa()">
+                <div class="three-columns">
+                  <app-input
+                    formControlName="ciudad"
+                    type="text"
+                    [required]="true"
+                    id="city"
+                    label="Ciudad"
+                  />
+                  <app-input
+                    formControlName="departamento"
+                    type="text"
+                    [required]="true"
+                    id="department"
+                    label="Departamento"
+                  />
+                  <app-input
+                    formControlName="costoEnvio"
+                    type="number"
+                    [required]="true"
+                    id="shipping_cost"
+                    label="Costo de Envio"
+                  />
+                </div>
+              </form>
+
+              <app-button
+                [disabled]="formularioTarifa.invalid"
+                (click)="IngresarTarifa()"
+                label="Ingresar Tarifa"
+              />
             </div>
           </div>
         </app-card>
@@ -208,8 +224,40 @@
               title="Tarifas de Envios por Ciudad"
               description="Aqui se carga la lista de los precios por ciudad"
             />
+            <app-error-message [message]="errorTarifas()" />
+            @if(cargandoTarifas()){
+            <app-badge label="Cargando Tarifas" icon="check" [variant]="'success'"></app-badge>
+            }@else{
+            <app-table [withCount]="true" [columns]="ciudadesenvio">
+              @for(tarifa of tarifas(); track tarifa.id){
+              <tr>
+                <td>{{tarifa.id}}</td>
+                <td>{{tarifa.city}}</td>
+                <td>{{tarifa.department}}</td>
+                <td>{{tarifa.shipping_cost}}</td>
+                <td>
+                  <app-badge
+                    [variant]="tarifa.active === 1 ? 'success' : 'danger'"
+                    [label]="tarifa.active === 1 ? 'Activa' : 'Inactiva'"
+                  ></app-badge>
+                </td>
+                <td>
+                  <app-button
+                    [iconOnly]="true"
+                    [ariaLabel]="tarifa.active === 1 ? 'Desactivar tarifa' : 'Activar tarifa'"
+                    icon="power"
+                    variant="outline"
+                    label=""
+                    [disabled]="idTarifaActualizando() !== null"
+                    [loading]="idTarifaActualizando() === tarifa.id"
+                    (click)="cambiarEstadoTarifa(tarifa)"
+                  />
+                </td>
+              </tr>
+              }
+            </app-table>
 
-            <app-table [columns]="ciudadesenvio"></app-table>
+            }
           </div>
         </app-card>
       </div>

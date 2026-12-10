@@ -193,7 +193,6 @@
 }
 
 .notice,
-.form-alert,
 .connection-status {
   margin: 0 0 var(--space-4);
   padding: var(--space-3) var(--space-4);
@@ -205,11 +204,6 @@
 .notice {
   color: var(--color-brand-purple);
   background: var(--color-lilac-wash);
-}
-
-.form-alert {
-  color: var(--color-error);
-  background: var(--color-error-wash);
 }
 
 .connection-status {

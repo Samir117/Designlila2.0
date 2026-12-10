@@ -79,6 +79,64 @@ HTML del consumidor:
 - El componente de error muestra el mensaje y el `aria-describedby` del campo lo asocia con la entrada.
 - Si el formulario es válido, envía `form.getRawValue()` mediante el servicio de su funcionalidad.
 
+## Errores de API
+
+Usa `MensajeErrorService` para convertir la respuesta del backend o un error de conexión en un mensaje para la persona usuaria. Usa `AppErrorMessageComponent` para mostrarlo de forma consistente y accesible. Ambos son reutilizables e independientes: el servicio interpreta el error y el componente solo lo presenta.
+
+En cada consumidor standalone, importa el servicio e importa el componente visual en `imports`:
+
+```ts
+import { Component, inject, signal } from '@angular/core';
+import { MensajeErrorService } from '../../../../core/api/mensaje-error.service';
+import { AppErrorMessageComponent } from '../../../../shared/components/molecules/app-error-message/app-error-message.component';
+
+@Component({
+  standalone: true,
+  imports: [AppErrorMessageComponent],
+  templateUrl: './shipping-rates.page.html',
+})
+export class ShippingRatesPage {
+  private readonly mensajeError = inject(MensajeErrorService);
+  protected readonly errorApi = signal<string | null>(null);
+
+  protected manejarError(error: unknown): void {
+    this.errorApi.set(this.mensajeError.obtener(error));
+  }
+}
+```
+
+Llama al método desde el callback `error` de la solicitud:
+
+```ts
+error: (error: unknown) => this.manejarError(error),
+```
+
+Muestra el mensaje en la plantilla:
+
+```html
+<app-error-message [message]="errorApi()" />
+```
+
+`message` acepta `string | null`; si es `null` o vacío, no muestra nada. El mensaje se anuncia con `role="alert"`. Limpia la señal al iniciar una nueva solicitud para retirar el error anterior.
+
+`obtener(error, mensajes?)` extrae el texto del formato de error del backend (`error.message`), maneja errores de conexión y errores del servidor, y ofrece mensajes genéricos si no hay un detalle legible. Puedes pasar opciones para conservar mensajes específicos de una funcionalidad:
+
+```ts
+this.errorApi.set(
+  this.mensajeError.obtener(error, {
+    noAutorizado: 'Tu sesión expiró. Inicia sesión de nuevo.',
+    sinPermiso: 'No tienes permiso para modificar las tarifas.',
+    conexion: 'No se pudo conectar con el servidor.',
+    servidor: 'No se pudieron guardar los cambios. Inténtalo más tarde.',
+    generico: 'No se pudo completar la solicitud.',
+  }),
+);
+```
+
+Todas las opciones son opcionales. Se usan `noAutorizado` para HTTP 401, `sinPermiso` para HTTP 403, `conexion` cuando no hay conexión y `servidor` para respuestas HTTP 5xx. Para los demás errores se muestra el mensaje del backend si está disponible; `generico` es el último recurso. Ajusta las rutas de importación según la ubicación del consumidor.
+
+Este patrón es para errores de solicitudes a la API. Para validaciones locales de campos, usa `app-form-field-error`, que muestra mensajes asociados a controles reactivos.
+
 ## Átomos
 
 ### `app-button`
