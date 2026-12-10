@@ -1,0 +1,40 @@
+<app-page-header
+  title="Gestion de Pedidos"
+  description="Consulta tus pedidos y acompaña cada etapa de la compra"
+/>
+
+<app-card>
+  <div class="contenedor-gestionPedidos">
+    <div class="contenedor-span">
+      <span>Listado de Pedidos</span>
+      <app-button
+        label="Agregar pedido"
+        icon="package-plus"
+        size="medium"
+        (click)="isOrderModalOpen.set(true)"
+      />
+    </div>
+    <div class="pedidos-header">
+      <app-input
+        id="search"
+        label=""
+        [labelHidden]="true"
+        icon="search"
+        placeholder="Buscar por referencia, nombre o correo"
+      />
+      <app-select
+        id="selectpedidos"
+        label=""
+        [labelHidden]="true"
+        placeholder="Estados:"
+        [options]="opcionesEstado"
+      />
+    </div>
+
+    <div class="pedidos-body">
+      <app-table [columns]="orderColumns" [withCount]="true" />
+    </div>
+  </div>
+</app-card>
+
+<app-manual-order-modal [open]="isOrderModalOpen()" (close)="isOrderModalOpen.set(false)" />

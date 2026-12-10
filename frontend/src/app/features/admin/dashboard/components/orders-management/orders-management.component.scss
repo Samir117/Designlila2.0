@@ -1,0 +1,37 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  width: 100%;
+}
+
+.contenedor-gestionPedidos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.pedidos-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+
+  app-input {
+    width: 70%;
+  }
+
+  app-select {
+    width: 30%;
+  }
+}
+
+.contenedor-span {
+  display: flex;
+  justify-content: space-between;
+}
+
+span {
+  font-size: 1.5rem;
+  color: var(--palette-purple);
+}

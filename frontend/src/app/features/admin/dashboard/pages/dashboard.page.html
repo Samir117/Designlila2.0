@@ -48,6 +48,12 @@
                 [active]="menuSelected() === 'tarifas_de_envio'"
                 (activate)="selectSection('tarifas_de_envio')"
               />
+              <app-navigation-item
+                label="Gestionar Categorias"
+                icon="list"
+                [active]="menuSelected() === 'categoria'"
+                (activate)="selectSection('categoria')"
+              />
             </nav>
             <div class="footer">
               <app-button
@@ -66,205 +72,22 @@
         </div>
       </app-card>
     </div>
-    <div class="contenedor-der">
-      @switch (menuSelected()){ @case ('dashboard'){
-
-      <div class="header">
-        <app-page-header title="Dashboard" />
-      </div>
-      <div class="contenido">
-        <div class="summary-cards">
-          <app-card>
-            <div class="card-header">
-              <app-page-header title="" eyebrow="Ventas confirmadas" />
-              <app-icon name="shopping-cart" size="18" />
-            </div>
-            <div class="card-body">
-              <app-page-header title="10" eyebrow="" />
-            </div>
-          </app-card>
-          <app-card>
-            <div class="card-header">
-              <app-page-header title="" eyebrow="Pedidos pendientes de pago" />
-              <app-icon name="package" size="18" />
-            </div>
-            <div class="card-body">
-              <app-page-header title="20" eyebrow="" />
-            </div>
-          </app-card>
-          <app-card>
-            <div class="card-header">
-              <app-page-header title="" eyebrow="Productos activos" />
-              <app-icon name="receipt" size="18" />
-            </div>
-            <div class="card-body">
-              <app-page-header title="320" eyebrow="" />
-            </div>
-          </app-card>
-        </div>
-        <app-card>
-          <div class="pedidos-recientes">
-            <div class="pedidos-recientes-header">
-              <span>Pedidos Recientes</span>
-              <app-input
-                id="search"
-                label=""
-                [labelHidden]="true"
-                icon="search"
-                placeholder="Buscar pedidos..."
-              />
-              <app-select
-                id="ordenar"
-                label="Ordenar pedidos"
-                [labelHidden]="true"
-                placeholder="Ordenar por..."
-                [options]="opciones"
-              />
-            </div>
-            <section class="orders-section" aria-label="Pedidos recientes">
-              <app-table [columns]="orderColumns" />
-            </section>
-          </div>
-        </app-card>
-      </div>
-      } @case ('productos'){
-
-      <h1>AQUI LA GESTION DE PRODUCTOS</h1>
-      } @case ('blogs'){
-      <h1>AQUI LA GESTION DE BLOGS</h1>
-      } @case ('pedidos'){
-      <app-page-header
-        title="Gestion de Pedidos"
-        description="Consulta tus pedidos y acompaña cada etapa de la compra"
-      />
-      <app-card>
-        <div class="contenedor-gestionPedidos">
-          <div class="contenedor-span">
-            <span>Listado de Pedidos</span>
-            <app-button
-              label="Agregar pedido"
-              icon="package-plus"
-              size="medium"
-              (click)="isOrderModalOpen.set(true)"
-            />
-          </div>
-          <div class="pedidos-header">
-            <app-input
-              id="search"
-              label=""
-              [labelHidden]="true"
-              icon="search"
-              placeholder="Buscar por referencia, nombre o correo"
-            />
-            <app-select
-              id="selectpedidos"
-              label=""
-              [labelHidden]="true"
-              placeholder="Estados:"
-              [options]="opcionesEstado"
-            />
-          </div>
-
-          <div class="pedidos-body">
-            <app-table [columns]="orderColumns" [withCount]="true"></app-table>
-          </div>
-        </div>
-      </app-card>
-      } @case ('digitales'){
-      <h1>AQUI LA GESTION DE PRODUCTOS DIGITALES</h1>
-      } @case('tarifas_de_envio'){
-      <div class="contenedor-der">
-        <div class="header">
-          <app-page-header
-            title="Tarifas de Envio"
-            description="Configura aqui el valor de envio de los productos"
-          />
-        </div>
-        <app-card>
-          <div class="contenedor-tarifas">
-            <div class="tarifas-header">
-              <form [formGroup]="formularioTarifa" (ngSubmit)="IngresarTarifa()">
-                <div class="three-columns">
-                  <app-input
-                    formControlName="ciudad"
-                    type="text"
-                    [required]="true"
-                    id="city"
-                    label="Ciudad"
-                  />
-                  <app-input
-                    formControlName="departamento"
-                    type="text"
-                    [required]="true"
-                    id="department"
-                    label="Departamento"
-                  />
-                  <app-input
-                    formControlName="costoEnvio"
-                    type="number"
-                    [required]="true"
-                    id="shipping_cost"
-                    label="Costo de Envio"
-                  />
-                </div>
-              </form>
-
-              <app-button
-                [disabled]="formularioTarifa.invalid"
-                (click)="IngresarTarifa()"
-                label="Ingresar Tarifa"
-              />
-            </div>
-          </div>
-        </app-card>
-
-        <app-card>
-          <div class="contenedor-body-tarifas">
-            <app-page-header
-              title="Tarifas de Envios por Ciudad"
-              description="Aqui se carga la lista de los precios por ciudad"
-            />
-            <app-error-message [message]="errorTarifas()" />
-            @if(cargandoTarifas()){
-            <app-badge label="Cargando Tarifas" icon="check" [variant]="'success'"></app-badge>
-            }@else{
-            <app-table [withCount]="true" [columns]="ciudadesenvio">
-              @for(tarifa of tarifas(); track tarifa.id){
-              <tr>
-                <td>{{tarifa.id}}</td>
-                <td>{{tarifa.city}}</td>
-                <td>{{tarifa.department}}</td>
-                <td>{{tarifa.shipping_cost}}</td>
-                <td>
-                  <app-badge
-                    [variant]="tarifa.active === 1 ? 'success' : 'danger'"
-                    [label]="tarifa.active === 1 ? 'Activa' : 'Inactiva'"
-                  ></app-badge>
-                </td>
-                <td>
-                  <app-button
-                    [iconOnly]="true"
-                    [ariaLabel]="tarifa.active === 1 ? 'Desactivar tarifa' : 'Activar tarifa'"
-                    icon="power"
-                    variant="outline"
-                    label=""
-                    [disabled]="idTarifaActualizando() !== null"
-                    [loading]="idTarifaActualizando() === tarifa.id"
-                    (click)="cambiarEstadoTarifa(tarifa)"
-                  />
-                </td>
-              </tr>
-              }
-            </app-table>
-
-            }
-          </div>
-        </app-card>
-      </div>
-
-      } @default{ } }
-    </div>
+    <main class="contenedor-der">
+      @switch (menuSelected()) { @case ('dashboard') {
+      <app-dashboard-overview />
+      } @case ('productos') {
+      <app-products-management />
+      } @case ('blogs') {
+      <app-blogs-management />
+      } @case ('pedidos') {
+      <app-orders-management />
+      } @case ('digitales') {
+      <app-digital-products />
+      } @case ('tarifas_de_envio') {
+      <app-shipping-rates />
+      } @case ('categoria') {
+      <app-categoria-management />
+      } }
+    </main>
   </div>
 </div>
-
-<app-manual-order-modal [open]="isOrderModalOpen()" (close)="isOrderModalOpen.set(false)" />

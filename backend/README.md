@@ -346,6 +346,10 @@ Cancelar o reembolsar revoca los accesos. Al marcar un pedido como `reembolsado`
 
 Las categorías aceptan `name`, `slug`, `parent_id`, `description`, `image`, `meta_title`, `meta_description` y `order`.
 
+Las imágenes de categorías y productos se cargan con `POST /api/v1/admin/catalog/images` como `multipart/form-data`, usando el campo `file`. Requiere sesión administrativa, token CSRF y al menos uno de estos permisos: `categorias.gestionar`, `productos.crear` o `productos.editar`. Acepta JPEG, PNG y WebP de hasta 5 MiB y 50 megapíxeles. El backend valida el MIME y las dimensiones, genera un nombre aleatorio y conserva los bytes originales sin recodificar. La respuesta incluye una ruta como `/media/catalog/<nombre>`, que se guarda en `image` de la categoría o en `path` de `images` del producto.
+
+Los archivos públicos quedan en `backend/public/media/catalog`, fuera del almacenamiento privado `backend/storage`. Esa carpeta se ignora en Git y bloquea la ejecución de scripts mediante `.htaccess`; los despliegues copian archivos nuevos sin borrar los medios ya cargados. Configura PHP en el servidor y en local con `upload_max_filesize=6M` y `post_max_size=8M` como mínimo. El tope de 5 MiB es por archivo, no una cuota total: revisa el espacio e inodes disponibles de cPanel antes de cargar grandes colecciones y respalda la carpeta junto con el sitio.
+
 Los productos aceptan `category_id`, `sku`, `name`, `slug`, `description`, `short_description`, `price`, `sale_price`, `stock_control`, `minimum_stock`, `weight`, `meta_title`, `meta_description`, `featured`, `inventory_mode` y `delivery_type`. Montos (`price`, `sale_price`) deben ser cadenas decimales. `inventory_mode` admite `simple` o `variantes` y no se cambia después de crear el producto; `delivery_type` admite `fisico` o `digital`. Para un producto digital envía `stock_control: false`. Para editar variantes se envía la lista `variants`, por ejemplo:
 
 ```json

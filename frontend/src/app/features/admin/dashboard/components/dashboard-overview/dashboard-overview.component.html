@@ -1,0 +1,60 @@
+<div class="header">
+  <app-page-header title="Dashboard" />
+</div>
+
+<div class="contenido">
+  <div class="summary-cards">
+    <app-card>
+      <div class="card-header">
+        <app-page-header title="" eyebrow="Ventas confirmadas" />
+        <app-icon name="shopping-cart" size="18" />
+      </div>
+      <div class="card-body">
+        <app-page-header title="10" eyebrow="" />
+      </div>
+    </app-card>
+    <app-card>
+      <div class="card-header">
+        <app-page-header title="" eyebrow="Pedidos pendientes de pago" />
+        <app-icon name="package" size="18" />
+      </div>
+      <div class="card-body">
+        <app-page-header title="20" eyebrow="" />
+      </div>
+    </app-card>
+    <app-card>
+      <div class="card-header">
+        <app-page-header title="" eyebrow="Productos activos" />
+        <app-icon name="receipt" size="18" />
+      </div>
+      <div class="card-body">
+        <app-page-header title="320" eyebrow="" />
+      </div>
+    </app-card>
+  </div>
+
+  <app-card>
+    <div class="pedidos-recientes">
+      <div class="pedidos-recientes-header">
+        <span>Pedidos Recientes</span>
+        <app-input
+          id="search"
+          label=""
+          [labelHidden]="true"
+          icon="search"
+          placeholder="Buscar pedidos..."
+        />
+        <app-select
+          id="ordenar"
+          label="Ordenar pedidos"
+          [labelHidden]="true"
+          placeholder="Ordenar por..."
+          [options]="opciones"
+        />
+      </div>
+      <section class="orders-section" aria-label="Pedidos recientes">
+        <app-table [columns]="orderColumns" />
+      </section>
+    </div>
+  </app-card>
+</div>

@@ -30,7 +30,7 @@
 }
 
 .contenedor-izq {
-  width: 20%;
+  width: 30%;
   display: flex;
   flex-direction: column;
   min-height: 100%;
@@ -59,45 +59,11 @@
   gap: var(--space-8);
 }
 
-.contenido {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-8);
-  width: 100%;
-}
-
-.summary-cards {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-8);
-}
-
-.summary-cards app-card {
-  min-width: 0;
-}
-
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  color: var(--palette-purple);
-}
-
-.orders-section {
-  min-width: 0;
-}
-
 .card-izq-body {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   min-height: 800px;
-}
-
-@media (max-width: 48rem) {
-  .summary-cards {
-    grid-template-columns: 1fr;
-  }
 }
 
 .contenedor-menu {
@@ -108,66 +74,4 @@
 
 .footer {
   display: block;
-}
-
-span {
-  font-size: 1.5rem;
-  color: var(--palette-purple);
-}
-
-.pedidos-recientes-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-
-  app-input {
-    width: 40%;
-  }
-
-  app-select {
-    width: 20%;
-  }
-}
-
-.pedidos-recientes {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.contenedor-gestionPedidos {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.pedidos-header {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-
-  app-input {
-    width: 70%;
-  }
-
-  app-select {
-    width: 30%;
-  }
-}
-
-.contenedor-span {
-  display: flex;
-  justify-content: space-between;
-}
-
-.three-columns {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-4);
-  margin-bottom: var(--space-4);
-}
-
-.contenedor-body-tarifas app-page-header {
-  margin-bottom: 1rem;
 }
