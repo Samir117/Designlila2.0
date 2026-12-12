@@ -1,0 +1,11 @@
+<div class="storefront-faq">
+  @for (item of items(); track item.id) {
+    <details class="storefront-faq__item" open>
+      <summary class="storefront-faq__question">
+        <span>{{ item.question }}</span>
+        <span class="storefront-faq__indicator" aria-hidden="true"></span>
+      </summary>
+      <p class="storefront-faq__answer">{{ item.answer }}</p>
+    </details>
+  }
+</div>

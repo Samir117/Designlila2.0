@@ -1,5 +1,7 @@
 :host {
   display: block;
+  background: var(--color-surface);
+  min-height: 100vh;
 }
 
 .storefront-home {
@@ -212,4 +214,107 @@
   gap: 10rem;
   min-height: 500px;
   padding-block: 4rem;
+}
+
+.header-productos {
+  display: flex;
+  width: 60%;
+  margin-bottom: 3rem;
+}
+
+.body-product {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin-bottom: 7rem;
+}
+
+.historia {
+  display: flex;
+  gap: 7rem;
+  align-items: center;
+  margin-block: 11rem;
+}
+
+.historia-footer {
+  margin-top: 3rem;
+}
+
+.reviews {
+  background-color: #d9d9d9;
+  margin-top: 6rem;
+  padding-block: 8rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.header-reviews {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 6rem;
+  width: 40%;
+  app-page-header {
+    text-align: center;
+  }
+}
+
+.reviews__container {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 2rem;
+}
+
+@media (max-width: 760px) {
+  .reviews__container {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .reviews__container {
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+  }
+}
+
+.faq {
+  display: flex;
+  margin-block: 5rem;
+  gap: 8rem;
+  width: 100%;
+}
+
+.izq {
+  display: flex;
+  flex-direction: column;
+  justify-content: start;
+  gap: 2rem;
+  width: 50%;
+}
+.der {
+  display: flex;
+  gap: 2rem;
+  justify-content: center;
+  width: 50%;
+  flex-direction: column;
+  app-storefront-faq {
+    width: 100%;
+  }
+}
+
+.redes-sociales {
+  padding-block: 8rem;
+}
+
+.header-redes {
+  display: flex;
+  align-items: center;
+  gap: 3rem;
+  justify-content: center;
+  flex-direction: column;
+  app-page-header {
+    text-align: center;
+  }
 }

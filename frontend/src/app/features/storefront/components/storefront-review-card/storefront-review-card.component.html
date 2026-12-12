@@ -1,0 +1,26 @@
+<article
+  class="storefront-review"
+  [attr.aria-label]="'Reseña de ' + author()"
+>
+  <div
+    class="storefront-review__rating"
+    role="img"
+    [attr.aria-label]="'Calificación: ' + normalizedRating() + ' de 5 estrellas'"
+  >
+    @for (star of stars; track star) {
+      <app-icon
+        [class.storefront-review__star--active]="star <= normalizedRating()"
+        name="star"
+        [size]="18"
+        aria-hidden="true"
+      />
+    }
+  </div>
+
+  <p class="storefront-review__text">{{ review() }}</p>
+
+  <footer class="storefront-review__author">
+    <p>{{ author() }}</p>
+    <span>{{ customerType() }}</span>
+  </footer>
+</article>

@@ -661,6 +661,14 @@ El payload de creación está tipado en `src/app/features/admin/dashboard/modelo
 
 El modelo `CategoriaPublica` está en `features/storefront/categories/modelos/`; la cuadrícula muestra la imagen de Cloudinary, el nombre y la descripción, y contempla estados de carga, error y lista vacía. Usa la clase global `storefront-container` para alinearse con el navbar.
 
+## Productos destacados de la tienda
+
+`FeaturedProductsComponent` vive en `src/app/features/storefront/components/featured-products/` y se puede importar desde cualquier página standalone del storefront. Muestra únicamente las tarjetas de producto y consulta hasta cuatro productos destacados mediante `ProductosPublicosService` y `GET /api/v1/products?featured=1&per_page=4`. Presenta los datos propios de cada producto, muestra estados de carga, error y vacío, y emite `productSelected` al pulsar “Ver producto” para que cada página decida cómo navegar.
+
+```html
+<app-featured-products (productSelected)="abrirProducto($event)" />
+```
+
 ## Footer del storefront
 
 `StorefrontFooterComponent` es un componente standalone en `src/app/features/storefront/components/storefront-footer/`. Se monta desde `StorefrontLayoutComponent`, padre de las rutas públicas definido en `storefront.routes.ts`; por eso aparece en las páginas del storefront sin importarlo en cada una y no se muestra en el panel administrativo. Los enlaces de categorías usan el fragmento `#categorias` de la portada.
@@ -684,4 +692,25 @@ El modelo `CategoriaPublica` está en `features/storefront/categories/modelos/`;
   title="Personalización real"
   description="Elige color, nombre y diseño: cada pieza se hace a tu medida."
 />
+```
+
+## Tarjeta de reseñas del storefront
+
+`StorefrontReviewCardComponent` vive en `src/app/features/storefront/components/storefront-review-card/`. Es una tarjeta presentacional reutilizable que recibe `rating`, `review`, `author` y `customerType`. No consulta la API ni define una cuadrícula; el contenedor padre puede repetir y alinear las reseñas.
+
+```html
+<app-storefront-review-card
+  [rating]="5"
+  review="Quedé encantada con mi termo personalizado."
+  author="Valentina"
+  customerType="Cliente"
+/>
+```
+
+## Galería de imágenes de productos
+
+`StorefrontProductGalleryComponent` vive en `src/app/features/storefront/components/storefront-product-gallery/`. Carga hasta cuatro imágenes disponibles desde el catálogo público de productos y las presenta en una cuadrícula responsive. Incluye estados de carga, error recuperable y catálogo sin imágenes.
+
+```html
+<app-storefront-product-gallery />
 ```

@@ -39,6 +39,7 @@
     <app-category-grid />
   </div>
 </div>
+
 <section class="info" aria-label="Beneficios de la tienda">
   <div class="storefront-container info__container">
     <app-storefront-benefit-card
@@ -58,3 +59,98 @@
     />
   </div>
 </section>
+
+<div class="storefront-container">
+  <div class="header-productos">
+    <app-page-header
+      title="Los favortios de nuestros clientes"
+      description="Piezas que salen del taller cada semana y se personalizan con tu nombre, tu fecha o el diseño de tu marca."
+    />
+  </div>
+  <div class="body-product">
+    <app-featured-products />
+  </div>
+
+  <div class="historia">
+    <div class="historia-izq">
+      <img
+        class="historia__image"
+        src="https://res.cloudinary.com/mmmlbu8v/image/upload/v1797084492/Group_7.png"
+        alt=""
+      />
+    </div>
+    <div class="historia-der">
+      <app-page-header
+        eyebrow="Nuestra historia"
+        title="Detrás de cada pieza hay una idea, y muchas veces es la tuya"
+        description="Design Lila nació en Barranquilla con una idea simple: que los objetos de todos los días también puedan contar algo. Diseñamos y producimos agendas, libretas, empaques y detalles personalizados, cuidando el papel, el color y el acabado de cada pieza. Trabajamos con quien regala algo importante, con clientes y con empresas que quieren que su equipo escriba en algo propio."
+      />
+      <div class="historia-footer">
+        <app-button label="Conoce más sobre nosotros"></app-button>
+      </div>
+    </div>
+  </div>
+</div>
+<section class="reviews" aria-label="Reseñas de clientes">
+  <div class="header-reviews">
+    <app-page-header
+      description="Clientes particulares, pasteleras y empresas que encargaron su detalle personalizado."
+      title="Lo que dicen quienes ya recibieron su pedido "
+    />
+  </div>
+
+  <div class="storefront-container reviews__container">
+    <app-storefront-review-card
+      [rating]="5"
+      review="Quedé encantada con mi termo personalizado: quedó tal como lo imaginé. Los acabados son de excelente calidad y se nota el cuidado en cada detalle. La atención fue increíble y cumplieron con los tiempos de entrega."
+      author="Valentina"
+      customerType="Cliente"
+    />
+    <app-storefront-review-card
+      [rating]="5"
+      review="Como pastelera siempre busco detalles que hagan lucir más especiales mis tortas, y los toppers de Design Lila fueron justo lo que necesitaba: hermosos, bien elaborados y tal como los imaginé. Mis clientes amaron la presentación final."
+      author="Caroll Pinedo"
+      customerType="Pastelera"
+    />
+    <app-storefront-review-card
+      [rating]="5"
+      review="En Buffalo Grill quedamos muy satisfechos con las agendas corporativas y los lapiceros: la calidad, el diseño y los detalles superaron nuestras expectativas y quedaron acordes a nuestra marca."
+      author="Buffalo Grill"
+      customerType="Restaurante"
+    />
+  </div>
+
+  <div class="faq storefront-container">
+    <div class="izq">
+      <app-page-header
+        title="Preguntas frecuentes"
+        description="Clientes particulares, pasteleras y empresas que encargaron su detalle personalizado."
+      />
+    </div>
+
+    <div class="der">
+      <app-storefront-faq [items]="faqs" />
+
+      <app-page-header
+        title="¿Te quedó otra duda?"
+        description="Escríbenos y te respondemos con calma, sin compromiso."
+      />
+      <app-button icon="phone" label="Contáctanos"></app-button>
+    </div>
+  </div>
+</section>
+
+<div class="storefront-container redes-sociales">
+  <div class="header-redes">
+    <app-page-header
+      title="Inspiración para tu próximo detalle"
+      description="Síguenos en Instagram como @designlila2 y mira los pedidos que salen del taller cada semana."
+    />
+    <div class="footer-redes">
+      <app-button label="Ver más en Instagram" variant="outline" />
+    </div>
+    <div class="fotos">
+      <app-storefront-product-gallery />
+    </div>
+  </div>
+</div>

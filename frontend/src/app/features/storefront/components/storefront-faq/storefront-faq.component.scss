@@ -1,0 +1,104 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.storefront-faq {
+  border-top: 1px solid var(--color-muted);
+}
+
+.storefront-faq__item {
+  border-bottom: 1px solid var(--color-muted);
+}
+
+.storefront-faq__question {
+  display: flex;
+  min-height: 2.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.55rem;
+  color: var(--palette-purple-light);
+  cursor: pointer;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  list-style: none;
+}
+
+.storefront-faq__question::-webkit-details-marker {
+  display: none;
+}
+
+.storefront-faq__question:focus-visible {
+  border-radius: 0.15rem;
+  outline: 2px solid var(--palette-purple-light);
+  outline-offset: 3px;
+}
+
+.storefront-faq__indicator {
+  position: relative;
+  width: 0.9rem;
+  height: 0.9rem;
+  flex: 0 0 0.9rem;
+}
+
+.storefront-faq__indicator::before,
+.storefront-faq__indicator::after {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 0.85rem;
+  height: 2px;
+  background: var(--palette-neutral);
+  content: '';
+  transform: translate(-50%, -50%);
+}
+
+.storefront-faq__indicator::after {
+  transform: translate(-50%, -50%) rotate(90deg);
+  transition: opacity 160ms ease;
+}
+
+.storefront-faq__item[open] .storefront-faq__indicator::after {
+  opacity: 0;
+}
+
+.storefront-faq__answer {
+  max-width: 52rem;
+  margin: 0 2rem 0.75rem 0;
+  color: var(--color-ink);
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .storefront-faq__indicator::after {
+    transition: none;
+  }
+}
+
+@supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+  .storefront-faq__item {
+    interpolate-size: allow-keywords;
+  }
+
+  .storefront-faq__item::details-content {
+    block-size: 0;
+    overflow: clip;
+    opacity: 0;
+    transition:
+      block-size 280ms cubic-bezier(0.2, 0, 0, 1),
+      opacity 180ms ease,
+      content-visibility 280ms allow-discrete;
+  }
+
+  .storefront-faq__item[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .storefront-faq__item::details-content {
+      transition: none;
+    }
+  }
+}

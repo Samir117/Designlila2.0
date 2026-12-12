@@ -1,0 +1,51 @@
+<section
+  class="storefront-product-gallery storefront-container"
+  aria-label="Galería de productos"
+>
+  @if (cargando()) {
+    <ul class="storefront-product-gallery__grid" aria-busy="true">
+      @for (placeholder of skeletonCards; track placeholder) {
+        <li class="storefront-product-gallery__item">
+          <div class="storefront-product-gallery__skeleton">
+            <app-skeleton
+              shape="rectangle"
+              width="100%"
+              height="100%"
+              [label]="placeholder === 1 ? 'Cargando imágenes de productos' : null"
+            />
+          </div>
+        </li>
+      }
+    </ul>
+  } @else if (errorApi()) {
+    <div class="storefront-product-gallery__error">
+      <app-error-message [message]="errorApi()" />
+      <app-button
+        label="Reintentar"
+        size="small"
+        variant="outline"
+        (click)="cargarProductos()"
+      />
+    </div>
+  } @else if (productos().length === 0) {
+    <p class="storefront-product-gallery__empty" role="status">
+      Aún no hay imágenes de productos disponibles.
+    </p>
+  } @else {
+    <ul class="storefront-product-gallery__grid">
+      @for (producto of productos(); track producto.id) {
+        <li class="storefront-product-gallery__item">
+          @if (producto.imagen) {
+            <img
+              class="storefront-product-gallery__image"
+              [src]="producto.imagen"
+              [alt]="producto.nombre"
+              loading="lazy"
+              decoding="async"
+            />
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>

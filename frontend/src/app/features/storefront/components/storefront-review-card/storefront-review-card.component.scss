@@ -1,0 +1,48 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.storefront-review {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.storefront-review__rating {
+  display: flex;
+  justify-content: center;
+  gap: 0.3rem;
+  color: var(--color-muted-soft);
+}
+
+.storefront-review__star--active {
+  color: var(--palette-purple-light);
+}
+
+.storefront-review__text {
+  max-width: 24rem;
+  margin: 0.65rem 0 0;
+  color: var(--palette-neutral);
+  font-size: 0.76rem;
+  line-height: 1.55;
+}
+
+.storefront-review__author {
+  margin-top: 1rem;
+  color: var(--palette-purple-light);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.storefront-review__author p {
+  margin: 0;
+}
+
+.storefront-review__author span {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.7rem;
+}

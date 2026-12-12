@@ -1,0 +1,77 @@
+<section
+  class="featured-products storefront-container"
+  aria-label="Productos destacados"
+>
+  @if (cargando()) {
+    <div class="featured-products__grid" aria-busy="true">
+      @for (placeholder of skeletonCards; track placeholder) {
+        <article class="featured-product featured-product--skeleton">
+          <app-skeleton
+            shape="rectangle"
+            height="6.4rem"
+            [label]="placeholder === 1 ? 'Cargando productos destacados' : null"
+          />
+          <app-skeleton width="75%" />
+          <div class="featured-product__skeleton-description">
+            <app-skeleton />
+            <app-skeleton width="85%" />
+          </div>
+          <app-skeleton shape="rectangle" height="2rem" />
+        </article>
+      }
+    </div>
+  } @else if (errorApi()) {
+    <div class="featured-products__error">
+      <app-error-message [message]="errorApi()" />
+      <app-button
+        label="Reintentar"
+        size="small"
+        variant="outline"
+        (click)="cargarProductos()"
+      />
+    </div>
+  } @else if (productos().length === 0) {
+    <p class="featured-products__empty" role="status">
+      Aún no hay productos destacados disponibles.
+    </p>
+  } @else {
+    <ul class="featured-products__grid">
+      @for (producto of productos(); track producto.id) {
+        <li class="featured-products__item">
+          <article class="featured-product">
+            <div class="featured-product__image-frame">
+              @if (producto.imagen) {
+                <img
+                  class="featured-product__image"
+                  [src]="producto.imagen"
+                  [alt]="producto.nombre"
+                  loading="lazy"
+                  decoding="async"
+                />
+              } @else {
+                <div
+                  class="featured-product__image featured-product__image--placeholder"
+                  aria-hidden="true"
+                ></div>
+              }
+            </div>
+
+            <h3>{{ producto.nombre }}</h3>
+            @if (producto.descripcion_corta || producto.descripcion) {
+              <p>{{ producto.descripcion_corta || producto.descripcion }}</p>
+            } @else {
+              <p class="featured-product__description-empty" aria-hidden="true"></p>
+            }
+            <app-button
+              class="featured-product__action"
+              label="Ver producto"
+              size="small"
+              variant="outline"
+              (click)="productSelected.emit(producto)"
+            />
+          </article>
+        </li>
+      }
+    </ul>
+  }
+</section>
