@@ -158,7 +158,11 @@
                 />
 
                 @if (line.isSearching()) {
-                  <p class="manual-order-modal__help" role="status">Buscando en el catálogo…</p>
+                  <app-skeleton
+                    shape="rectangle"
+                    height="2.5rem"
+                    label="Buscando en el catálogo"
+                  />
                 }
 
                 @if (line.searchError()) {
@@ -231,7 +235,11 @@
 
                     @if (product.modo_inventario === 'variantes') {
                       @if (line.isLoadingDetails()) {
-                        <p class="manual-order-modal__help" role="status">Cargando variantes…</p>
+                        <app-skeleton
+                          shape="text"
+                          width="10rem"
+                          label="Cargando variantes"
+                        />
                       } @else if (line.variants().length > 0) {
                         <app-select
                           [id]="'variant-' + line.id"

@@ -14,6 +14,7 @@ import {
 import { AppButtonComponent } from '../../../../../shared/components/atoms/app-button/app-button.component';
 import { AppInputComponent } from '../../../../../shared/components/atoms/app-input/app-input.component';
 import { AppSelectComponent } from '../../../../../shared/components/atoms/app-select/app-select.component';
+import { AppSkeletonComponent } from '../../../../../shared/components/atoms/app-skeleton/app-skeleton.component';
 import { AppCardComponent } from '../../../../../shared/components/molecules/app-card/app-card.component';
 import { AppTableComponent } from '../../../../../shared/components/molecules/app-table/app-table.component';
 import { AppPageHeaderComponent } from '../../../../../shared/components/organisms/app-page-header/app-page-header.component';
@@ -35,6 +36,7 @@ type FiltroEstadoPedido = EstadoPedido | 'todos';
     AppCardComponent,
     AppInputComponent,
     AppSelectComponent,
+    AppSkeletonComponent,
     AppTableComponent,
     AppPageHeaderComponent,
     ManualOrderModalComponent,

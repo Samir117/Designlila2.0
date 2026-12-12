@@ -35,6 +35,7 @@ import type {
   RevisionPagoResponse,
 } from '../../modelos/pedidos.models';
 import { PedidosService } from '../../services/pedidos.service';
+import { AppSkeletonComponent } from '../../../../../shared/components/atoms/app-skeleton/app-skeleton.component';
 
 type OpcionCambioEstado =
   | { status: EstadoPedido; label: string; route: 'pedido' }
@@ -90,6 +91,7 @@ const ESTADOS_REEMBOLSABLES: readonly EstadoPedido[] = [
     AppButtonComponent,
     AppSelectComponent,
     AppTextareaComponent,
+    AppSkeletonComponent,
     DatePipe,
     MonedaPipe,
     ReactiveFormsModule,

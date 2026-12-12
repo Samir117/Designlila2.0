@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 import { MensajeErrorService } from '../../../../../core/api/mensaje-error.service';
 import { AppButtonComponent } from '../../../../../shared/components/atoms/app-button/app-button.component';
+import { AppSkeletonComponent } from '../../../../../shared/components/atoms/app-skeleton/app-skeleton.component';
 import { AppErrorMessageComponent } from '../../../../../shared/components/molecules/app-error-message/app-error-message.component';
 import type { CategoriaPublica } from '../../modelos/categoria-publica.models';
 import { CategoriasPublicasService } from '../../services/categorias-publicas.service';
@@ -11,11 +12,12 @@ import { CategoriasPublicasService } from '../../services/categorias-publicas.se
 @Component({
   selector: 'app-category-grid',
   standalone: true,
-  imports: [AppButtonComponent, AppErrorMessageComponent],
+  imports: [AppButtonComponent, AppErrorMessageComponent, AppSkeletonComponent],
   templateUrl: './category-grid.component.html',
   styleUrl: './category-grid.component.scss',
 })
 export class CategoryGridComponent implements OnInit {
+  protected readonly skeletonCards = [1, 2, 3];
   protected readonly categorias = signal<CategoriaPublica[]>([]);
   protected readonly cargando = signal(true);
   protected readonly errorApi = signal<string | null>(null);

@@ -41,7 +41,7 @@
           [options]="categoryOptions()"
         />
         @if (isLoadingCategories()) {
-        <p class="nuevo-producto__hint" role="status">Cargando categorías…</p>
+        <app-skeleton shape="text" width="10rem" label="Cargando categorías" />
         } @if (categoryError()) {
         <app-error-message [message]="categoryError()" />
         }

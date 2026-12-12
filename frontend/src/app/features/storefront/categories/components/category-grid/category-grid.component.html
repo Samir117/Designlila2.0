@@ -1,6 +1,25 @@
-<section class="category-grid storefront-container" aria-label="Categorías de productos">
+<section
+  class="category-grid storefront-container"
+  aria-label="Categorías de productos"
+  [attr.aria-busy]="cargando()"
+>
   @if (cargando()) {
-    <p class="category-grid__status" role="status">Cargando categorías...</p>
+    <ul class="category-grid__list category-grid__skeleton-list">
+      @for (placeholder of skeletonCards; track placeholder) {
+        <li class="category-grid__skeleton-card">
+          <app-skeleton
+            shape="rectangle"
+            height="9rem"
+            [label]="placeholder === 1 ? 'Cargando categorías' : null"
+          />
+          <app-skeleton width="70%" />
+          <div class="category-grid__skeleton-description">
+            <app-skeleton />
+            <app-skeleton width="82%" />
+          </div>
+        </li>
+      }
+    </ul>
   } @else if (errorApi()) {
     <div class="category-grid__error">
       <app-error-message [message]="errorApi()" />

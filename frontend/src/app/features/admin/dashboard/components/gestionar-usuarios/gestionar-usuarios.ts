@@ -7,6 +7,7 @@ import { AdminAuthService } from '../../../../../core/auth/admin-auth.service';
 import { AppBadgeComponent } from '../../../../../shared/components/atoms/app-badge/app-badge.component';
 import { AppButtonComponent } from '../../../../../shared/components/atoms/app-button/app-button.component';
 import { AppInputComponent } from '../../../../../shared/components/atoms/app-input/app-input.component';
+import { AppSkeletonComponent } from '../../../../../shared/components/atoms/app-skeleton/app-skeleton.component';
 import { AppCardComponent } from '../../../../../shared/components/molecules/app-card/app-card.component';
 import { AppErrorMessageComponent } from '../../../../../shared/components/molecules/app-error-message/app-error-message.component';
 import { AppModalComponent } from '../../../../../shared/components/molecules/app-modal/app-modal.component';
@@ -30,6 +31,7 @@ import { UsuariosAdminService } from '../../services/usuarios-admin.service';
     AppCardComponent,
     AppErrorMessageComponent,
     AppInputComponent,
+    AppSkeletonComponent,
     AppModalComponent,
     AppPageHeaderComponent,
     AppTableComponent,

@@ -24,6 +24,7 @@ import {
 import { MensajeErrorService } from '../../../../../core/api/mensaje-error.service';
 import { AppButtonComponent } from '../../../../../shared/components/atoms/app-button/app-button.component';
 import { AppInputComponent } from '../../../../../shared/components/atoms/app-input/app-input.component';
+import { AppSkeletonComponent } from '../../../../../shared/components/atoms/app-skeleton/app-skeleton.component';
 import { AppErrorMessageComponent } from '../../../../../shared/components/molecules/app-error-message/app-error-message.component';
 import { AppModalComponent } from '../../../../../shared/components/molecules/app-modal/app-modal.component';
 import { AppSelectComponent } from '../../../../../shared/components/atoms/app-select/app-select.component';
@@ -99,6 +100,7 @@ function createOrderLineForm(): OrderLineForm {
     MonedaPipe,
     ReactiveFormsModule,
     AppErrorMessageComponent,
+    AppSkeletonComponent,
   ],
   templateUrl: './manual-order-modal.component.html',
   styleUrl: './manual-order-modal.component.scss',

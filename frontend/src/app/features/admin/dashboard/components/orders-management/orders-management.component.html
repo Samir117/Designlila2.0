@@ -29,7 +29,7 @@
     </div>
 
     @if (cargandoPedidos()) {
-      <p role="status">Buscando pedidos…</p>
+      <app-skeleton shape="rectangle" height="3rem" label="Buscando pedidos" />
     }
     @if (errorPedidos()) {
       <app-error-message [message]="errorPedidos()!" />

@@ -16,6 +16,7 @@ import { finalize, of, switchMap } from 'rxjs';
 import { MensajeErrorService } from '../../../../../core/api/mensaje-error.service';
 import { AppButtonComponent } from '../../../../../shared/components/atoms/app-button/app-button.component';
 import { AppInputComponent } from '../../../../../shared/components/atoms/app-input/app-input.component';
+import { AppSkeletonComponent } from '../../../../../shared/components/atoms/app-skeleton/app-skeleton.component';
 import {
   AppSelectComponent,
   type AppSelectOption,
@@ -100,6 +101,7 @@ function crearVarianteForm(variant?: ProductoVarianteGuardada): VarianteForm {
     AppTextareaComponent,
     AppToggleComponent,
     AppErrorMessageComponent,
+    AppSkeletonComponent,
     ImageUploadComponent,
     ReactiveFormsModule,
   ],

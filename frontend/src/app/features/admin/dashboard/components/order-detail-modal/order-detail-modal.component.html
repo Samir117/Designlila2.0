@@ -1,6 +1,11 @@
 <app-modal [open]="open()" title="Detalle del pedido" size="large" (close)="closeModal()">
   @if (isLoading()) {
-    <p class="order-detail__message" role="status">Cargando información del pedido…</p>
+    <div class="order-detail" aria-busy="true">
+      <app-skeleton shape="text" width="12rem" label="Cargando información del pedido" />
+      <app-skeleton shape="rectangle" height="4rem" />
+      <app-skeleton shape="rectangle" height="7rem" />
+      <app-skeleton shape="rectangle" height="5rem" />
+    </div>
   } @else if (loadError()) {
     <div class="order-detail__message" role="alert">
       <p>{{ loadError() }}</p>

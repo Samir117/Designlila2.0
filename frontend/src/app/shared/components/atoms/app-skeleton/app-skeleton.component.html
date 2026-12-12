@@ -1,0 +1,9 @@
+<span
+  class="app-skeleton__shape"
+  [class.app-skeleton__shape--rectangle]="shape() === 'rectangle'"
+  [class.app-skeleton__shape--circle]="shape() === 'circle'"
+  aria-hidden="true"
+></span>
+@if (label(); as status) {
+  <span class="app-skeleton__status" role="status">{{ status }}</span>
+}

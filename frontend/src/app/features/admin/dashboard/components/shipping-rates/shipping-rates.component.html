@@ -51,7 +51,7 @@
     />
     <app-error-message [message]="errorTarifas()" />
     @if (cargandoTarifas()) {
-      <app-badge label="Cargando Tarifas" icon="check" variant="success" />
+      <app-skeleton shape="rectangle" height="5rem" label="Cargando tarifas" />
     } @else {
       <app-table [withCount]="true" [columns]="columnasTarifas">
         @for (tarifa of tarifas(); track tarifa.id) {

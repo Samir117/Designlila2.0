@@ -20,6 +20,7 @@ import { AppButtonComponent } from '../../../../../shared/components/atoms/app-b
 import { NuevoProductoModal } from '../nuevo-producto-modal/nuevo-producto-modal';
 import { AppAlertService } from '../../../../../shared/services/app-alert.service';
 import { AppInputComponent } from '../../../../../shared/components/atoms/app-input/app-input.component';
+import { AppSkeletonComponent } from '../../../../../shared/components/atoms/app-skeleton/app-skeleton.component';
 import { ProductosService } from '../../services/productos.service';
 import { MensajeErrorService } from '../../../../../core/api/mensaje-error.service';
 import type { MetricasProductos, ProductoAdminListado } from '../../modelos/producto.models';
@@ -43,6 +44,7 @@ import { AppErrorMessageComponent } from '../../../../../shared/components/molec
     ProductEditModal,
     MonedaPipe,
     AppErrorMessageComponent,
+    AppSkeletonComponent,
     ReactiveFormsModule,
   ],
 })

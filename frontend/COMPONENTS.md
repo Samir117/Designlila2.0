@@ -665,6 +665,15 @@ El modelo `CategoriaPublica` está en `features/storefront/categories/modelos/`;
 
 `StorefrontFooterComponent` es un componente standalone en `src/app/features/storefront/components/storefront-footer/`. Se monta desde `StorefrontLayoutComponent`, padre de las rutas públicas definido en `storefront.routes.ts`; por eso aparece en las páginas del storefront sin importarlo en cada una y no se muestra en el panel administrativo. Los enlaces de categorías usan el fragmento `#categorias` de la portada.
 
+## Skeleton reutilizable
+
+`AppSkeletonComponent` está en `src/app/shared/components/atoms/app-skeleton/` y se puede importar desde cualquier componente standalone. `shape` admite `text`, `rectangle` o `circle`; `width` y `height` aceptan medidas CSS opcionales. Usa `label` para anunciar el estado de carga a lectores de pantalla sin mostrar texto visual.
+
+```html
+<app-skeleton shape="rectangle" height="8rem" label="Cargando categorías" />
+<app-skeleton shape="circle" width="3rem" height="3rem" />
+```
+
 ## Tarjeta de beneficios del storefront
 
 `StorefrontBenefitCardComponent` es un componente standalone en `src/app/features/storefront/components/storefront-benefit-card/`. Recibe el nombre de icono de Lucide, el título y la descripción; no define una cuadrícula, así que puedes repetirlo y controlar la alineación desde el contenedor padre.

@@ -84,7 +84,7 @@
         <app-page-header title="Listas de Categorias" description="Categorias creadas" />
       </div>
       @if (cargandoCategorias()) {
-      <app-badge label="Cargando categorías" variant="brand" />
+      <app-skeleton shape="rectangle" height="5rem" label="Cargando categorías" />
       } @else if (errorCategorias()) {
       <p class="categoria-management__message categoria-management__message--error" role="alert">
         {{ errorCategorias() }}

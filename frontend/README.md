@@ -89,7 +89,7 @@ La tipografía global se configura en [`src/styles/tokens/_layout.scss`](./src/s
 
 Los componentes standalone globales están en `src/app/shared/components/`, separados por nivel Atomic Design:
 
-- Átomos: `app-button` (sólido, contorno y suave), `app-icon` (iconos Lucide), `app-badge` (neutral, marca e item), `app-toggle`, `app-input`, `app-textarea` y `app-select`.
+- Átomos: `app-button` (sólido, contorno y suave), `app-icon` (iconos Lucide), `app-skeleton` (marcador de carga configurable), `app-badge` (neutral, marca e item), `app-toggle`, `app-input`, `app-textarea` y `app-select`.
 - Moléculas: `app-navigation-item`, `app-card`, `app-pagination`, `app-filter-chips` y `app-alert` para notificaciones flotantes compartidas.
 - Organismos: `app-page-header`, con eyebrow, título, descripción y un slot opcional para acciones.
 

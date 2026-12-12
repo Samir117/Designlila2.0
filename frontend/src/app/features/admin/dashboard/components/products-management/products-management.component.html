@@ -48,7 +48,7 @@
         </div>
       </div>
       @if (cargarPorductos()) {
-        <p role="status">Buscando productos…</p>
+        <app-skeleton shape="rectangle" height="3rem" label="Buscando productos" />
       }
       @if (errorProductos()) {
         <app-error-message [message]="errorProductos()!" />

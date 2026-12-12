@@ -14,7 +14,7 @@
     <app-error-message [message]="error()" />
 
     @if (cargando()) {
-    <p class="users-page__state" role="status">Cargando usuarios y roles…</p>
+    <app-skeleton shape="rectangle" height="4rem" label="Cargando usuarios y roles" />
     } @else if (usuarios().length === 0) {
     <p class="users-page__state">Todavía no hay usuarios administrativos.</p>
     } @else {

@@ -6,6 +6,7 @@ import { AppPageHeaderComponent } from '../../../../../shared/components/organis
 import { AppButtonComponent } from '../../../../../shared/components/atoms/app-button/app-button.component';
 import { AppCardComponent } from '../../../../../shared/components/molecules/app-card/app-card.component';
 import { AppInputComponent } from '../../../../../shared/components/atoms/app-input/app-input.component';
+import { AppSkeletonComponent } from '../../../../../shared/components/atoms/app-skeleton/app-skeleton.component';
 import type { ImagenSubida } from '../../modelos/imagen.models';
 import { ImageUploadComponent } from '../image-upload/image-upload.component';
 import { CategoriasService } from '../../services/categorias.service';
@@ -25,6 +26,7 @@ import { AppAlertService } from '../../../../../shared/services/app-alert.servic
     ReactiveFormsModule,
     AppTableComponent,
     AppBadgeComponent,
+    AppSkeletonComponent,
     CategoriaEditModalComponent,
   ],
   templateUrl: './categoria-management.html',

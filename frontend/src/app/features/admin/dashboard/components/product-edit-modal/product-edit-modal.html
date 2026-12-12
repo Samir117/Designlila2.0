@@ -1,6 +1,11 @@
 <app-modal [open]="open()" title="Editar producto" size="large" (close)="closeModal()">
   @if (isLoading()) {
-  <p class="product-edit-modal__status" role="status">Cargando producto…</p>
+  <div class="product-edit-modal__skeleton" aria-busy="true">
+    <app-skeleton shape="text" width="35%" label="Cargando producto" />
+    <app-skeleton shape="rectangle" height="3rem" />
+    <app-skeleton shape="rectangle" height="3rem" />
+    <app-skeleton shape="rectangle" height="6rem" />
+  </div>
   } @else if (detalle()) {
   <form class="product-edit-modal" [formGroup]="form" (ngSubmit)="save()" novalidate>
     <div class="product-edit-modal__fields">
@@ -297,7 +302,7 @@
     </section>
 
     @if (isLoadingCategories()) {
-    <p class="product-edit-modal__status" role="status">Cargando categorías…</p>
+    <app-skeleton shape="text" width="10rem" label="Cargando categorías" />
     } @if (categoryError()) {
     <app-error-message [message]="categoryError()!" />
     } @if (errorMessage()) {

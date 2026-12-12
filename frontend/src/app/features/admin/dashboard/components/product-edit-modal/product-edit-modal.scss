@@ -97,6 +97,11 @@
 .product-edit-modal__gallery p,
 .product-edit-modal__status {
   margin: 0;
+}
+
+.product-edit-modal__skeleton {
+  display: grid;
+  gap: var(--space-4);
   color: var(--color-ink-muted, #716a79);
   font-size: 0.875rem;
 }
