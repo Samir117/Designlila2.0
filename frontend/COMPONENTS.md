@@ -510,7 +510,8 @@ readonly totalPages = 12;
 - `currentPage` predeterminada: `1`; `totalPages` predeterminado: `0`.
 - `ariaLabel` predeterminado: `Paginación`.
 - `(pageChange)` emite un número cuando la selección cambia. El consumidor debe actualizar `currentPage` y cargar o filtrar los datos correspondientes.
-- Para más de siete páginas, muestra una selección compacta con puntos suspensivos.
+- Para más de siete páginas, muestra una selección compacta con puntos suspensivos; al inicio conserva visibles las páginas 1–6, como en la referencia visual.
+- Si `totalPages` es `0`, no muestra el control.
 
 ### `app-table`
 
@@ -653,3 +654,25 @@ La edición se coordina desde `ProductsManagementComponent` y vive en `component
 - El precio principal es obligatorio; el precio de oferta es opcional y el backend exige que sea menor al precio normal. Los valores monetarios se envían como cadenas decimales.
 
 El payload de creación está tipado en `src/app/features/admin/dashboard/modelos/producto.models.ts`; `ProductosService` hace el `POST /api/v1/admin/products` a través de `AdministradorApiService`, que obtiene y adjunta el token CSRF. Las categorías nuevas no se crean desde este modal: primero se registran en el módulo de categorías.
+
+## Cuadrícula de categorías de la tienda
+
+`CategoryGridComponent` vive en `src/app/features/storefront/categories/components/category-grid/` y se puede usar como `<app-category-grid />` en páginas standalone de la tienda. Consulta las categorías activas mediante `CategoriasPublicasService`, que consume `GET /api/v1/categories` a través de `ApiService`.
+
+El modelo `CategoriaPublica` está en `features/storefront/categories/modelos/`; la cuadrícula muestra la imagen de Cloudinary, el nombre y la descripción, y contempla estados de carga, error y lista vacía. Usa la clase global `storefront-container` para alinearse con el navbar.
+
+## Footer del storefront
+
+`StorefrontFooterComponent` es un componente standalone en `src/app/features/storefront/components/storefront-footer/`. Se monta desde `StorefrontLayoutComponent`, padre de las rutas públicas definido en `storefront.routes.ts`; por eso aparece en las páginas del storefront sin importarlo en cada una y no se muestra en el panel administrativo. Los enlaces de categorías usan el fragmento `#categorias` de la portada.
+
+## Tarjeta de beneficios del storefront
+
+`StorefrontBenefitCardComponent` es un componente standalone en `src/app/features/storefront/components/storefront-benefit-card/`. Recibe el nombre de icono de Lucide, el título y la descripción; no define una cuadrícula, así que puedes repetirlo y controlar la alineación desde el contenedor padre.
+
+```html
+<app-storefront-benefit-card
+  icon="palette"
+  title="Personalización real"
+  description="Elige color, nombre y diseño: cada pieza se hace a tu medida."
+/>
+```

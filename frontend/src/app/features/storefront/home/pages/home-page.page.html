@@ -1,4 +1,60 @@
-<main>
-  <h1>Design Lila</h1>
-  <p>La base de la nueva tienda está lista para comenzar.</p>
+<main class="storefront-home">
+  <section class="hero-banner" aria-labelledby="hero-title">
+    <img
+      class="hero-banner__art"
+      src="https://res.cloudinary.com/mmmlbu8v/image/upload/v1797046159/Papeler%C3%ADa_creativa_en_tonos_lavanda.png"
+      alt=""
+      aria-hidden="true"
+      fetchpriority="high"
+    />
+
+    <div class="hero-banner__navigation">
+      <app-storefront-navbar></app-storefront-navbar>
+    </div>
+
+    <div class="hero-banner__content">
+      <app-page-header
+        title="Papelería creativa
+         y personalizada para momentos
+        especiales"
+        description="Descubre agendas, artículos de papelería, detalles personalizados y regalos únicos diseñados para inspirar tu creatividad y hacer especial cada ocasión."
+      />
+      <div class="banner-footer">
+        <app-button label="Explorar productos"></app-button>
+        <app-button variant="outline" label="Conoce nuestras categorias"></app-button>
+      </div>
+    </div>
+  </section>
 </main>
+
+<div class="storefront-container" id="categorias">
+  <div class="categorias-header">
+    <app-page-header
+      title="Descubre nuestras categorías"
+      description="Cada categoría responde a una necesidad distinta: organizar tu día, decorar una celebración o encontrar el regalo exacto."
+    />
+    <app-button label="Ver todas las categorías"></app-button>
+  </div>
+  <div class="categorias-grid">
+    <app-category-grid />
+  </div>
+</div>
+<section class="info" aria-label="Beneficios de la tienda">
+  <div class="storefront-container info__container">
+    <app-storefront-benefit-card
+      icon="palette"
+      title="Personalización real"
+      description="Eliges color, nombre y diseño: cada pieza se hace a tu medida."
+    />
+    <app-storefront-benefit-card
+      icon="map-pin"
+      title="Hecho en Barranquilla"
+      description="Diseñamos y producimos aquí, revisando cada detalle antes de empacar."
+    />
+    <app-storefront-benefit-card
+      icon="van"
+      title="Envíos a todo el país"
+      description="Despachamos a toda Colombia y coordinamos entregas en la ciudad."
+    />
+  </div>
+</section>

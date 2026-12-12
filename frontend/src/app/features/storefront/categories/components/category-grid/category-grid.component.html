@@ -1,0 +1,41 @@
+<section class="category-grid storefront-container" aria-label="Categorías de productos">
+  @if (cargando()) {
+    <p class="category-grid__status" role="status">Cargando categorías...</p>
+  } @else if (errorApi()) {
+    <div class="category-grid__error">
+      <app-error-message [message]="errorApi()" />
+      <app-button label="Reintentar" size="small" variant="outline" (click)="cargarCategorias()" />
+    </div>
+  } @else if (categorias().length === 0) {
+    <p class="category-grid__status" role="status">Aún no hay categorías disponibles.</p>
+  } @else {
+    <ul class="category-grid__list">
+      @for (categoria of categorias(); track categoria.id) {
+        <li>
+          <article class="category-card">
+            @if (categoria.imagen) {
+              <img
+                class="category-card__image"
+                [src]="categoria.imagen"
+                [alt]="'Imagen de ' + categoria.nombre"
+                loading="lazy"
+                decoding="async"
+              />
+            } @else {
+              <div
+                class="category-card__image category-card__image--placeholder"
+                aria-hidden="true"
+              ></div>
+            }
+
+            <h3 class="category-card__title">{{ categoria.nombre }}</h3>
+
+            @if (categoria.descripcion) {
+              <p class="category-card__description">{{ categoria.descripcion }}</p>
+            }
+          </article>
+        </li>
+      }
+    </ul>
+  }
+</section>

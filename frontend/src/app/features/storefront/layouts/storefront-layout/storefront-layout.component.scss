@@ -1,0 +1,14 @@
+:host {
+  display: block;
+  min-height: 100vh;
+}
+
+.storefront-layout {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+}
+
+.storefront-layout__content {
+  flex: 1 0 auto;
+}

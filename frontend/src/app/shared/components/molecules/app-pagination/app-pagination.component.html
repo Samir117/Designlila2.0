@@ -1,38 +1,40 @@
-<nav class="pagination" [attr.aria-label]="ariaLabel()">
-  <button
-    class="pagination__arrow"
-    type="button"
-    aria-label="Página anterior"
-    [disabled]="activePage() <= 1"
-    (click)="movePage(-1)"
-  >
-    ‹
-  </button>
+@if (lastPage() > 0) {
+  <nav class="pagination" [attr.aria-label]="ariaLabel()">
+    <button
+      class="pagination__arrow"
+      type="button"
+      aria-label="Página anterior"
+      [disabled]="activePage() <= 1"
+      (click)="movePage(-1)"
+    >
+      ‹
+    </button>
 
-  @for (item of pageItems(); track $index) {
-    @if (item === 'ellipsis') {
-      <span class="pagination__ellipsis" aria-hidden="true">…</span>
-    } @else {
-      <button
-        class="pagination__page"
-        type="button"
-        [class.pagination__page--active]="item === activePage()"
-        [attr.aria-current]="item === activePage() ? 'page' : null"
-        [attr.aria-label]="'Página ' + item"
-        (click)="selectPage(item)"
-      >
-        {{ item }}
-      </button>
+    @for (item of pageItems(); track $index) {
+      @if (item === 'ellipsis') {
+        <span class="pagination__ellipsis" aria-hidden="true">…</span>
+      } @else {
+        <button
+          class="pagination__page"
+          type="button"
+          [class.pagination__page--active]="item === activePage()"
+          [attr.aria-current]="item === activePage() ? 'page' : null"
+          [attr.aria-label]="'Página ' + item"
+          (click)="selectPage(item)"
+        >
+          {{ item }}
+        </button>
+      }
     }
-  }
 
-  <button
-    class="pagination__arrow"
-    type="button"
-    aria-label="Página siguiente"
-    [disabled]="activePage() === 0 || activePage() >= lastPage()"
-    (click)="movePage(1)"
-  >
-    ›
-  </button>
-</nav>
+    <button
+      class="pagination__arrow"
+      type="button"
+      aria-label="Página siguiente"
+      [disabled]="activePage() >= lastPage()"
+      (click)="movePage(1)"
+    >
+      ›
+    </button>
+  </nav>
+}

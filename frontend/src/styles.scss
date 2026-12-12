@@ -29,3 +29,14 @@ a:focus-visible {
   outline: 3px solid var(--color-brand-purple-light);
   outline-offset: 3px;
 }
+
+.storefront-container {
+  max-width: 1000px;
+  margin-inline: auto;
+}
+
+@media (max-width: 760px) {
+  .storefront-container {
+    width: calc(100% - 1rem);
+  }
+}

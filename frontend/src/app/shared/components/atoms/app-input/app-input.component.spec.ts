@@ -48,6 +48,27 @@ describe('AppInputComponent', () => {
     expect(input?.type).toBe('date');
   });
 
+  it('applies the selected size and defaults to medium', () => {
+    const fixture = TestBed.createComponent(AppInputComponent);
+    fixture.componentRef.setInput('id', 'search');
+    fixture.componentRef.setInput('label', 'Buscar');
+    fixture.detectChanges();
+
+    const input = fixture.nativeElement.querySelector('input') as HTMLInputElement | null;
+    if (!input) {
+      throw new Error('The input control was not rendered.');
+    }
+
+    expect(input.classList.contains('app-field__control--medium')).toBe(true);
+
+    for (const size of ['small', 'medium', 'large'] as const) {
+      fixture.componentRef.setInput('size', size);
+      fixture.detectChanges();
+
+      expect(input.classList.contains(`app-field__control--${size}`)).toBe(true);
+    }
+  });
+
   it('renders an optional icon and preserves an accessible hidden label', () => {
     const fixture = TestBed.createComponent(AppInputComponent);
     fixture.componentRef.setInput('id', 'order-search');

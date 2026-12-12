@@ -1,0 +1,77 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { of, throwError } from 'rxjs';
+import type { CategoriaPublica } from '../../modelos/categoria-publica.models';
+import { CategoriasPublicasService } from '../../services/categorias-publicas.service';
+import { CategoryGridComponent } from './category-grid.component';
+
+describe('CategoryGridComponent', () => {
+  let fixture: ComponentFixture<CategoryGridComponent>;
+  const categoria: CategoriaPublica = {
+    id: 1,
+    categoria_padre_id: null,
+    nombre: 'Agendas',
+    slug: 'agendas',
+    descripcion: 'Planeación para todos los días.',
+    imagen: 'https://res.cloudinary.com/example/agendas.jpg',
+    meta_title: null,
+    meta_description: null,
+    estado: 1,
+    orden: 0,
+  };
+  const categoriasPublicas = {
+    listarActivas: vi.fn(),
+  };
+
+  beforeEach(async () => {
+    categoriasPublicas.listarActivas.mockReset().mockReturnValue(of([categoria]));
+
+    await TestBed.configureTestingModule({
+      imports: [CategoryGridComponent],
+      providers: [{ provide: CategoriasPublicasService, useValue: categoriasPublicas }],
+    }).compileComponents();
+  });
+
+  it('muestra la imagen, el nombre y la descripción de la categoría obtenida del servicio', () => {
+    fixture = TestBed.createComponent(CategoryGridComponent);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelector('img')?.getAttribute('src')).toBe(categoria.imagen);
+    expect(element.querySelector('h3')?.textContent).toContain(categoria.nombre);
+    expect(element.querySelector('.category-card__description')?.textContent).toContain(
+      categoria.descripcion,
+    );
+  });
+
+  it('muestra el estado vacío cuando no hay categorías activas', () => {
+    categoriasPublicas.listarActivas.mockReturnValueOnce(of([]));
+    fixture = TestBed.createComponent(CategoryGridComponent);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Aún no hay categorías disponibles.');
+  });
+
+  it('muestra un espacio reservado cuando la categoría no tiene imagen', () => {
+    categoriasPublicas.listarActivas.mockReturnValueOnce(
+      of([{ ...categoria, descripcion: null, imagen: null }]),
+    );
+    fixture = TestBed.createComponent(CategoryGridComponent);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelector('img')).toBeNull();
+    expect(element.querySelector('.category-card__image--placeholder')).not.toBeNull();
+    expect(element.querySelector('.category-card__description')).toBeNull();
+  });
+
+  it('muestra un error recuperable cuando falla la consulta', () => {
+    categoriasPublicas.listarActivas.mockReturnValueOnce(
+      throwError(() => new Error('No fue posible consultar las categorías.')),
+    );
+    fixture = TestBed.createComponent(CategoryGridComponent);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('No fue posible consultar las categorías.');
+    expect(fixture.nativeElement.querySelector('app-button')).not.toBeNull();
+  });
+});

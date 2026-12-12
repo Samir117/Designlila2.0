@@ -1,0 +1,72 @@
+<footer class="storefront-footer">
+  <div class="storefront-footer__main storefront-container">
+    <section class="footer-brand" aria-label="Design Lila">
+      <a class="footer-brand__home" routerLink="/" aria-label="Design Lila, inicio">
+        <img
+          class="footer-brand__logo"
+          src="https://res.cloudinary.com/mmmlbu8v/image/upload/v1797049915/Design_lila_logo-03.png"
+          alt=""
+          width="120"
+          height="52"
+        />
+      </a>
+      <p>
+        Creamos papelería y productos personalizados para acompañarte a planificar, crear y dar vida
+        a tus ideas.
+      </p>
+    </section>
+
+    <nav class="footer-column" aria-label="Explorar la tienda">
+      <h2>Explorar</h2>
+      <ul>
+        <li><a routerLink="/">Tienda</a></li>
+        <li><a routerLink="/" fragment="categorias">Categorías</a></li>
+        <li><a href="#contacto">Contacto</a></li>
+      </ul>
+    </nav>
+
+    <nav class="footer-column" aria-label="Enlaces rápidos">
+      <h2>Enlaces rápidos</h2>
+      <ul>
+        <li><a routerLink="/" fragment="categorias">Productos</a></li>
+        <li><a href="#horario">Horario de atención</a></li>
+        <li><a href="mailto:contacto@designlila.com">Escríbenos</a></li>
+      </ul>
+    </nav>
+
+    <section
+      class="footer-column footer-contact"
+      id="contacto"
+      aria-labelledby="footer-contact-title"
+    >
+      <h2 id="footer-contact-title">Contacto</h2>
+      <ul>
+        <li class="footer-contact__item">
+          <app-icon name="mail" [size]="15" />
+          <a href="mailto:contacto@designlila.com">contacto@designlila.com</a>
+        </li>
+        <li class="footer-contact__item">
+          <app-icon name="message-circle" [size]="15" />
+          <span>
+            <strong>WhatsApp</strong>
+            Pedidos y cotizaciones, de lunes a sábado
+          </span>
+        </li>
+        <li class="footer-contact__item" id="horario">
+          <app-icon name="clock-3" [size]="15" />
+          <span>
+            <strong>Horario</strong>
+            Lun. a vie.: 8:00 a. m. – 5:00 p. m.
+            <br />
+            Sáb.: 9:00 a. m. – 1:00 p. m.
+          </span>
+        </li>
+      </ul>
+    </section>
+  </div>
+
+  <div class="storefront-footer__bottom storefront-container">
+    <p>Design Lila. Papelería creativa y personalizada hecha en Colombia.</p>
+    <p>Desarrollado por SR Tech. Todos los derechos reservados.</p>
+  </div>
+</footer>

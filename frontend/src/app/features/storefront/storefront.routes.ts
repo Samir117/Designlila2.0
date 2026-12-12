@@ -1,9 +1,17 @@
 import { Routes } from '@angular/router';
+import { StorefrontLayoutComponent } from './layouts/storefront-layout/storefront-layout.component';
 
 export const storefrontRoutes: Routes = [
   {
     path: '',
-    loadChildren: () =>
-      import('./home/home.routes').then((module) => module.homeRoutes),
+    component: StorefrontLayoutComponent,
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        loadChildren: () =>
+          import('./home/home.routes').then((module) => module.homeRoutes),
+      },
+    ],
   },
 ];

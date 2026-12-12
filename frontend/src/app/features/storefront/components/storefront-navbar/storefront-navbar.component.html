@@ -1,15 +1,33 @@
-<header class="storefront-navbar">
-  <div class="storefront-navbar__brand">
-    <ng-content select="[storefront-navbar-brand]" />
+<div class="contenedor storefront-container">
+  <div class="navbar">
+    <div class="logo">
+      <img
+        src="https://res.cloudinary.com/mmmlbu8v/image/upload/v1797044260/Tarjetas_-_Design_Lila.png"
+        alt="Logo de Design Lila"
+        class="logo__image"
+      />
+    </div>
+    <div class="nav-links">
+      <nav aria-label="Navegación principal">
+        <ul>
+          <li><a routerLink="/">Inicio</a></li>
+          <li><a routerLink="/Tienda">Productos</a></li>
+          <li><a routerLink="/Coleccion lila">Categorías</a></li>
+          <li><a routerLink="/Coleccion lila">Nosotros</a></li>
+          <li><a routerLink="/Coleccion lila">Contacto</a></li>
+        </ul>
+      </nav>
+    </div>
+    <div class="nav-actions">
+      <app-input
+        placeholder="Buscar en la tienda"
+        size="small"
+        icon="search"
+        [labelHidden]="true"
+        id="search"
+        label="s"
+      ></app-input>
+      <app-button size="small" label="Consultar pedido" variant="outline"></app-button>
+    </div>
   </div>
-
-  <nav class="storefront-navbar__navigation" aria-label="Navegación principal">
-    <ul class="storefront-navbar__links">
-      <ng-content select="[storefront-navbar-link]" />
-    </ul>
-  </nav>
-
-  <div class="storefront-navbar__actions">
-    <ng-content select="[storefront-navbar-action]" />
-  </div>
-</header>
+</div>

@@ -25,6 +25,9 @@
 
     <input
       class="app-field__control"
+      [class.app-field__control--small]="size() === 'small'"
+      [class.app-field__control--medium]="size() === 'medium'"
+      [class.app-field__control--large]="size() === 'large'"
       [id]="id()"
       [type]="type()"
       [value]="value()"

@@ -1,0 +1,40 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.storefront-benefit-card {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.storefront-benefit-card__icon {
+  display: grid;
+  width: 4rem;
+  height: 4rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 0.8rem;
+  color: var(--palette-purple-light);
+  background: #edcaf7;
+}
+
+.storefront-benefit-card h3 {
+  max-width: 15rem;
+  margin: 0.875rem 0 0;
+  color: var(--palette-purple-light);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.storefront-benefit-card p {
+  max-width: 13rem;
+  margin: 0.45rem 0 0;
+  color: var(--palette-neutral);
+  font-size: 0.8rem;
+  line-height: 1.2;
+}

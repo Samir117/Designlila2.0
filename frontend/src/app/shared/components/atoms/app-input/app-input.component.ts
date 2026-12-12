@@ -1,11 +1,4 @@
-import {
-  Component,
-  computed,
-  effect,
-  forwardRef,
-  input,
-  signal,
-} from '@angular/core';
+import { Component, computed, effect, forwardRef, input, signal } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import type { AbstractControl } from '@angular/forms';
 import { AppIconComponent } from '../app-icon/app-icon.component';
@@ -15,6 +8,7 @@ import { getValidationMessage } from '../../../forms/validation-message';
 export type AppInputType =
   'text' | 'email' | 'password' | 'search' | 'tel' | 'url' | 'number' | 'date';
 export type AppInputIconPosition = 'start' | 'end';
+export type AppInputSize = 'small' | 'medium' | 'large';
 
 @Component({
   selector: 'app-input',
@@ -34,6 +28,7 @@ export class AppInputComponent implements ControlValueAccessor {
   readonly id = input.required<string>();
   readonly label = input.required<string>();
   readonly type = input<AppInputType>('text');
+  readonly size = input<AppInputSize>('medium');
   readonly icon = input<AppIconName | null>(null);
   readonly iconPosition = input<AppInputIconPosition>('start');
   readonly placeholder = input('');
