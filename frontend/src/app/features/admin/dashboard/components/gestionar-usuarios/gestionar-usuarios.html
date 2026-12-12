@@ -1,0 +1,136 @@
+<section class="users-page">
+  <app-card>
+    <header class="users-page__header">
+      <app-page-header
+        title="Gestionar usuarios"
+        description="Crea cuentas administrativas y asigna uno o varios roles existentes."
+      />
+      <app-button label="Crear usuario" icon="plus" (click)="abrirCreacion()" />
+    </header>
+
+    @if (mensajeExito()) {
+    <p class="users-page__success" role="status">{{ mensajeExito() }}</p>
+    }
+    <app-error-message [message]="error()" />
+
+    @if (cargando()) {
+    <p class="users-page__state" role="status">Cargando usuarios y roles…</p>
+    } @else if (usuarios().length === 0) {
+    <p class="users-page__state">Todavía no hay usuarios administrativos.</p>
+    } @else {
+    <app-table [withCount]="true" [columns]="columnas">
+      @for (usuario of usuarios(); track usuario.id) {
+      <tr>
+        <td>{{ usuario.id }}</td>
+        <td>{{ usuario.name }}</td>
+        <td>{{ usuario.email }}</td>
+        <td>{{ rolesDe(usuario) }}</td>
+        <td>
+          <app-badge
+            [label]="usuario.active === 1 ? 'Activo' : 'Inactivo'"
+            [variant]="usuario.active === 1 ? 'success' : 'danger'"
+          />
+        </td>
+        <td>{{ usuario.last_login ? (usuario.last_login | date: 'medium') : 'Sin acceso' }}</td>
+        <td>
+          <app-button
+            label="Editar"
+            icon="pencil"
+            size="small"
+            variant="outline"
+            [disabled]="esUsuarioActual(usuario)"
+            [ariaLabel]="esUsuarioActual(usuario) ? 'No puedes editar tu propia cuenta' : 'Editar ' + usuario.name"
+            (click)="abrirEdicion(usuario)"
+          />
+        </td>
+      </tr>
+      }
+    </app-table>
+    }
+  </app-card>
+</section>
+
+<app-modal
+  [open]="modalAbierto()"
+  [title]="usuarioEditando() ? 'Editar usuario' : 'Crear usuario'"
+  size="medium"
+  (close)="cerrarModal()"
+>
+  <form class="user-form" [formGroup]="formulario" (ngSubmit)="guardar()">
+    <app-input
+      id="admin-user-name"
+      label="Nombre completo"
+      formControlName="name"
+      [required]="true"
+      [validationControl]="formulario.controls.name"
+    />
+    <app-input
+      id="admin-user-email"
+      label="Correo electrónico"
+      type="email"
+      formControlName="email"
+      [required]="true"
+      autocomplete="email"
+      [validationControl]="formulario.controls.email"
+    />
+    <app-input
+      id="admin-user-password"
+      label="Contraseña"
+      type="password"
+      formControlName="password"
+      [required]="!usuarioEditando()"
+      [hint]="usuarioEditando() ? 'Déjala vacía para conservar la contraseña actual.' : 'Debe tener entre 12 y 200 caracteres.'"
+      autocomplete="new-password"
+      [validationControl]="formulario.controls.password"
+    />
+
+    <fieldset class="role-list">
+      <legend>
+        Roles
+        <span aria-hidden="true">*</span>
+      </legend>
+      <p class="role-list__hint">La cuenta recibirá los permisos asociados a los roles elegidos.</p>
+      @if (roles().length === 0) {
+      <p>No hay roles disponibles para asignar.</p>
+      } @else { @for (rol of roles(); track rol.id) {
+      <label class="role-option">
+        <input
+          type="checkbox"
+          [checked]="idsRolesSeleccionados().includes(rol.id)"
+          (change)="alternarRol(rol.id, $event)"
+        />
+        <span>
+          <strong>{{ rol.name }}</strong>
+          @if (rol.description) {
+          <small>{{ rol.description }}</small>
+          }
+        </span>
+      </label>
+      } }
+    </fieldset>
+
+    @if (usuarioEditando()) {
+    <label class="active-option">
+      <input type="checkbox" formControlName="active" />
+      <span>Cuenta activa</span>
+    </label>
+    }
+
+    <app-error-message [message]="error()" />
+
+    <div class="user-form__actions">
+      <app-button
+        label="Cancelar"
+        variant="outline"
+        [disabled]="guardando()"
+        (click)="cerrarModal()"
+      />
+      <app-button
+        [label]="usuarioEditando() ? 'Guardar cambios' : 'Crear cuenta'"
+        type="submit"
+        [loading]="guardando()"
+        [disabled]="guardando() || roles().length === 0"
+      />
+    </div>
+  </form>
+</app-modal>

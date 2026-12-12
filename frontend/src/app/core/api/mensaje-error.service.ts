@@ -26,12 +26,16 @@ export class MensajeErrorService {
         return mensajes.sinPermiso;
       }
 
+      const mensajeBackend = this.leerMensajeBackend(error.error);
+      if (error.status === 409 && mensajeBackend === 'The requested change conflicts with existing data.') {
+        return 'No se pudo guardar porque el cambio entra en conflicto con datos existentes. Revisa si algún dato ya existe o está siendo utilizado por otro registro.';
+      }
+
       if (error.status >= 500) {
         return mensajes.servidor
           ?? 'El servidor no pudo completar la solicitud. Inténtalo más tarde.';
       }
 
-      const mensajeBackend = this.leerMensajeBackend(error.error);
       if (mensajeBackend) {
         return mensajeBackend;
       }

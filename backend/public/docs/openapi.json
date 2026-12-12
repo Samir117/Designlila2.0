@@ -1903,7 +1903,7 @@
         ],
         "summary": "Listar pedidos",
         "operationId": "listAdminOrders",
-        "description": "Permiso requerido: pedidos.ver. Incluye scheduled_date y scheduled_delivery_date; ambos son null para pedidos sin fechas programadas.",
+        "description": "Permiso requerido: pedidos.ver. Incluye productos con los nombres de las líneas del pedido separados por comas, además de scheduled_date y scheduled_delivery_date; estas fechas son null para pedidos sin fechas programadas.",
         "parameters": [
           {
             "$ref": "#/components/parameters/Page"
@@ -2066,7 +2066,7 @@
         ],
         "summary": "Cambiar estado del pedido",
         "operationId": "changeOrderStatus",
-        "description": "Permiso requerido: pedidos.gestionar. La transición debe estar permitida por el flujo de pedidos.",
+        "description": "Permiso requerido: pedidos.gestionar. Los pedidos del sitio siguen las transiciones secuenciales; los pedidos manuales pueden omitir estados después de aprobar el pago. La aprobación establece pago_confirmado y aplica el inventario; cancelar o reembolsar conserva sus validaciones.",
         "security": [
           {
             "csrfToken": []
@@ -2306,9 +2306,9 @@
         "tags": [
           "Administración · Pagos"
         ],
-        "summary": "Descargar comprobante de pago",
+        "summary": "Consultar comprobante de pago",
         "operationId": "downloadPaymentReceipt",
-        "description": "Permiso requerido: pagos.validar.",
+        "description": "Permiso requerido: pagos.validar. El backend transmite el archivo almacenado como recurso privado en Cloudinary.",
         "responses": {
           "200": {
             "description": "Comprobante asociado al pago; el tipo depende del archivo (PDF, JPEG, PNG o WebP).",
@@ -3046,6 +3046,145 @@
                       "properties": {
                         "data": {
                           "$ref": "#/components/schemas/TopSellingProductsData"
+                        }
+                      },
+                      "required": [
+                        "data"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/metrics/sales": {
+      "get": {
+        "tags": [
+          "Administración · Operación"
+        ],
+        "summary": "Consultar ventas aprobadas por periodo",
+        "operationId": "getAdminSalesByApprovalDate",
+        "description": "Permiso requerido: metricas.ver. Agrupa pagos aprobados por fecha de aprobación; las semanas comienzan el lunes. Los periodos sin pagos no se incluyen en items. Requiere el rango inclusivo from/to con formato YYYY-MM-DD.",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "day",
+                "week",
+                "month"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ventas y pagos aprobados agrupados por periodo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/SalesByPeriodData"
+                        }
+                      },
+                      "required": [
+                        "data"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/metrics/payment-methods": {
+      "get": {
+        "tags": [
+          "Administración · Operación"
+        ],
+        "summary": "Consultar pagos aprobados por método",
+        "operationId": "getAdminPaymentMethodsByApprovalDate",
+        "description": "Permiso requerido: metricas.ver. Agrupa pagos aprobados por método y fecha de aprobación. Requiere el rango inclusivo from/to con formato YYYY-MM-DD.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ventas y pagos aprobados agrupados por método de pago.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PaymentMethodsMetricsData"
                         }
                       },
                       "required": [
@@ -6452,6 +6591,13 @@
               "null"
             ]
           },
+          "productos": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nombres de los productos del pedido separados por comas."
+          },
           "cantidad": {
             "type": "integer"
           }
@@ -6469,6 +6615,7 @@
           "descuento",
           "total",
           "created_at",
+          "productos",
           "cantidad"
         ]
       },
@@ -7469,6 +7616,110 @@
         "items": {
           "$ref": "#/components/schemas/TopSellingProduct"
         }
+      },
+      "SalesByPeriodItem": {
+        "type": "object",
+        "properties": {
+          "bucket_start": {
+            "type": "string",
+            "format": "date"
+          },
+          "sales_count": {
+            "type": "integer"
+          },
+          "approved_payments_count": {
+            "type": "integer"
+          },
+          "approved_total": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "bucket_start",
+          "sales_count",
+          "approved_payments_count",
+          "approved_total"
+        ]
+      },
+      "SalesByPeriodData": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "month"
+            ]
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesByPeriodItem"
+            }
+          }
+        },
+        "required": [
+          "period",
+          "from",
+          "to",
+          "items"
+        ]
+      },
+      "PaymentMethodMetric": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string"
+          },
+          "sales_count": {
+            "type": "integer"
+          },
+          "approved_payments_count": {
+            "type": "integer"
+          },
+          "approved_total": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "sales_count",
+          "approved_payments_count",
+          "approved_total"
+        ]
+      },
+      "PaymentMethodsMetricsData": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentMethodMetric"
+            }
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "items"
+        ]
       },
       "Role": {
         "type": "object",

@@ -30,6 +30,13 @@ export class ApiService {
       .pipe(map((response) => this.unwrap(response)));
   }
 
+  getBlob(path: string): Observable<Blob> {
+    return this.http.get(`${this.apiPrefix}${path}`, {
+      responseType: 'blob',
+      withCredentials: true,
+    });
+  }
+
   post<TRequest, TResponse>(
     path: string,
     body: TRequest,

@@ -5,7 +5,7 @@
       <h2>Referencia {{ order.reference }}</h2>
       <p>
         El pedido quedó en estado pendiente de pago. Total:
-        {{ formatPrice(order.total, order.currency) }}.
+        {{ order.total | moneda: order.currency }}.
       </p>
       <app-button label="Cerrar" type="button" (click)="closeModal()" />
     </section>
@@ -188,7 +188,7 @@
                           <span class="manual-order-modal__result-meta">
                             {{ product.tipo_entrega === 'fisico' ? 'Físico' : 'Digital' }}
                             <strong>
-                              {{ formatPrice(product.precio_oferta ?? product.precio) }}
+                              {{ (product.precio_oferta ?? product.precio) | moneda }}
                             </strong>
                           </span>
                         </button>
@@ -251,7 +251,7 @@
 
                     <p class="manual-order-modal__price">
                       Precio unitario
-                      <strong>{{ selectedPrice(line) }}</strong>
+                      <strong>{{ selectedPrice(line) | moneda }}</strong>
                     </p>
                   </div>
                 }

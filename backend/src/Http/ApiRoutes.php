@@ -282,11 +282,11 @@ final class ApiRoutes
             $authorize('pagos.validar');
             $receipt = CommerceService::paymentReceipt(self::routeId($params));
             header('Content-Type: ' . $receipt['mime']);
-            header('Content-Disposition: attachment; filename="payment-receipt"');
-            header('Content-Length: ' . (string) filesize($receipt['path']));
+            header('Content-Disposition: inline; filename="comprobante.' . $receipt['extension'] . '"');
+            header('Content-Length: ' . (string) strlen($receipt['content']));
             header('X-Content-Type-Options: nosniff');
             header('Cache-Control: no-store');
-            readfile($receipt['path']);
+            echo $receipt['content'];
             exit;
         });
 
@@ -371,6 +371,16 @@ final class ApiRoutes
         $router->get('/api/v1/admin/metrics/top-products', static function () use ($authorize): never {
             $authorize('metricas.ver');
             JsonResponse::success(AdminService::topSellingProducts());
+        });
+
+        $router->get('/api/v1/admin/metrics/sales', static function () use ($authorize): never {
+            $authorize('metricas.ver');
+            JsonResponse::success(AdminService::salesByApprovalDate(Request::query()));
+        });
+
+        $router->get('/api/v1/admin/metrics/payment-methods', static function () use ($authorize): never {
+            $authorize('metricas.ver');
+            JsonResponse::success(AdminService::paymentMethodsByApprovalDate(Request::query()));
         });
 
         $router->get('/api/v1/admin/roles', static function () use ($authorize): never {

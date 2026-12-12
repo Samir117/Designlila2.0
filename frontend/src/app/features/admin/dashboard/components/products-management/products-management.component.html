@@ -1,52 +1,73 @@
 <div class="contenedor-padre">
-  <app-page-header
-    title="Productos"
-    description="Gestiona inventario, precios y disponibilidad de productos"
-  />
+  <app-card>
+    <app-page-header
+      title="Productos"
+      description="Gestiona inventario, precios y disponibilidad de productos"
+    />
 
-  <div class="container-cards">
-    <app-card>
-      <app-page-header
-        eyebrow="Total Productos"
-        [title]="metricas()?.total_products?.toString() ?? '—'"
-      />
-    </app-card>
-    <app-card>
-      <app-page-header
-        eyebrow="Productos Fisicos"
-        [title]="metricas()?.physical_products?.toString() ?? '-'"
-      />
-    </app-card>
-    <app-card>
-      <app-page-header
-        eyebrow="Productos Digitales"
-        [title]="metricas()?.digital_products?.toString() ?? '-'"
-      />
-    </app-card>
-  </div>
+    <div class="container-cards">
+      <app-card>
+        <app-page-header
+          eyebrow="Total Productos"
+          [title]="metricas()?.total_products?.toString() ?? '—'"
+        />
+      </app-card>
+      <app-card>
+        <app-page-header
+          eyebrow="Productos Fisicos"
+          [title]="metricas()?.physical_products?.toString() ?? '-'"
+        />
+      </app-card>
+      <app-card>
+        <app-page-header
+          eyebrow="Productos Digitales"
+          [title]="metricas()?.digital_products?.toString() ?? '-'"
+        />
+      </app-card>
+    </div>
+  </app-card>
   <app-card>
     <div class="contenedor-productos">
       <div class="header-productos">
-        <app-page-header title="Lista de productos" />
+        <app-page-header
+          description="Aqui veras la lista de todos los productos registrados"
+          title="Lista de productos"
+        />
 
         <app-button (click)="abrirModal()" icon="list-plus" label="Nuevo Producto" />
       </div>
       <div class="contenedor-search">
-        <app-input
-          id="search"
-          label="Buscar productos"
-          placeholder="Buscar aqui tu producto"
-          icon="search"
-        ></app-input>
+        <div class="input">
+          <app-input
+            id="search"
+            label="Buscar productos"
+            placeholder="Nombre, SKU o descripción corta"
+            icon="search"
+            [formControl]="searchControl"
+          />
+        </div>
       </div>
+      @if (cargarPorductos()) {
+        <p role="status">Buscando productos…</p>
+      }
+      @if (errorProductos()) {
+        <app-error-message [message]="errorProductos()!" />
+      }
       <app-table [withCount]="true" [columns]="columnasProductos">
+        @if (!cargarPorductos() && !errorProductos() && productos().length === 0) {
+          <tr>
+            <td [attr.colspan]="columnasProductos.length + 1">
+              <span role="status">No se encontraron productos.</span>
+            </td>
+          </tr>
+        }
         @for (producto of productos(); track producto.id) {
           <tr>
             <td>{{ producto.id }}</td>
             <td>{{ producto.nombre }}</td>
             <td>{{ producto.categoria }}</td>
-            <td>{{ producto.precio | currency: 'COP' : 'symbol-narrow' : '1.0-0' : 'en-US' }}</td>
-            <td>{{ producto.in_stock }}</td>
+            <td>{{ producto.precio | moneda }}</td>
+            <td>{{ producto.sku }}</td>
             <td>{{ producto.modo_inventario }}</td>
             <td>
               <app-badge

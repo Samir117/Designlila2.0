@@ -17,6 +17,32 @@ describe('MensajeErrorService', () => {
     expect(service.obtener(error)).toBe('Ya existe una tarifa para esta ciudad.');
   });
 
+  it('traduce el conflicto genérico de datos del backend', () => {
+    const error = new HttpErrorResponse({
+      status: 409,
+      error: {
+        success: false,
+        error: { message: 'The requested change conflicts with existing data.' },
+      },
+    });
+
+    expect(service.obtener(error)).toBe(
+      'No se pudo guardar porque el cambio entra en conflicto con datos existentes. Revisa si algún dato ya existe o está siendo utilizado por otro registro.',
+    );
+  });
+
+  it('conserva los mensajes específicos de conflictos 409', () => {
+    const error = new HttpErrorResponse({
+      status: 409,
+      error: {
+        success: false,
+        error: { message: 'El SKU ya está asignado a otro producto.' },
+      },
+    });
+
+    expect(service.obtener(error)).toBe('El SKU ya está asignado a otro producto.');
+  });
+
   it('usa el mensaje contextual configurado para respuestas 401', () => {
     const error = new HttpErrorResponse({ status: 401 });
 

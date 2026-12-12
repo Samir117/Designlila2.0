@@ -5,7 +5,7 @@
 
   <div class="contenedor-hijo">
     <div class="contenedor-izq">
-      <app-card>
+      <app-card height="100%" layout="flex">
         <div class="contenedor-menu">
           <div class="card-izq-header">
             <app-page-header title="" eyebrow="Menú" />
@@ -18,42 +18,56 @@
                 [active]="menuSelected() === 'dashboard'"
                 (activate)="selectSection('dashboard')"
               />
+              @if (canAccessSection('productos')) {
               <app-navigation-item
                 label="Gestionar Productos"
                 icon="package-search"
                 [active]="menuSelected() === 'productos'"
                 (activate)="selectSection('productos')"
               />
+              } @if (canAccessSection('blogs')) {
               <app-navigation-item
                 label="Gestionar Blogs"
                 icon="book-plus"
                 [active]="menuSelected() === 'blogs'"
                 (activate)="selectSection('blogs')"
               />
+              } @if (canAccessSection('pedidos')) {
               <app-navigation-item
                 label="Gestionar Pedidos"
                 icon="package-open"
                 [active]="menuSelected() === 'pedidos'"
                 (activate)="selectSection('pedidos')"
               />
+              } @if (canAccessSection('digitales')) {
               <app-navigation-item
                 label="Productos Digitales"
                 icon="monitor-play"
                 [active]="menuSelected() === 'digitales'"
                 (activate)="selectSection('digitales')"
               />
+              } @if (canAccessSection('tarifas_de_envio')) {
               <app-navigation-item
                 label="Tarifas de Envio"
                 icon="truck"
                 [active]="menuSelected() === 'tarifas_de_envio'"
                 (activate)="selectSection('tarifas_de_envio')"
               />
+              } @if (canAccessSection('categoria')) {
               <app-navigation-item
                 label="Gestionar Categorias"
                 icon="list"
                 [active]="menuSelected() === 'categoria'"
                 (activate)="selectSection('categoria')"
               />
+              } @if (canAccessSection('usuarios')) {
+              <app-navigation-item
+                label="Gestionar Usuarios"
+                icon="users"
+                [active]="menuSelected() === 'usuarios'"
+                (activate)="selectSection('usuarios')"
+              />
+              }
             </nav>
             <div class="footer">
               <app-button
@@ -73,7 +87,7 @@
       </app-card>
     </div>
     <main class="contenedor-der">
-      @switch (menuSelected()) { @case ('dashboard') {
+      @if (canAccessSection(menuSelected())) { @switch (menuSelected()) { @case ('dashboard') {
       <app-dashboard-overview />
       } @case ('productos') {
       <app-products-management />
@@ -87,7 +101,11 @@
       <app-shipping-rates />
       } @case ('categoria') {
       <app-categoria-management />
-      } }
+      } @case ('usuarios') {
+      <app-gestionar-usuarios />
+      } } } @else {
+      <app-error-message message="No tienes permiso para consultar esta sección." />
+      }
     </main>
   </div>
 </div>

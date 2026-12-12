@@ -1,0 +1,536 @@
+<app-modal [open]="open()" title="Detalle del pedido" size="large" (close)="closeModal()">
+  @if (isLoading()) {
+    <p class="order-detail__message" role="status">Cargando información del pedido…</p>
+  } @else if (loadError()) {
+    <div class="order-detail__message" role="alert">
+      <p>{{ loadError() }}</p>
+      <app-button
+        label="Reintentar"
+        variant="outline"
+        type="button"
+        [disabled]="isLoading()"
+        (click)="retryLoad()"
+      />
+    </div>
+  } @else if (pedido(); as order) {
+    <div class="order-detail">
+      <header class="order-detail__heading">
+        <div>
+          <p class="order-detail__eyebrow">Referencia</p>
+          <h2>{{ order.referencia }}</h2>
+        </div>
+        <span class="order-detail__status">{{ estadoLabel(order.estado) }}</span>
+      </header>
+
+      <section class="order-detail__section" aria-labelledby="order-overview-heading">
+        <h3 id="order-overview-heading">Resumen</h3>
+        <dl class="order-detail__grid">
+          <div>
+            <dt>Pedido</dt>
+            <dd>#{{ order.id }}</dd>
+          </div>
+          <div>
+            <dt>Fecha de creación</dt>
+            <dd>{{ order.created_at | date: 'dd/MM/yyyy, HH:mm' }}</dd>
+          </div>
+          <div>
+            <dt>Última actualización</dt>
+            <dd>
+              {{
+                order.updated_at ? (order.updated_at | date: 'dd/MM/yyyy, HH:mm') : 'Sin cambios'
+              }}
+            </dd>
+          </div>
+          <div>
+            <dt>Origen</dt>
+            <dd>{{ order.origen === 'manual' ? 'Registro manual' : 'Tienda en línea' }}</dd>
+          </div>
+          <div>
+            <dt>Registrado por</dt>
+            <dd>{{ order.registrado_por_nombre || 'Cliente en línea' }}</dd>
+          </div>
+          <div>
+            <dt>Fecha de agendamiento</dt>
+            <dd>
+              {{
+                order.scheduled_date ? (order.scheduled_date | date: 'dd/MM/yyyy') : 'No definida'
+              }}
+            </dd>
+          </div>
+          <div>
+            <dt>Entrega programada</dt>
+            <dd>
+              {{
+                order.scheduled_delivery_date
+                  ? (order.scheduled_delivery_date | date: 'dd/MM/yyyy')
+                  : 'No definida'
+              }}
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="order-detail__section" aria-labelledby="customer-heading">
+        <h3 id="customer-heading">Datos del cliente</h3>
+        <dl class="order-detail__grid">
+          <div>
+            <dt>Nombre</dt>
+            <dd>{{ order.nombre_cliente }}</dd>
+          </div>
+          <div>
+            <dt>Correo</dt>
+            <dd>
+              <a [href]="'mailto:' + order.email_cliente">{{ order.email_cliente }}</a>
+            </dd>
+          </div>
+          <div>
+            <dt>Teléfono</dt>
+            <dd>{{ order.telefono_cliente || 'No registrado' }}</dd>
+          </div>
+          <div>
+            <dt>Identificador de cliente</dt>
+            <dd>{{ order.cliente_id }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      @if (order.requiere_envio === 1) {
+        <section class="order-detail__section" aria-labelledby="shipping-heading">
+          <h3 id="shipping-heading">Dirección y envío</h3>
+          <dl class="order-detail__grid">
+            <div>
+              <dt>Persona que recibe</dt>
+              <dd>{{ order.nombre_receptor_envio || 'No registrada' }}</dd>
+            </div>
+            <div>
+              <dt>Dirección</dt>
+              <dd>{{ order.direccion_envio || 'No registrada' }}</dd>
+            </div>
+            <div>
+              <dt>Complemento</dt>
+              <dd>{{ order.complemento_envio || 'Sin complemento' }}</dd>
+            </div>
+            <div>
+              <dt>Ciudad y departamento</dt>
+              <dd>{{ order.ciudad_envio || '—' }}, {{ order.departamento_envio || '—' }}</dd>
+            </div>
+            <div>
+              <dt>Código postal</dt>
+              <dd>{{ order.codigo_postal_envio || 'No registrado' }}</dd>
+            </div>
+            <div>
+              <dt>País</dt>
+              <dd>{{ order.pais_envio || 'No registrado' }}</dd>
+            </div>
+          </dl>
+          @if (order.shipping; as shipping) {
+            <dl class="order-detail__grid order-detail__grid--shipping">
+              <div>
+                <dt>Transportadora</dt>
+                <dd>{{ shipping.transportadora || 'Sin asignar' }}</dd>
+              </div>
+              <div>
+                <dt>Número de guía</dt>
+                <dd>{{ shipping.numero_guia || 'Sin guía' }}</dd>
+              </div>
+              <div>
+                <dt>Estado del envío</dt>
+                <dd>{{ shipping.estado }}</dd>
+              </div>
+              <div>
+                <dt>Fecha de preparación</dt>
+                <dd>
+                  {{
+                    shipping.fecha_preparacion
+                      ? (shipping.fecha_preparacion | date: 'dd/MM/yyyy, HH:mm')
+                      : 'Pendiente'
+                  }}
+                </dd>
+              </div>
+              <div>
+                <dt>Fecha listo para envío</dt>
+                <dd>
+                  {{
+                    shipping.fecha_listo
+                      ? (shipping.fecha_listo | date: 'dd/MM/yyyy, HH:mm')
+                      : 'Pendiente'
+                  }}
+                </dd>
+              </div>
+              <div>
+                <dt>Fecha de despacho</dt>
+                <dd>
+                  {{
+                    shipping.fecha_despacho
+                      ? (shipping.fecha_despacho | date: 'dd/MM/yyyy, HH:mm')
+                      : 'Pendiente'
+                  }}
+                </dd>
+              </div>
+              <div>
+                <dt>Fecha de entrega</dt>
+                <dd>
+                  {{
+                    shipping.fecha_entrega
+                      ? (shipping.fecha_entrega | date: 'dd/MM/yyyy, HH:mm')
+                      : 'Pendiente'
+                  }}
+                </dd>
+              </div>
+              <div>
+                <dt>Observaciones de envío</dt>
+                <dd>{{ shipping.observaciones || 'Sin observaciones' }}</dd>
+              </div>
+            </dl>
+          }
+        </section>
+      }
+
+      <section class="order-detail__section" aria-labelledby="items-heading">
+        <h3 id="items-heading">Productos del pedido</h3>
+        @if (order.items.length > 0) {
+          <div class="order-detail__items">
+            @for (item of order.items; track item.id) {
+              <article class="order-detail__item">
+                <div class="order-detail__item-main">
+                  <h4>{{ item.nombre_producto }}</h4>
+                  @if (item.nombre_variante) {
+                    <p>Variante: {{ item.nombre_variante }}</p>
+                  }
+                  @if (atributosVariante(item); as attributes) {
+                    <p>{{ attributes }}</p>
+                  }
+                  <p>
+                    {{ item.sku_producto ? 'SKU: ' + item.sku_producto + ' · ' : '' }}
+                    {{ item.tipo_entrega === 'digital' ? 'Entrega digital' : 'Producto físico' }}
+                  </p>
+                </div>
+                <dl class="order-detail__item-pricing">
+                  <div>
+                    <dt>Cantidad</dt>
+                    <dd>{{ item.cantidad }}</dd>
+                  </div>
+                  <div>
+                    <dt>Precio unitario</dt>
+                    <dd>{{ item.precio_unitario | moneda }}</dd>
+                  </div>
+                  <div>
+                    <dt>Subtotal</dt>
+                    <dd>{{ item.subtotal | moneda }}</dd>
+                  </div>
+                </dl>
+              </article>
+            }
+          </div>
+        } @else {
+          <p class="order-detail__muted">Este pedido no tiene productos registrados.</p>
+        }
+      </section>
+
+      <section class="order-detail__section" aria-labelledby="totals-heading">
+        <h3 id="totals-heading">Totales</h3>
+        <dl class="order-detail__totals">
+          <div>
+            <dt>Productos</dt>
+            <dd>{{ order.subtotal | moneda }}</dd>
+          </div>
+          <div>
+            <dt>Envío</dt>
+            <dd>{{ order.costo_envio | moneda }}</dd>
+          </div>
+          <div>
+            <dt>Descuento</dt>
+            <dd>−{{ order.descuento | moneda }}</dd>
+          </div>
+          <div class="order-detail__grand-total">
+            <dt>Total del pedido</dt>
+            <dd>{{ order.total | moneda }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="order-detail__section" aria-labelledby="payments-heading">
+        <h3 id="payments-heading">Pagos</h3>
+        @if (order.payments.length > 0) {
+          <div class="order-detail__records">
+            @for (payment of order.payments; track payment.id) {
+              <article class="order-detail__record">
+                <div>
+                  <strong>Pago #{{ payment.id }} · {{ payment.metodo }}</strong>
+                  <p>Estado: {{ payment.estado }}</p>
+                  <p>Monto: {{ payment.monto | moneda }}</p>
+                  <p>
+                    Validado por:
+                    {{
+                      payment.validado_por === null
+                        ? 'Sin validar'
+                        : 'Usuario #' + payment.validado_por
+                    }}
+                  </p>
+                </div>
+                <div>
+                  <p>Referencia: {{ payment.referencia_transaccion || 'Sin referencia' }}</p>
+                  <p>Registrado: {{ payment.created_at | date: 'dd/MM/yyyy, HH:mm' }}</p>
+                  <p>
+                    Fecha de pago:
+                    {{
+                      payment.fecha_pago
+                        ? (payment.fecha_pago | date: 'dd/MM/yyyy, HH:mm')
+                        : 'Pendiente'
+                    }}
+                  </p>
+                  <p>Observaciones: {{ payment.observaciones || 'Sin observaciones' }}</p>
+                </div>
+              </article>
+              @if (payment.estado === 'reportado' && canValidatePayments()) {
+                <div class="order-detail__actions">
+                  <app-button
+                    label="Ver comprobante"
+                    icon="eye"
+                    variant="outline"
+                    type="button"
+                    [loading]="isLoadingReceipt() === payment.id"
+                    [disabled]="isLoadingReceipt() !== null"
+                    (click)="showPaymentReceipt(payment.id)"
+                  />
+                  @if (receiptPaymentId() === payment.id && receiptUrl()) {
+                    @if (receiptMime()?.startsWith('image/')) {
+                      <img [src]="receiptUrl()" [alt]="'Comprobante del pago ' + payment.id" />
+                    } @else {
+                      <a [href]="receiptUrl()" target="_blank" rel="noopener noreferrer">
+                        Abrir comprobante en otra pestaña
+                      </a>
+                    }
+                  }
+                  @if (receiptPaymentId() === payment.id && receiptError()) {
+                    <p class="order-detail__error" role="alert">{{ receiptError() }}</p>
+                  }
+                </div>
+              }
+              @if (canReviewPayment(payment)) {
+                @if (pendingPaymentReview()?.paymentId === payment.id) {
+                  <div class="order-detail__change">
+                    <form [formGroup]="paymentReviewForm" (ngSubmit)="confirmPaymentReview()">
+                      <p class="order-detail__warning" role="note">
+                        @if (pendingPaymentReview()?.action === 'aprobar') {
+                          Al aprobar, el pedido pasará a Pago confirmado y se aplicará el
+                          inventario.
+                        } @else {
+                          Confirma que deseas rechazar este pago reportado.
+                        }
+                      </p>
+                      <app-textarea
+                        [id]="'payment-review-comment-' + payment.id"
+                        label="Comentario de revisión"
+                        formControlName="comment"
+                        [rows]="2"
+                        [maxLength]="65535"
+                        hint="Opcional. Quedará asociado a la revisión del pago."
+                      />
+                      @if (paymentReviewError()) {
+                        <p class="order-detail__error" role="alert">
+                          {{ paymentReviewError() }}
+                        </p>
+                      }
+                      <div class="order-detail__actions">
+                        <app-button
+                          label="Volver"
+                          variant="outline"
+                          type="button"
+                          [disabled]="isReviewingPayment() !== null"
+                          (click)="cancelPaymentReview()"
+                        />
+                        <app-button
+                          [label]="
+                            pendingPaymentReview()?.action === 'aprobar'
+                              ? 'Confirmar aprobación'
+                              : 'Confirmar rechazo'
+                          "
+                          [variant]="
+                            pendingPaymentReview()?.action === 'rechazar' ? 'outline' : 'solid'
+                          "
+                          [icon]="pendingPaymentReview()?.action === 'aprobar' ? 'check' : null"
+                          type="submit"
+                          [loading]="isReviewingPayment() === payment.id"
+                          [disabled]="isReviewingPayment() !== null"
+                        />
+                      </div>
+                    </form>
+                  </div>
+                } @else {
+                  <div class="order-detail__actions">
+                    <app-button
+                      label="Aprobar pago"
+                      icon="check"
+                      type="button"
+                      [disabled]="isReviewingPayment() !== null"
+                      (click)="requestPaymentReview(payment.id, 'aprobar')"
+                    />
+                    <app-button
+                      label="Rechazar pago"
+                      variant="outline"
+                      type="button"
+                      [disabled]="isReviewingPayment() !== null"
+                      (click)="requestPaymentReview(payment.id, 'rechazar')"
+                    />
+                  </div>
+                }
+              }
+            }
+          </div>
+        } @else {
+          <p class="order-detail__muted">No hay pagos registrados.</p>
+        }
+        @if (paymentReviewSuccess()) {
+          <p class="order-detail__success" role="status">{{ paymentReviewSuccess() }}</p>
+        }
+        @if (paymentRefreshError()) {
+          <p class="order-detail__warning" role="alert">{{ paymentRefreshError() }}</p>
+        }
+      </section>
+
+      @if (order.digital_downloads.length > 0) {
+        <section class="order-detail__section" aria-labelledby="downloads-heading">
+          <h3 id="downloads-heading">Entregas digitales</h3>
+          <ul class="order-detail__downloads">
+            @for (download of order.digital_downloads; track download.id) {
+              <li>
+                <span>{{ download.nombre_original }}</span>
+                <span>{{ download.estado }}</span>
+                <span>
+                  {{ download.descargas_realizadas }} de {{ download.max_descargas }} descargas
+                </span>
+                <span>Vence: {{ download.expira_at | date: 'dd/MM/yyyy, HH:mm' }}</span>
+                <span>
+                  Última descarga:
+                  {{
+                    download.ultima_descarga_at
+                      ? (download.ultima_descarga_at | date: 'dd/MM/yyyy, HH:mm')
+                      : 'Sin descargas'
+                  }}
+                </span>
+                <span>
+                  Revocada:
+                  {{
+                    download.revocada_at ? (download.revocada_at | date: 'dd/MM/yyyy, HH:mm') : 'No'
+                  }}
+                </span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      <section class="order-detail__section" aria-labelledby="history-heading">
+        <h3 id="history-heading">Historial de estados</h3>
+        @if (order.history.length > 0) {
+          <ol class="order-detail__history">
+            @for (entry of order.history; track entry.id) {
+              <li>
+                <div>
+                  <strong>
+                    {{ entry.estado_anterior ? estadoLabel(entry.estado_anterior) + ' → ' : '' }}
+                    {{ estadoLabel(entry.estado_nuevo) }}
+                  </strong>
+                  <time [attr.datetime]="entry.created_at">
+                    {{ entry.created_at | date: 'dd/MM/yyyy, HH:mm' }}
+                  </time>
+                </div>
+                @if (entry.usuario_id !== null) {
+                  <p>Usuario: #{{ entry.usuario_id }}</p>
+                }
+                @if (entry.comentario) {
+                  <p>{{ entry.comentario }}</p>
+                }
+              </li>
+            }
+          </ol>
+        } @else {
+          <p class="order-detail__muted">Todavía no hay cambios de estado registrados.</p>
+        }
+      </section>
+
+      @if (availableTransitions().length > 0) {
+        <section
+          class="order-detail__section order-detail__change"
+          aria-labelledby="change-heading"
+        >
+          <h3 id="change-heading">Actualizar estado</h3>
+          <form [formGroup]="form" (ngSubmit)="saveStatus()" novalidate>
+            <app-select
+              id="order-next-status"
+              label="Nuevo estado"
+              placeholder="Selecciona un estado"
+              [disabled]="isSaving()"
+              [options]="statusOptions()"
+              [required]="true"
+              formControlName="status"
+            />
+            <app-textarea
+              id="order-status-comment"
+              label="Comentario"
+              formControlName="comment"
+              [rows]="3"
+              [maxLength]="65535"
+              hint="Opcional. Quedará registrado en el historial del pedido."
+            />
+            @if (form.controls.status.touched && form.controls.status.hasError('required')) {
+              <p class="order-detail__error" role="alert">
+                Selecciona el estado al que deseas cambiar.
+              </p>
+            }
+            @if (form.controls.comment.hasError('maxlength')) {
+              <p class="order-detail__error" role="alert">
+                El comentario supera el máximo permitido.
+              </p>
+            }
+            @if (form.controls.status.value === 'reembolsado') {
+              <p class="order-detail__warning" role="note">
+                Confirma que el reembolso ya se realizó por el medio de pago antes de guardar este
+                estado.
+              </p>
+            }
+            @if (statusError()) {
+              <p class="order-detail__error" role="alert">{{ statusError() }}</p>
+            }
+            @if (refreshError()) {
+              <p class="order-detail__warning" role="alert">{{ refreshError() }}</p>
+            }
+            @if (statusSuccess()) {
+              <p class="order-detail__success" role="status">{{ statusSuccess() }}</p>
+            }
+            <div class="order-detail__actions">
+              <app-button
+                label="Cerrar"
+                variant="outline"
+                type="button"
+                [disabled]="isSaving()"
+                (click)="closeModal()"
+              />
+              <app-button
+                label="Guardar estado"
+                icon="check"
+                type="submit"
+                [loading]="isSaving()"
+                [disabled]="isSaving()"
+              />
+            </div>
+          </form>
+        </section>
+      } @else {
+        <section class="order-detail__section" aria-labelledby="change-heading">
+          <h3 id="change-heading">Actualizar estado</h3>
+          @if (!canManageOrder() && !canManageShipping()) {
+            <p class="order-detail__muted">
+              No tienes permisos para cambiar el estado de este pedido.
+            </p>
+          } @else {
+            <p class="order-detail__muted">
+              No hay cambios de estado disponibles para este pedido.
+            </p>
+          }
+        </section>
+      }
+    </div>
+  }
+</app-modal>

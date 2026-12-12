@@ -20,8 +20,14 @@ export class ProductosService {
     return this.adminApi.post<ProductoCreacion, ProductoGuardado>(this.endpoint, producto);
   }
 
-  getProductos(): Observable<ProductosPaginados> {
-    return this.api.get<ProductosPaginados>('/admin/products');
+  getProductos(search = ''): Observable<ProductosPaginados> {
+    const params = new URLSearchParams({ per_page: '100' });
+    const query = search.trim();
+    if (query) {
+      params.set('search', query);
+    }
+
+    return this.api.get<ProductosPaginados>(`${this.endpoint}?${params.toString()}`);
   }
 
   getProducto(id: number): Observable<ProductoAdminDetalle> {

@@ -11,6 +11,7 @@ import { AppTableComponent } from '../../../../../shared/components/molecules/ap
 import { AppPageHeaderComponent } from '../../../../../shared/components/organisms/app-page-header/app-page-header.component';
 import { ResultadoTarifaEnvio } from '../../modelos/tarifasEnvio.models';
 import { TarifasEnvioService } from '../../services/tarifasEnvio.service';
+import { MonedaPipe } from '../../../../../shared/pipes/moneda.pipe';
 
 @Component({
   selector: 'app-shipping-rates',
@@ -24,6 +25,7 @@ import { TarifasEnvioService } from '../../services/tarifasEnvio.service';
     AppInputComponent,
     AppPageHeaderComponent,
     AppTableComponent,
+    MonedaPipe,
   ],
   templateUrl: './shipping-rates.component.html',
   styleUrl: './shipping-rates.component.scss',

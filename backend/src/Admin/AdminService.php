@@ -124,6 +124,83 @@ final class AdminService
         ];
     }
 
+    /** @return array{period:string,from:string,to:string,items:list<array{bucket_start:string,sales_count:int,approved_payments_count:int,approved_total:string}>} */
+    public static function salesByApprovalDate(array $query): array
+    {
+        $period = Input::string($query, 'period', 5);
+        $bucketExpressions = [
+            'day' => 'DATE(fecha_aprobacion)',
+            'week' => 'DATE_SUB(DATE(fecha_aprobacion), INTERVAL WEEKDAY(fecha_aprobacion) DAY)',
+            'month' => "DATE_FORMAT(fecha_aprobacion, '%Y-%m-01')",
+        ];
+        if ($period === null || !array_key_exists($period, $bucketExpressions)) {
+            throw new HttpException('Period must be day, week or month.', 422);
+        }
+        [$from, $to] = self::metricsDateRange($query);
+
+        $statement = Connection::get()->prepare(
+            "SELECT {$bucketExpressions[$period]} AS bucket_start,
+                    COUNT(DISTINCT pedido_id) AS sales_count,
+                    COUNT(*) AS approved_payments_count,
+                    COALESCE(SUM(monto), 0.00) AS approved_total
+             FROM pagos
+             WHERE estado = 'aprobado'
+               AND fecha_aprobacion >= :from_date
+               AND fecha_aprobacion < DATE_ADD(:to_date, INTERVAL 1 DAY)
+             GROUP BY bucket_start
+             ORDER BY bucket_start ASC"
+        );
+        $statement->execute(['from_date' => $from, 'to_date' => $to]);
+
+        return [
+            'period' => $period,
+            'from' => $from,
+            'to' => $to,
+            'items' => array_map(
+                static fn (array $row): array => [
+                    'bucket_start' => (string) $row['bucket_start'],
+                    'sales_count' => (int) $row['sales_count'],
+                    'approved_payments_count' => (int) $row['approved_payments_count'],
+                    'approved_total' => (string) $row['approved_total'],
+                ],
+                $statement->fetchAll(PDO::FETCH_ASSOC),
+            ),
+        ];
+    }
+
+    /** @return array{from:string,to:string,items:list<array{method:string,sales_count:int,approved_payments_count:int,approved_total:string}>} */
+    public static function paymentMethodsByApprovalDate(array $query): array
+    {
+        [$from, $to] = self::metricsDateRange($query);
+        $statement = Connection::get()->prepare(
+            "SELECT COALESCE(NULLIF(TRIM(metodo), ''), 'sin_especificar') AS method,
+                    COUNT(DISTINCT pedido_id) AS sales_count,
+                    COUNT(*) AS approved_payments_count,
+                    COALESCE(SUM(monto), 0.00) AS approved_total
+             FROM pagos
+             WHERE estado = 'aprobado'
+               AND fecha_aprobacion >= :from_date
+               AND fecha_aprobacion < DATE_ADD(:to_date, INTERVAL 1 DAY)
+             GROUP BY method
+             ORDER BY approved_total DESC, method ASC"
+        );
+        $statement->execute(['from_date' => $from, 'to_date' => $to]);
+
+        return [
+            'from' => $from,
+            'to' => $to,
+            'items' => array_map(
+                static fn (array $row): array => [
+                    'method' => (string) $row['method'],
+                    'sales_count' => (int) $row['sales_count'],
+                    'approved_payments_count' => (int) $row['approved_payments_count'],
+                    'approved_total' => (string) $row['approved_total'],
+                ],
+                $statement->fetchAll(PDO::FETCH_ASSOC),
+            ),
+        ];
+    }
+
     /** @return list<array{product_name:string,units_sold:int,total_sold:string}> */
     public static function topSellingProducts(): array
     {
@@ -495,6 +572,29 @@ final class AdminService
             }
             throw $exception;
         }
+    }
+
+    /** @return array{0:string,1:string} */
+    private static function metricsDateRange(array $query): array
+    {
+        $fromValue = Input::string($query, 'from', 10);
+        $toValue = Input::string($query, 'to', 10);
+        if ($fromValue === null || $toValue === null) {
+            throw new HttpException('Both from and to dates are required.', 422);
+        }
+        $from = $fromValue;
+        $to = $toValue;
+        foreach (['from' => $from, 'to' => $to] as $key => $value) {
+            $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+            if ($date === false || $date->format('Y-m-d') !== $value || (int) $date->format('Y') < 1000) {
+                throw new HttpException("Field {$key} must be a valid date in YYYY-MM-DD format.", 422);
+            }
+        }
+        if ($from > $to) {
+            throw new HttpException('The from date must be on or before the to date.', 422);
+        }
+
+        return [$from, $to];
     }
 
     /** @return array{0:int,1:int} */

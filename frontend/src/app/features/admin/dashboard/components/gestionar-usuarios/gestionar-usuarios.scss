@@ -1,0 +1,118 @@
+:host {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.users-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.users-page__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.users-page__state {
+  margin: 0;
+  padding: var(--space-6);
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.users-page__success {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-success, #176b3a);
+  background: var(--color-success-soft, #edf8f0);
+  border-radius: var(--radius-control);
+}
+
+.user-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.role-list {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+}
+
+.role-list legend {
+  padding-inline: var(--space-2);
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.role-list legend span {
+  color: var(--color-brand-purple);
+}
+
+.role-list__hint {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.role-option,
+.active-option {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  cursor: pointer;
+}
+
+.role-option input,
+.active-option input {
+  width: 1rem;
+  height: 1rem;
+  flex: 0 0 auto;
+  margin-top: 0.2rem;
+  accent-color: var(--color-brand-purple);
+}
+
+.role-option span {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.role-option small {
+  color: var(--color-muted);
+}
+
+.role-option:focus-within,
+.active-option:focus-within {
+  outline: 2px solid var(--color-brand-purple-light);
+  outline-offset: 3px;
+}
+
+.user-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+}
+
+@media (max-width: 42rem) {
+  .users-page__header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .user-form__actions {
+    flex-direction: column-reverse;
+  }
+}

@@ -1,8 +1,8 @@
-<div class="header">
-  <app-page-header title="Dashboard" />
-</div>
+<app-card>
+  <div class="header">
+    <app-page-header title="Dashboard" />
+  </div>
 
-<div class="contenido">
   <div class="summary-cards">
     <app-card>
       <div class="card-header">
@@ -32,29 +32,14 @@
       </div>
     </app-card>
   </div>
-
+</app-card>
+<div class="contenido">
   <app-card>
     <div class="pedidos-recientes">
       <div class="pedidos-recientes-header">
-        <span>Pedidos Recientes</span>
-        <app-input
-          id="search"
-          label=""
-          [labelHidden]="true"
-          icon="search"
-          placeholder="Buscar pedidos..."
-        />
-        <app-select
-          id="ordenar"
-          label="Ordenar pedidos"
-          [labelHidden]="true"
-          placeholder="Ordenar por..."
-          [options]="opciones"
-        />
+        <app-page-header title="Productos Más Vendidos"></app-page-header>
       </div>
-      <section class="orders-section" aria-label="Pedidos recientes">
-        <app-table [columns]="orderColumns" />
-      </section>
+      <section class="orders-section" aria-label="Productos mas Vendidos"></section>
     </div>
   </app-card>
 </div>

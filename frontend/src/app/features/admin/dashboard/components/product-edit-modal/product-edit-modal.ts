@@ -1,20 +1,93 @@
-import { Component, computed, DestroyRef, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize, of, switchMap } from 'rxjs';
 import { MensajeErrorService } from '../../../../../core/api/mensaje-error.service';
 import { AppButtonComponent } from '../../../../../shared/components/atoms/app-button/app-button.component';
 import { AppInputComponent } from '../../../../../shared/components/atoms/app-input/app-input.component';
-import { AppSelectComponent, type AppSelectOption } from '../../../../../shared/components/atoms/app-select/app-select.component';
+import {
+  AppSelectComponent,
+  type AppSelectOption,
+} from '../../../../../shared/components/atoms/app-select/app-select.component';
 import { AppTextareaComponent } from '../../../../../shared/components/atoms/app-textarea/app-textarea.component';
 import { AppToggleComponent } from '../../../../../shared/components/atoms/app-toggle/app-toggle.component';
 import { AppErrorMessageComponent } from '../../../../../shared/components/molecules/app-error-message/app-error-message.component';
 import { AppModalComponent } from '../../../../../shared/components/molecules/app-modal/app-modal.component';
 import type { ImagenSubida } from '../../modelos/imagen.models';
-import type { ProductoAdminDetalle, ProductoAdminListado, ProductoCreacion } from '../../modelos/producto.models';
+import type {
+  ProductoAdminDetalle,
+  ProductoAdminListado,
+  ProductoCreacion,
+  ProductoVarianteGuardada,
+  ProductoVarianteInput,
+} from '../../modelos/producto.models';
 import { CategoriasService } from '../../services/categorias.service';
 import { ImageUploadComponent } from '../image-upload/image-upload.component';
 import { ProductosService } from '../../services/productos.service';
+
+type VarianteAtributoForm = FormGroup<{
+  key: FormControl<string>;
+  value: FormControl<string>;
+}>;
+
+type VarianteForm = FormGroup<{
+  id: FormControl<number | null>;
+  sku: FormControl<string>;
+  name: FormControl<string>;
+  price: FormControl<string>;
+  stock: FormControl<number>;
+  minimumStock: FormControl<string>;
+  attributes: FormArray<VarianteAtributoForm>;
+}>;
+
+function crearAtributoForm(key = '', value = ''): VarianteAtributoForm {
+  return new FormGroup({
+    key: new FormControl(key, { nonNullable: true }),
+    value: new FormControl(value, { nonNullable: true }),
+  });
+}
+
+function crearVarianteForm(variant?: ProductoVarianteGuardada): VarianteForm {
+  const attributes = Object.entries(variant?.atributos ?? {}).map(([key, value]) =>
+    crearAtributoForm(
+      key,
+      typeof value === 'string' ? value : (JSON.stringify(value) ?? String(value)),
+    ),
+  );
+
+  return new FormGroup({
+    id: new FormControl(variant?.id ?? null),
+    sku: new FormControl(variant?.sku ?? '', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.maxLength(80)],
+    }),
+    name: new FormControl(variant?.nombre ?? '', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.maxLength(150)],
+    }),
+    price: new FormControl(variant?.precio ?? '', {
+      nonNullable: true,
+      validators: [Validators.pattern(/^(0|[1-9][0-9]{0,9})(\.[0-9]{1,2})?$/)],
+    }),
+    stock: new FormControl(variant?.stock ?? variant?.in_stock ?? 0, { nonNullable: true }),
+    minimumStock: new FormControl(String(variant?.stock_minimo ?? 0), {
+      nonNullable: true,
+      validators: [Validators.pattern(/^\d+$/)],
+    }),
+    attributes: new FormArray(attributes),
+  });
+}
 
 @Component({
   selector: 'app-product-edit-modal',
@@ -46,32 +119,66 @@ export class ProductEditModal {
   protected readonly categoryError = signal<string | null>(null);
   protected readonly categoryOptions = signal<readonly AppSelectOption[]>([]);
   protected readonly detalle = signal<ProductoAdminDetalle | null>(null);
-  protected readonly galleryImages = signal<Array<{ url: string; alt: string; isNew: boolean }>>([]);
+  protected readonly variantError = signal<string | null>(null);
+  protected readonly galleryImages = signal<Array<{ url: string; alt: string; isNew: boolean }>>(
+    [],
+  );
   protected readonly coverImageUrl = signal<string | null>(null);
   protected readonly imageGalleryChanged = signal(false);
   protected readonly imageUploadError = signal<string | null>(null);
   protected readonly isUploadingImages = signal(false);
-  protected readonly maxNewImages = computed(() => Math.max(
-    0,
-    20 - this.galleryImages().filter((image) => !image.isNew).length,
-  ));
+  protected readonly maxNewImages = computed(() =>
+    Math.max(0, 20 - this.galleryImages().filter((image) => !image.isNew).length),
+  );
 
   protected readonly form = new FormGroup({
-    name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(200)] }),
-    sku: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(80)] }),
-    slug: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(220), Validators.pattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)] }),
+    name: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.maxLength(200)],
+    }),
+    sku: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.maxLength(80)],
+    }),
+    slug: new FormControl('', {
+      nonNullable: true,
+      validators: [
+        Validators.required,
+        Validators.maxLength(220),
+        Validators.pattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+      ],
+    }),
     category_id: new FormControl('', { nonNullable: true }),
-    short_description: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(500)] }),
+    short_description: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.maxLength(500)],
+    }),
     description: new FormControl('', { nonNullable: true }),
-    price: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^(0|[1-9][0-9]{0,9})(\.[0-9]{1,2})?$/)] }),
-    sale_price: new FormControl('', { nonNullable: true, validators: [Validators.pattern(/^(0|[1-9][0-9]{0,9})(\.[0-9]{1,2})?$/)] }),
-    minimum_stock: new FormControl('0', { nonNullable: true, validators: [Validators.pattern(/^\d+$/)] }),
-    weight: new FormControl('', { nonNullable: true, validators: [Validators.pattern(/^\d+(\.\d{1,3})?$/)] }),
+    price: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.pattern(/^(0|[1-9][0-9]{0,9})(\.[0-9]{1,2})?$/)],
+    }),
+    sale_price: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.pattern(/^(0|[1-9][0-9]{0,9})(\.[0-9]{1,2})?$/)],
+    }),
+    minimum_stock: new FormControl('0', {
+      nonNullable: true,
+      validators: [Validators.pattern(/^\d+$/)],
+    }),
+    weight: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.pattern(/^\d+(\.\d{1,3})?$/)],
+    }),
     stock_control: new FormControl(true, { nonNullable: true }),
     featured: new FormControl(false, { nonNullable: true }),
     active: new FormControl(false, { nonNullable: true }),
     meta_title: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(255)] }),
-    meta_description: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(320)] }),
+    meta_description: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.maxLength(320)],
+    }),
+    variants: new FormArray<VarianteForm>([]),
   });
 
   private readonly destroyRef = inject(DestroyRef);
@@ -81,12 +188,18 @@ export class ProductEditModal {
   private readonly mensajeError = inject(MensajeErrorService);
 
   constructor() {
+    this.form.controls.stock_control.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((enabled) => this.actualizarControlesStock(enabled));
+
     effect(() => {
       const producto = this.producto();
       if (!this.open() || !producto) return;
       this.errorMessage.set(null);
       this.categoryError.set(null);
+      this.variantError.set(null);
       this.detalle.set(null);
+      this.variants.clear();
       this.galleryImages.set([]);
       this.coverImageUrl.set(null);
       this.imageGalleryChanged.set(false);
@@ -100,6 +213,29 @@ export class ProductEditModal {
 
   protected closeModal(): void {
     if (!this.isLoading() && !this.isSaving() && !this.isUploadingImages()) this.close.emit();
+  }
+
+  protected get variants(): FormArray<VarianteForm> {
+    return this.form.controls.variants;
+  }
+
+  protected addVariant(): void {
+    this.variants.push(crearVarianteForm());
+    this.actualizarControlesStock(this.form.controls.stock_control.value);
+    this.variantError.set(null);
+  }
+
+  protected removeVariant(index: number): void {
+    this.variants.removeAt(index);
+    this.variantError.set(null);
+  }
+
+  protected addVariantAttribute(variant: VarianteForm): void {
+    variant.controls.attributes.push(crearAtributoForm());
+  }
+
+  protected removeVariantAttribute(variant: VarianteForm, index: number): void {
+    variant.controls.attributes.removeAt(index);
   }
 
   protected onImagesUploaded(images: ImagenSubida[]): void {
@@ -141,10 +277,24 @@ export class ProductEditModal {
   protected save(): void {
     const current = this.detalle();
     this.errorMessage.set(null);
+    this.variantError.set(null);
     this.form.markAllAsTouched();
-    if (!current || this.form.invalid || this.isSaving() || this.isLoading() || this.isUploadingImages()) return;
+    if (
+      !current ||
+      this.form.invalid ||
+      this.isSaving() ||
+      this.isLoading() ||
+      this.isUploadingImages()
+    )
+      return;
 
     const value = this.form.getRawValue();
+    const variants =
+      current.modo_inventario === 'variantes'
+        ? this.crearPayloadVariantes(value.stock_control)
+        : null;
+    if (current.modo_inventario === 'variantes' && variants === null) return;
+
     const payload: ProductoCreacion = {
       sku: value.sku.trim(),
       name: value.name.trim(),
@@ -156,32 +306,39 @@ export class ProductEditModal {
       sale_price: value.sale_price.trim() || null,
       stock_control: current.tipo_entrega === 'digital' ? false : value.stock_control,
       stock: current.stock,
-      minimum_stock: current.modo_inventario === 'variantes' || current.tipo_entrega === 'digital'
-        ? 0
-        : Number(value.minimum_stock || 0),
+      minimum_stock:
+        !value.stock_control ||
+        current.modo_inventario === 'variantes' ||
+        current.tipo_entrega === 'digital'
+          ? 0
+          : Number(value.minimum_stock || 0),
       weight: value.weight.trim() || null,
       meta_title: value.meta_title.trim() || null,
       meta_description: value.meta_description.trim() || null,
       featured: value.featured,
       inventory_mode: current.modo_inventario,
       delivery_type: current.tipo_entrega,
-      ...(this.imageGalleryChanged() ? {
-        images: this.galleryImages().map((image, index) => ({
-          path: image.url,
-          alt: image.alt || null,
-          primary: image.url === this.coverImageUrl(),
-          sort_order: index,
-        })),
-      } : {}),
+      ...(variants ? { variants } : {}),
+      ...(this.imageGalleryChanged()
+        ? {
+            images: this.galleryImages().map((image, index) => ({
+              path: image.url,
+              alt: image.alt || null,
+              primary: image.url === this.coverImageUrl(),
+              sort_order: index,
+            })),
+          }
+        : {}),
     };
 
     const activeChanged = value.active !== (current.estado === 1);
     this.isSaving.set(true);
-    this.productsService.editarProducto(current.id, payload)
+    this.productsService
+      .editarProducto(current.id, payload)
       .pipe(
-        switchMap(() => activeChanged
-          ? this.productsService.cambiarEstado(current.id, value.active)
-          : of(null)),
+        switchMap(() =>
+          activeChanged ? this.productsService.cambiarEstado(current.id, value.active) : of(null),
+        ),
         finalize(() => this.isSaving.set(false)),
         takeUntilDestroyed(this.destroyRef),
       )
@@ -196,11 +353,16 @@ export class ProductEditModal {
 
   private loadProduct(id: number): void {
     this.isLoading.set(true);
-    this.productsService.getProducto(id)
-      .pipe(finalize(() => this.isLoading.set(false)), takeUntilDestroyed(this.destroyRef))
+    this.productsService
+      .getProducto(id)
+      .pipe(
+        finalize(() => this.isLoading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: (product) => {
           this.detalle.set(product);
+          this.variants.clear();
           this.form.reset({
             name: product.nombre,
             sku: product.sku,
@@ -218,6 +380,12 @@ export class ProductEditModal {
             meta_title: product.meta_title ?? '',
             meta_description: product.meta_description ?? '',
           });
+          if (product.modo_inventario === 'variantes') {
+            product.variants
+              .filter((variant) => variant.estado !== 0)
+              .forEach((variant) => this.variants.push(crearVarianteForm(variant)));
+          }
+          this.actualizarControlesStock(product.controlar_stock === 1);
           const gallery = product.images.map((image) => ({
             url: image.ruta,
             alt: image.texto_alternativo ?? '',
@@ -225,7 +393,9 @@ export class ProductEditModal {
           }));
           this.galleryImages.set(gallery);
           this.coverImageUrl.set(
-            product.images.find((image) => image.es_principal === 1)?.ruta ?? gallery[0]?.url ?? null,
+            product.images.find((image) => image.es_principal === 1)?.ruta ??
+              gallery[0]?.url ??
+              null,
           );
           this.imageGalleryChanged.set(false);
         },
@@ -233,15 +403,81 @@ export class ProductEditModal {
       });
   }
 
+  private crearPayloadVariantes(stockControl: boolean): ProductoVarianteInput[] | null {
+    if (this.variants.length === 0) {
+      this.variantError.set('El producto debe tener al menos una variante activa.');
+      return null;
+    }
+
+    const variants: ProductoVarianteInput[] = [];
+    for (const variant of this.variants.controls) {
+      const attributes: Record<string, string> = {};
+      for (const attribute of variant.controls.attributes.controls) {
+        const key = attribute.controls.key.value.trim();
+        const value = attribute.controls.value.value.trim();
+        if (!key && !value) continue;
+        if (!key || !value) {
+          this.variantError.set('Completa el nombre y el valor de cada atributo.');
+          return null;
+        }
+        if (Object.hasOwn(attributes, key)) {
+          this.variantError.set('Cada variante debe tener nombres de atributos únicos.');
+          return null;
+        }
+        attributes[key] = value;
+      }
+
+      const id = variant.controls.id.value;
+      variants.push({
+        ...(id === null ? {} : { id }),
+        sku: variant.controls.sku.value.trim(),
+        name: variant.controls.name.value.trim(),
+        attributes,
+        price: variant.controls.price.value.trim() || null,
+        ...(id === null ? { stock: 0 } : {}),
+        minimum_stock: stockControl ? Number(variant.controls.minimumStock.value || 0) : 0,
+      });
+    }
+    return variants;
+  }
+
+  private actualizarControlesStock(enabled: boolean): void {
+    const product = this.detalle();
+    const stockControlDisponible = enabled && product?.tipo_entrega === 'fisico';
+    const controlaStockSimple = stockControlDisponible && product?.modo_inventario === 'simple';
+    if (controlaStockSimple) {
+      this.form.controls.minimum_stock.enable({ emitEvent: false });
+    } else {
+      this.form.controls.minimum_stock.disable({ emitEvent: false });
+    }
+
+    const controlaStockVariantes =
+      stockControlDisponible && product?.modo_inventario === 'variantes';
+    this.variants.controls.forEach((variant) => {
+      if (controlaStockVariantes) {
+        variant.controls.minimumStock.enable({ emitEvent: false });
+      } else {
+        variant.controls.minimumStock.disable({ emitEvent: false });
+      }
+    });
+  }
+
   private loadCategories(): void {
     this.isLoadingCategories.set(true);
-    this.categoriesService.listarActivas()
-      .pipe(finalize(() => this.isLoadingCategories.set(false)), takeUntilDestroyed(this.destroyRef))
+    this.categoriesService
+      .listarActivas()
+      .pipe(
+        finalize(() => this.isLoadingCategories.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
-        next: (categories) => this.categoryOptions.set(categories.map((category) => ({
-          label: category.nombre,
-          value: String(category.id),
-        }))),
+        next: (categories) =>
+          this.categoryOptions.set(
+            categories.map((category) => ({
+              label: category.nombre,
+              value: String(category.id),
+            })),
+          ),
         error: (error: unknown) => this.categoryError.set(this.mensajeError.obtener(error)),
       });
   }

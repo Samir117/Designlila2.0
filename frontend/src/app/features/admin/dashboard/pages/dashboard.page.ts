@@ -15,9 +15,17 @@ import { OrdersManagementComponent } from '../components/orders-management/order
 import { ProductsManagementComponent } from '../components/products-management/products-management.component';
 import { ShippingRatesComponent } from '../components/shipping-rates/shipping-rates.component';
 import { CategoriaManagement } from '../components/categoria-management/categoria-management';
+import { GestionarUsuarios } from '../components/gestionar-usuarios/gestionar-usuarios';
 
 type AdminSection =
-  'dashboard' | 'productos' | 'blogs' | 'pedidos' | 'digitales' | 'tarifas_de_envio' | 'categoria';
+  | 'dashboard'
+  | 'usuarios'
+  | 'productos'
+  | 'blogs'
+  | 'pedidos'
+  | 'digitales'
+  | 'tarifas_de_envio'
+  | 'categoria';
 
 @Component({
   selector: 'app-dashboard-page',
@@ -35,6 +43,7 @@ type AdminSection =
     ProductsManagementComponent,
     ShippingRatesComponent,
     CategoriaManagement,
+    GestionarUsuarios,
   ],
   templateUrl: './dashboard.page.html',
   styleUrl: './dashboard.page.scss',
@@ -47,8 +56,36 @@ export class DashboardPage {
   protected readonly isLoggingOut = signal(false);
   protected readonly logoutError = signal<string | null>(null);
 
+  protected hasPermission(permission: string): boolean {
+    return this.auth.user()?.permissions.includes(permission) ?? false;
+  }
+
+  protected canAccessSection(section: AdminSection): boolean {
+    switch (section) {
+      case 'dashboard':
+        return true;
+      case 'usuarios':
+        return this.hasPermission('usuarios.gestionar');
+      case 'productos':
+      case 'digitales':
+        return this.hasPermission('productos.ver');
+      case 'blogs':
+        return this.hasPermission('blog.gestionar');
+      case 'pedidos':
+        return this.hasPermission('pedidos.ver') || this.hasPermission('pedidos.gestionar');
+      case 'tarifas_de_envio':
+        return this.hasPermission('configuracion.gestionar');
+      case 'categoria':
+        return this.hasPermission('categorias.gestionar');
+      default:
+        return false;
+    }
+  }
+
   protected selectSection(section: AdminSection): void {
-    this.menuSelected.set(section);
+    if (this.canAccessSection(section)) {
+      this.menuSelected.set(section);
+    }
   }
 
   protected logout(): void {

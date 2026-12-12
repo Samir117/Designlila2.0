@@ -27,6 +27,7 @@ import { AppInputComponent } from '../../../../../shared/components/atoms/app-in
 import { AppErrorMessageComponent } from '../../../../../shared/components/molecules/app-error-message/app-error-message.component';
 import { AppModalComponent } from '../../../../../shared/components/molecules/app-modal/app-modal.component';
 import { AppSelectComponent } from '../../../../../shared/components/atoms/app-select/app-select.component';
+import { MonedaPipe } from '../../../../../shared/pipes/moneda.pipe';
 import type {
   CatalogProduct,
   CatalogProductDetail,
@@ -95,6 +96,7 @@ function createOrderLineForm(): OrderLineForm {
     AppButtonComponent,
     AppInputComponent,
     AppSelectComponent,
+    MonedaPipe,
     ReactiveFormsModule,
     AppErrorMessageComponent,
   ],
@@ -361,7 +363,7 @@ export class ManualOrderModalComponent {
     return this.submitted() && control.invalid ? 'Selecciona un producto del catálogo.' : null;
   }
 
-  protected selectedPrice(line: ProductLineState): string {
+  protected selectedPrice(line: ProductLineState): number | string | null {
     const product = line.selectedProduct();
     if (!product) {
       return '';
@@ -371,19 +373,7 @@ export class ManualOrderModalComponent {
     const variant = line.variants().find((item) => String(item.id) === variantId);
     const price = variant?.precio ?? product.precio_oferta ?? product.precio;
 
-    return this.formatPrice(price);
-  }
-
-  protected formatPrice(price: number | string | null, currency = 'COP'): string {
-    if (price === null || price === '') {
-      return 'Precio no disponible';
-    }
-
-    return new Intl.NumberFormat('es-CO', {
-      style: 'currency',
-      currency,
-      maximumFractionDigits: 2,
-    }).format(Number(price));
+    return price;
   }
 
   protected canAddOrderLine(): boolean {

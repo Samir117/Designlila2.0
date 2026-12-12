@@ -1,11 +1,11 @@
-<div class="header">
-  <app-page-header
-    title="Tarifas de Envio"
-    description="Configura aqui el valor de envio de los productos"
-  />
-</div>
-
 <app-card>
+  <div class="header">
+    <app-page-header
+      title="Tarifas de Envio"
+      description="Configura aqui el valor de envio de los productos"
+    />
+  </div>
+
   <div class="contenedor-tarifas">
     <div class="tarifas-header">
       <form [formGroup]="formularioTarifa" (ngSubmit)="ingresarTarifa()">
@@ -59,7 +59,7 @@
             <td>{{ tarifa.id }}</td>
             <td>{{ tarifa.city }}</td>
             <td>{{ tarifa.department }}</td>
-            <td>{{ tarifa.shipping_cost }}</td>
+            <td>{{ tarifa.shipping_cost | moneda }}</td>
             <td>
               <app-badge
                 [variant]="tarifa.active === 1 ? 'success' : 'danger'"

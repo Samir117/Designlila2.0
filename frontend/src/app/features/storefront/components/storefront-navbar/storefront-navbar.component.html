@@ -1,0 +1,15 @@
+<header class="storefront-navbar">
+  <div class="storefront-navbar__brand">
+    <ng-content select="[storefront-navbar-brand]" />
+  </div>
+
+  <nav class="storefront-navbar__navigation" aria-label="Navegación principal">
+    <ul class="storefront-navbar__links">
+      <ng-content select="[storefront-navbar-link]" />
+    </ul>
+  </nav>
+
+  <div class="storefront-navbar__actions">
+    <ng-content select="[storefront-navbar-action]" />
+  </div>
+</header>

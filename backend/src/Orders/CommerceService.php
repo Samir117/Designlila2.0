@@ -380,7 +380,25 @@ final class CommerceService
         $method = Input::string($input, 'method', 50);
         $transactionReference = Input::string($input, 'transaction_reference', 120, false);
         $pdo = Connection::get();
-        $relativePath = self::storeProof($file);
+        $preflight = $pdo->prepare(
+            'SELECT id FROM pedidos
+             WHERE referencia = :reference AND LOWER(email_cliente) = :email AND estado = \'pendiente_pago\'
+             LIMIT 1'
+        );
+        $preflight->execute(['reference' => $reference, 'email' => $email]);
+        $orderId = $preflight->fetchColumn();
+        if ($orderId === false) {
+            throw new HttpException('Order not found or cannot accept a payment report.', 404);
+        }
+        $pending = $pdo->prepare(
+            'SELECT 1 FROM pagos WHERE pedido_id = :id AND estado = \'reportado\' LIMIT 1'
+        );
+        $pending->execute(['id' => $orderId]);
+        if ($pending->fetchColumn() !== false) {
+            throw new HttpException('A payment report is already awaiting review.', 409);
+        }
+
+        $receiptReference = PaymentReceiptStorageService::store($file);
         try {
             $pdo->beginTransaction();
             $orderQuery = $pdo->prepare(
@@ -420,7 +438,7 @@ final class CommerceService
                 $statement->execute([
                     'method' => $method,
                     'transaction_reference' => $transactionReference,
-                    'receipt' => $relativePath,
+                    'receipt' => $receiptReference,
                     'amount' => $order['total'],
                     'id' => $paymentId,
                 ]);
@@ -434,7 +452,7 @@ final class CommerceService
                     'order_id' => $order['id'],
                     'method' => $method,
                     'transaction_reference' => $transactionReference,
-                    'receipt' => $relativePath,
+                    'receipt' => $receiptReference,
                     'amount' => $order['total'],
                 ]);
                 $paymentId = (int) $pdo->lastInsertId();
@@ -446,7 +464,7 @@ final class CommerceService
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
-            @unlink(self::storagePath($relativePath));
+            PaymentReceiptStorageService::delete($receiptReference);
             throw $exception;
         }
     }
@@ -490,6 +508,9 @@ final class CommerceService
                      LEFT JOIN productos p ON p.id = dp.producto_id
                      LEFT JOIN categorias c ON c.id = p.categoria_id
                      WHERE dp.pedido_id = pedidos.id) AS categoria,
+                    (SELECT GROUP_CONCAT(DISTINCT dp.nombre_producto ORDER BY dp.nombre_producto SEPARATOR ', ')
+                     FROM detalle_pedido dp
+                     WHERE dp.pedido_id = pedidos.id) AS productos,
                     (SELECT COALESCE(SUM(dp.cantidad), 0)
                      FROM detalle_pedido dp
                      WHERE dp.pedido_id = pedidos.id) AS cantidad
@@ -670,9 +691,10 @@ final class CommerceService
                 $orderStatus = 'pendiente_pago';
             }
 
+            $approvalTimestamp = $approve ? ', fecha_aprobacion = CURRENT_TIMESTAMP' : '';
             $updatePayment = $pdo->prepare(
-                'UPDATE pagos SET estado = :status, observaciones = :comment, validado_por = :user_id,
-                 updated_at = CURRENT_TIMESTAMP WHERE id = :id'
+                'UPDATE pagos SET estado = :status, observaciones = :comment, validado_por = :user_id'
+                . $approvalTimestamp . ', updated_at = CURRENT_TIMESTAMP WHERE id = :id'
             );
             $updatePayment->execute([
                 'status' => $newStatus,
@@ -745,7 +767,7 @@ final class CommerceService
         $pdo = Connection::get();
         $pdo->beginTransaction();
         try {
-            $query = $pdo->prepare('SELECT estado, requiere_envio FROM pedidos WHERE id = :id FOR UPDATE');
+            $query = $pdo->prepare('SELECT estado, requiere_envio, origen FROM pedidos WHERE id = :id FOR UPDATE');
             $query->execute(['id' => $orderId]);
             $order = $query->fetch();
             if (!is_array($order)) {
@@ -757,11 +779,28 @@ final class CommerceService
             } elseif ($nextStatus === 'reembolsado') {
                 self::refundOrderLocked($pdo, $orderId, $userId, $current, $comment);
             } else {
-                if ((int) $order['requiere_envio'] !== 1) {
-                    throw new HttpException('Digital-only orders do not have shipping status transitions.', 409);
-                }
-                if (!in_array($nextStatus, $allowed[$current] ?? [], true)) {
-                    throw new HttpException('Invalid order status transition.', 409);
+                if ($order['origen'] === 'manual') {
+                    if ($current === $nextStatus || $nextStatus === 'pendiente_pago') {
+                        throw new HttpException('La transición de estado del pedido manual no es válida.', 409);
+                    }
+                    if (in_array($current, ['cancelado', 'reembolsado'], true)) {
+                        throw new HttpException('No se puede reabrir un pedido cancelado o reembolsado.', 409);
+                    }
+
+                    $approved = $pdo->prepare(
+                        'SELECT 1 FROM pagos WHERE pedido_id = :id AND estado = \'aprobado\' LIMIT 1 FOR UPDATE'
+                    );
+                    $approved->execute(['id' => $orderId]);
+                    if ($approved->fetchColumn() === false) {
+                        throw new HttpException('Aprueba el pago antes de avanzar el pedido manual.', 409);
+                    }
+                } else {
+                    if ((int) $order['requiere_envio'] !== 1) {
+                        throw new HttpException('Digital-only orders do not have shipping status transitions.', 409);
+                    }
+                    if (!in_array($nextStatus, $allowed[$current] ?? [], true)) {
+                        throw new HttpException('Invalid order status transition.', 409);
+                    }
                 }
                 $pdo->prepare('UPDATE pedidos SET estado = :status WHERE id = :id')
                     ->execute(['status' => $nextStatus, 'id' => $orderId]);
@@ -870,22 +909,12 @@ final class CommerceService
     {
         $statement = Connection::get()->prepare('SELECT comprobante FROM pagos WHERE id = :id');
         $statement->execute(['id' => $paymentId]);
-        $relativePath = $statement->fetchColumn();
-        if (!is_string($relativePath) || $relativePath === '') {
-            throw new HttpException('Payment receipt not found.', 404);
-        }
-        $path = self::storagePath($relativePath);
-        if (!is_file($path)) {
-            throw new HttpException('Payment receipt file is missing.', 404);
-        }
-        $finfo = new \finfo(FILEINFO_MIME_TYPE);
-        $mime = $finfo->file($path);
-        $allowed = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
-        if (!is_string($mime) || !in_array($mime, $allowed, true)) {
-            throw new HttpException('Payment receipt file is invalid.', 404);
+        $receiptReference = $statement->fetchColumn();
+        if (!is_string($receiptReference) || $receiptReference === '') {
+            throw new HttpException('No se encontró el comprobante de pago.', 404);
         }
 
-        return ['path' => $path, 'mime' => $mime];
+        return PaymentReceiptStorageService::retrieve($receiptReference);
     }
 
     private static function decreaseInventoryForOrder(PDO $pdo, int $orderId, int $userId): void
@@ -1229,50 +1258,6 @@ final class CommerceService
         ]);
 
         return (int) $pdo->lastInsertId();
-    }
-
-    private static function storeProof(?array $file): string
-    {
-        if ($file === null || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-            throw new HttpException('A valid payment receipt file is required.', 422);
-        }
-        if (!isset($file['tmp_name'], $file['size']) || !is_string($file['tmp_name']) || (int) $file['size'] < 1 || (int) $file['size'] > 5 * 1024 * 1024) {
-            throw new HttpException('Payment receipt must be no larger than 5 MB.', 422);
-        }
-        if (!is_uploaded_file($file['tmp_name'])) {
-            throw new HttpException('Invalid uploaded payment receipt.', 422);
-        }
-        $finfo = new \finfo(FILEINFO_MIME_TYPE);
-        $mime = $finfo->file($file['tmp_name']);
-        $extensions = [
-            'application/pdf' => 'pdf',
-            'image/jpeg' => 'jpg',
-            'image/png' => 'png',
-            'image/webp' => 'webp',
-        ];
-        if (!is_string($mime) || !isset($extensions[$mime])) {
-            throw new HttpException('Receipt must be a PDF, JPEG, PNG or WebP file.', 422);
-        }
-        $directory = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'payment-proofs';
-        if (!is_dir($directory) && !mkdir($directory, 0700, true) && !is_dir($directory)) {
-            throw new \RuntimeException('Unable to create private payment receipt storage.');
-        }
-        $filename = bin2hex(random_bytes(24)) . '.' . $extensions[$mime];
-        if (!move_uploaded_file($file['tmp_name'], $directory . DIRECTORY_SEPARATOR . $filename)) {
-            throw new \RuntimeException('Unable to save uploaded payment receipt.');
-        }
-
-        return 'storage/payment-proofs/' . $filename;
-    }
-
-    private static function storagePath(string $relativePath): string
-    {
-        if (!preg_match('#^storage/payment-proofs/[a-f0-9]{48}\.(pdf|jpg|png|webp)$#D', $relativePath)) {
-            throw new HttpException('Payment receipt not found.', 404);
-        }
-
-        return dirname(__DIR__, 2) . DIRECTORY_SEPARATOR
-            . str_replace('/', DIRECTORY_SEPARATOR, $relativePath);
     }
 
     private static function publicConfig(string $key): ?string

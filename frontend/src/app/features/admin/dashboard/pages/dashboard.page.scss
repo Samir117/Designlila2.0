@@ -20,11 +20,13 @@
   flex-direction: column;
   gap: var(--space-8);
   min-height: 100%;
+  margin-bottom: var(--space-8);
 }
 
 .contenedor-hijo {
   display: flex;
   flex-direction: row;
+  align-items: stretch;
   gap: var(--space-8);
   min-height: 100%;
 }
@@ -61,17 +63,19 @@
 
 .card-izq-body {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  justify-content: space-between;
-  min-height: 800px;
+  min-height: 0;
 }
 
 .contenedor-menu {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  justify-content: space-between;
+  min-height: 0;
 }
 
 .footer {
   display: block;
+  margin-top: auto;
 }

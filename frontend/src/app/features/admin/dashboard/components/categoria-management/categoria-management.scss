@@ -4,6 +4,10 @@
   gap: var(--space-10);
   margin-top: var(--space-10);
 }
+
+.titulo {
+  margin-bottom: var(--space-8);
+}
 .three-columns {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -29,4 +33,14 @@
   flex-direction: column;
   gap: var(--space-8);
   width: 100%;
+}
+
+.header {
+  margin-bottom: var(--space-8);
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-4);
 }

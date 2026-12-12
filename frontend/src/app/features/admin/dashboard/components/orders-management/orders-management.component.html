@@ -1,12 +1,7 @@
-<app-page-header
-  title="Gestion de Pedidos"
-  description="Consulta tus pedidos y acompaña cada etapa de la compra"
-/>
-
 <app-card>
   <div class="contenedor-gestionPedidos">
     <div class="contenedor-span">
-      <span>Listado de Pedidos</span>
+      <app-page-header title="Tabla de Pedidos" />
       <app-button
         label="Agregar pedido"
         icon="package-plus"
@@ -21,20 +16,72 @@
         [labelHidden]="true"
         icon="search"
         placeholder="Buscar por referencia, nombre o correo"
+        [formControl]="searchControl"
       />
       <app-select
         id="selectpedidos"
         label=""
         [labelHidden]="true"
-        placeholder="Estados:"
+        placeholder="Filtrar por estado"
         [options]="opcionesEstado"
+        [formControl]="statusControl"
       />
     </div>
 
+    @if (cargandoPedidos()) {
+      <p role="status">Buscando pedidos…</p>
+    }
+    @if (errorPedidos()) {
+      <app-error-message [message]="errorPedidos()!" />
+    }
+
     <div class="pedidos-body">
-      <app-table [columns]="orderColumns" [withCount]="true" />
+      <app-table class="logs-table" [columns]="orderColumns">
+        @if (!cargandoPedidos() && !errorPedidos() && pedidos().length === 0) {
+          <tr>
+            <td [attr.colspan]="orderColumns.length">
+              <span role="status">No se encontraron pedidos con estos filtros.</span>
+            </td>
+          </tr>
+        }
+        @for (pedido of pedidos(); track pedido.id) {
+          <tr>
+            <td>
+              {{ pedido.id }}
+            </td>
+            <td>{{ pedido.nombre_cliente }}</td>
+
+            <td>
+              {{ pedido.scheduled_date || '—' }}
+            </td>
+
+            <td>{{ pedido.scheduled_delivery_date || '—' }}</td>
+            <td>{{ pedido.estado }}</td>
+            <td>{{ pedido.costo_envio | moneda }}</td>
+            <td>{{ pedido.subtotal | moneda }}</td>
+            <td>{{ pedido.total | moneda }}</td>
+            <td>
+              <app-button
+                label=""
+                variant="outline"
+                [iconOnly]="true"
+                [ariaLabel]="'Ver detalles del pedido ' + pedido.referencia"
+                icon="eye"
+                size="small"
+                (click)="openOrderDetails(pedido.id)"
+              />
+            </td>
+          </tr>
+        }
+      </app-table>
     </div>
   </div>
-</app-card>
 
-<app-manual-order-modal [open]="isOrderModalOpen()" (close)="isOrderModalOpen.set(false)" />
+  <app-manual-order-modal [open]="isOrderModalOpen()" (close)="isOrderModalOpen.set(false)" />
+  <app-order-detail-modal
+    [open]="selectedOrderId() !== null"
+    [orderId]="selectedOrderId()"
+    (close)="closeOrderDetails()"
+    (updated)="cargarPedidos()"
+  />
+</app-card>

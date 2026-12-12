@@ -1,6 +1,18 @@
-import { Component, inject, signal } from '@angular/core';
-import { CurrencyPipe } from '@angular/common';
-import { finalize } from 'rxjs';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import {
+  EMPTY,
+  Subject,
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  finalize,
+  map,
+  merge,
+  startWith,
+  switchMap,
+} from 'rxjs';
 import { AppPageHeaderComponent } from '../../../../../shared/components/organisms/app-page-header/app-page-header.component';
 import { AppCardComponent } from '../../../../../shared/components/molecules/app-card/app-card.component';
 import { AppTableComponent } from '../../../../../shared/components/molecules/app-table/app-table.component';
@@ -13,6 +25,8 @@ import { MensajeErrorService } from '../../../../../core/api/mensaje-error.servi
 import type { MetricasProductos, ProductoAdminListado } from '../../modelos/producto.models';
 import { AppBadgeComponent } from '../../../../../shared/components/atoms/app-badge/app-badge.component';
 import { ProductEditModal } from '../product-edit-modal/product-edit-modal';
+import { MonedaPipe } from '../../../../../shared/pipes/moneda.pipe';
+import { AppErrorMessageComponent } from '../../../../../shared/components/molecules/app-error-message/app-error-message.component';
 @Component({
   selector: 'app-products-management',
   standalone: true,
@@ -27,10 +41,13 @@ import { ProductEditModal } from '../product-edit-modal/product-edit-modal';
     AppInputComponent,
     AppBadgeComponent,
     ProductEditModal,
-    CurrencyPipe,
+    MonedaPipe,
+    AppErrorMessageComponent,
+    ReactiveFormsModule,
   ],
 })
 export class ProductsManagementComponent {
+  private readonly destroyRef = inject(DestroyRef);
   private readonly alerts = inject(AppAlertService);
   protected readonly productos = signal<ProductoAdminListado[]>([]);
   protected readonly metricas = signal<MetricasProductos | null>(null);
@@ -40,14 +57,16 @@ export class ProductsManagementComponent {
   protected readonly cargarPorductos = signal(false);
   protected readonly cargandoMetricas = signal(false);
   protected readonly errorMetricas = signal<string | null>(null);
+  protected readonly searchControl = new FormControl('', { nonNullable: true });
   protected readonly productosApi = inject(ProductosService);
   private readonly mensajeError = inject(MensajeErrorService);
+  private readonly reloadProducts$ = new Subject<void>();
 
   protected readonly columnasProductos = [
     'Nombre',
     'Categoria',
     'Precio',
-    'Stock',
+    'Sku',
     'Tipo',
     'Tipo Producto',
     'Estado',
@@ -55,7 +74,7 @@ export class ProductsManagementComponent {
   ];
 
   ngOnInit(): void {
-    this.listarProductos();
+    this.conectarBusquedaProductos();
     this.cargarMetricas();
   }
   protected abrirModal(): void {
@@ -69,6 +88,7 @@ export class ProductsManagementComponent {
   protected productoCreado(): void {
     this.cerrarModal();
     this.listarProductos();
+    this.cargarMetricas();
     this.alerts.success('El producto se creó correctamente.');
   }
 
@@ -87,22 +107,39 @@ export class ProductsManagementComponent {
   }
 
   protected listarProductos(): void {
-    this.errorProductos.set(null);
-    this.cargarPorductos.set(true);
-
-    this.productosApi.getProductos().subscribe({
-      next: (productos) => {
-        this.productos.set(productos.items);
-        this.cargarPorductos.set(false);
-      },
-      error: (error: unknown) => {
-        this.cargarPorductos.set(false);
-        this.errorProductos.set(this.mensajeError.obtener(error));
-      },
-    });
+    this.reloadProducts$.next();
   }
 
-  protected cargarMetricas(): void {
+  private conectarBusquedaProductos(): void {
+    merge(
+      this.searchControl.valueChanges.pipe(
+        debounceTime(300),
+        map((value) => value.trim()),
+        distinctUntilChanged(),
+      ),
+      this.reloadProducts$.pipe(map(() => this.searchControl.value.trim())),
+    )
+      .pipe(
+        startWith(this.searchControl.value.trim()),
+        switchMap((search) => {
+          this.errorProductos.set(null);
+          this.cargarPorductos.set(true);
+
+          return this.productosApi.getProductos(search).pipe(
+            catchError((error: unknown) => {
+              this.productos.set([]);
+              this.errorProductos.set(this.mensajeError.obtener(error));
+              return EMPTY;
+            }),
+            finalize(() => this.cargarPorductos.set(false)),
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((response) => this.productos.set(response.items));
+  }
+
+  private cargarMetricas(): void {
     this.errorMetricas.set(null);
     this.cargandoMetricas.set(true);
     this.productosApi

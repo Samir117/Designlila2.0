@@ -234,7 +234,9 @@ Para una compra solo digital, omite la propiedad `shipping`; para un carrito mix
 
 ### Reporte de pago
 
-`POST /api/v1/payments/report` recibe `multipart/form-data`: `order_reference`, `email`, `method`, opcional `transaction_reference` y archivo `receipt`. El comprobante debe ser PDF, JPEG, PNG o WebP de hasta 5 MB. Se almacena fuera de `public`; solo un administrador con permiso `pagos.validar` puede descargarlo.
+`POST /api/v1/payments/report` recibe `multipart/form-data`: `order_reference`, `email`, `method`, opcional `transaction_reference` y archivo `receipt`. El comprobante debe ser PDF, JPEG, PNG o WebP de hasta 5 MB. El archivo se guarda en Cloudinary como recurso `authenticated`; la base de datos conserva solo la referencia del recurso, nunca sus bytes ni una URL pública. `GET /api/v1/admin/payments/{id}/receipt` requiere `pagos.validar` y transmite el comprobante desde el backend, sin exponer la firma privada de Cloudinary.
+
+Los comprobantes existentes en `backend/storage/payment-proofs/` siguen disponibles: el endpoint reconoce sus referencias anteriores mientras se migran o limpian esos archivos.
 
 ## Endpoints administrativos
 
@@ -267,7 +269,11 @@ Todos requieren sesión y permiso correspondiente. Las operaciones que cambian d
 | `PUT /api/v1/admin/shipping-rates/{id}`, `PATCH /api/v1/admin/shipping-rates/{id}`                                                                            | Actualizar datos o cambiar el estado de una tarifa; `configuracion.gestionar`                                                                                                 |
 | `GET /api/v1/admin/metrics`                                                                                                                                    | Devuelve pedidos, pagos aprobados, clientes y conteos de productos: `total_products`, `physical_products`, `digital_products` (incluyen activos e inactivos) y `active_products`; `metricas.ver` |
 | `GET /api/v1/admin/metrics/top-products`                                                                                                                       | Devuelve `product_name`, `units_sold` y `total_sold` para los cinco productos con más unidades vendidas; excluye pedidos no pagados, cancelados o reembolsados; `metricas.ver` |
+| `GET /api/v1/admin/metrics/sales?period=day|week|month&from=YYYY-MM-DD&to=YYYY-MM-DD`                                                                         | Agrupa por fecha de aprobación; `items` incluye `bucket_start`, `sales_count`, `approved_payments_count` y `approved_total`. Semana inicia lunes; requiere `metricas.ver` |
+| `GET /api/v1/admin/metrics/payment-methods?from=YYYY-MM-DD&to=YYYY-MM-DD`                                                                                      | Agrupa pagos aprobados por método y fecha de aprobación; `items` incluye `method`, `sales_count`, `approved_payments_count` y `approved_total`; requiere `metricas.ver` |
 | `GET /api/v1/admin/roles`, `GET /api/v1/admin/users`, `POST /api/v1/admin/users`, `PUT /api/v1/admin/users/{id}`                                               | `usuarios.gestionar`                                                                                                                                                           |
+
+Antes de publicar estos reportes, aplica la migración `database/migrations/20261211_add_payment_approval_timestamp.sql`. La migración guarda `fecha_aprobacion` al aprobar pagos nuevos y recupera la fecha histórica desde `pagos.updated_at`.
 
 Los listados paginados aceptan `page` y `per_page` (máximo 100); pedidos, pagos y envíos también aceptan `status`, y los listados de productos/clientes/inventario admiten búsqueda según el módulo.
 
@@ -438,7 +444,7 @@ Los usuarios administrativos se crean con `POST /api/v1/admin/users` y `{ "name"
 
 ### Pedidos, pagos y envíos
 
-- Transiciones de pedido: `POST /api/v1/admin/orders/{id}/status` con `{ "status": "...", "comment": "..." }`. Las transiciones inválidas responden 409.
+- Transiciones de pedido: `POST /api/v1/admin/orders/{id}/status` con `{ "status": "...", "comment": "..." }`. Los pedidos del sitio conservan sus transiciones secuenciales; los pedidos manuales pueden saltar estados después de aprobar el pago. La aprobación establece `pago_confirmado` y descuenta inventario dentro de su transacción; cancelar o reembolsar conserva sus validaciones y efectos de inventario. Las transiciones inválidas responden 409.
 - Aprobar/rechazar pago: `POST /api/v1/admin/payments/{id}/approve` o `/reject`, opcionalmente con `{ "comment": "..." }`.
 - Al aprobar, el servidor valida y descuenta el stock físico dentro de una transacción; si no hay existencias suficientes o faltan archivos digitales activos, no confirma el pago ni aplica movimientos parciales. La aprobación devuelve `digital_delivery: "sent"` o `"not_applicable"`.
 - Si el correo falla después de confirmar el pago, responde 502 con el pago ya aprobado y una ruta de reintento en `error.details`; no vuelvas a aprobar el mismo reporte.

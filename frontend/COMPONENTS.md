@@ -4,6 +4,31 @@ Los componentes compartidos están en `src/app/shared/components/` y son standal
 
 Los ejemplos de marcado de esta guía van en el archivo HTML del componente consumidor. No copies el marcado dentro del archivo TypeScript.
 
+## Pipe compartido de moneda
+
+`MonedaPipe` (`src/app/shared/pipes/moneda.pipe.ts`) está disponible como pipe standalone. Impórtalo en `imports` del componente que lo usa y aplica `moneda` a cualquier importe que se muestre:
+
+```ts
+import { Component } from '@angular/core';
+import { MonedaPipe } from '../../../../../shared/pipes/moneda.pipe';
+
+@Component({
+  standalone: true,
+  imports: [MonedaPipe],
+  templateUrl: './orders.component.html',
+  styleUrl: './orders.component.scss',
+})
+export class OrdersComponent {}
+```
+
+```html
+{{ pedido.total | moneda }}
+{{ tarifa.shipping_cost | moneda }}
+{{ importeEnDolares | moneda: 'USD' }}
+```
+
+El código de moneda es opcional y por defecto es `COP`. El formato usa el locale `es-CO`, el símbolo estrecho de la moneda y entre cero y dos decimales. Acepta valores `number` y cadenas decimales; para `null`, `undefined`, una cadena vacía o un valor no numérico muestra `Precio no disponible`. Usa el pipe en valores de solo lectura; conserva los campos de entrada como números decimales sin símbolos para no alterar la edición ni el payload enviado al backend.
+
 ## Ejemplo completo: formulario reactivo
 
 Define las reglas de validación en los controles del `FormGroup`. Al enviar, marca los campos como tocados para mostrar los errores y continúa solo si el formulario es válido.

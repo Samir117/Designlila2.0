@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace DesignLila\Media;
 
-use Cloudinary\Cloudinary;
 use DesignLila\Config\Env;
 use DesignLila\Support\HttpException;
 
@@ -39,7 +38,7 @@ final class ImageStorageService
         }
 
         $images = [];
-        $cloudinary = self::client();
+        $cloudinary = CloudinaryClientFactory::create();
         $folder = trim(Env::get('CLOUDINARY_FOLDER', 'design-lila') ?? 'design-lila', '/');
         foreach ($validated as $file) {
             try {
@@ -86,7 +85,7 @@ final class ImageStorageService
         }
 
         try {
-            $result = self::client()->uploadApi()->destroy($publicId, [
+            $result = CloudinaryClientFactory::create()->uploadApi()->destroy($publicId, [
                 'invalidate' => true,
                 'resource_type' => 'image',
                 'type' => 'upload',
@@ -141,21 +140,6 @@ final class ImageStorageService
         }
 
         return $publicId;
-    }
-
-    private static function client(): Cloudinary
-    {
-        $cloudName = Env::get('CLOUDINARY_CLOUD_NAME');
-        $apiKey = Env::get('CLOUDINARY_API_KEY');
-        $apiSecret = Env::get('CLOUDINARY_API_SECRET');
-        if (!$cloudName || !$apiKey || !$apiSecret) {
-            throw new HttpException('La carga de imágenes no está configurada. Completa las credenciales de Cloudinary en el backend.', 503);
-        }
-
-        return new Cloudinary([
-            'cloud' => ['cloud_name' => $cloudName, 'api_key' => $apiKey, 'api_secret' => $apiSecret],
-            'url' => ['secure' => true],
-        ]);
     }
 
     /** @param array<string, mixed> $file

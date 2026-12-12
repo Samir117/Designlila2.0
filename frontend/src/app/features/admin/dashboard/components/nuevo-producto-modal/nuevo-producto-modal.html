@@ -41,10 +41,9 @@
           [options]="categoryOptions()"
         />
         @if (isLoadingCategories()) {
-          <p class="nuevo-producto__hint" role="status">Cargando categorías…</p>
-        }
-        @if (categoryError()) {
-          <app-error-message [message]="categoryError()" />
+        <p class="nuevo-producto__hint" role="status">Cargando categorías…</p>
+        } @if (categoryError()) {
+        <app-error-message [message]="categoryError()" />
         }
 
         <app-input
@@ -116,102 +115,105 @@
           formControlName="inventory_mode"
           [options]="inventoryModes"
         />
-        @if (form.controls.inventory_mode.value === 'simple') {
-          <app-input
-            id="product-minimum-stock"
-            label="Stock mínimo"
-            type="number"
-            formControlName="minimum_stock"
-            [min]="'0'"
-            [validationControl]="form.controls.minimum_stock"
-          />
+        @if ( form.controls.inventory_mode.value === 'simple' && form.controls.stock_control.value
+        && form.controls.delivery_type.value === 'fisico' ) {
+        <app-input
+          id="product-minimum-stock"
+          label="Stock mínimo"
+          type="number"
+          formControlName="minimum_stock"
+          [min]="'0'"
+          [validationControl]="form.controls.minimum_stock"
+        />
         }
         <app-toggle
           id="product-stock-control"
           label="Controlar stock"
-          hint="Los productos digitales no controlan stock."
+          hint="Actívalo para definir el stock mínimo. Los productos digitales no controlan stock."
           formControlName="stock_control"
           [disabled]="form.controls.delivery_type.value === 'digital'"
         />
       </div>
 
       @if (form.controls.inventory_mode.value === 'variantes') {
-        <div class="nuevo-producto__variants" formArrayName="variants">
-          <div class="nuevo-producto__variants-header">
-            <div>
-              <h4>Variantes del producto</h4>
-              <p>Agrega un registro por combinación, por ejemplo cada talla o color.</p>
-            </div>
-            <app-button
-              label="Agregar variante"
-              icon="plus"
-              type="button"
-              variant="outline"
-              (click)="addVariant()"
-            />
+      <div class="nuevo-producto__variants" formArrayName="variants">
+        <div class="nuevo-producto__variants-header">
+          <div>
+            <h4>Variantes del producto</h4>
+            <p>Agrega un registro por combinación, por ejemplo cada talla o color.</p>
           </div>
-
-          @for (variant of variants.controls; track $index; let index = $index) {
-            <fieldset class="nuevo-producto__variant" [formGroupName]="index">
-              <legend>Variante {{ index + 1 }}</legend>
-              <div class="nuevo-producto__grid nuevo-producto__grid--variant">
-                <app-input
-                  [id]="'variant-sku-' + index"
-                  label="SKU de variante"
-                  formControlName="sku"
-                  [required]="true"
-                  [validationControl]="variant.controls.sku"
-                />
-                <app-input
-                  [id]="'variant-name-' + index"
-                  label="Nombre"
-                  formControlName="name"
-                  placeholder="Ej.: Talla M"
-                  [required]="true"
-                  [validationControl]="variant.controls.name"
-                />
-                <app-input
-                  [id]="'variant-attribute-name-' + index"
-                  label="Atributo"
-                  formControlName="attributeName"
-                  placeholder="Ej.: talla"
-                />
-                <app-input
-                  [id]="'variant-attribute-value-' + index"
-                  label="Valor del atributo"
-                  formControlName="attributeValue"
-                  placeholder="Ej.: M"
-                />
-                <app-input
-                  [id]="'variant-price-' + index"
-                  label="Precio propio (opcional)"
-                  type="number"
-                  formControlName="price"
-                  placeholder="Usa el precio del producto"
-                  [validationControl]="variant.controls.price"
-                />
-                <app-input
-                  [id]="'variant-minimum-stock-' + index"
-                  label="Stock mínimo"
-                  type="number"
-                  formControlName="minimumStock"
-                  [min]="'0'"
-                  [validationControl]="variant.controls.minimumStock"
-                />
-              </div>
-              <app-button
-                label="Eliminar variante"
-                icon="trash-2"
-                type="button"
-                variant="soft"
-                (click)="removeVariant(index)"
-              />
-            </fieldset>
-          }
-          @if (variantError()) {
-            <p class="nuevo-producto__error" role="alert">{{ variantError() }}</p>
-          }
+          <app-button
+            label="Agregar variante"
+            icon="plus"
+            type="button"
+            variant="outline"
+            (click)="addVariant()"
+          />
         </div>
+
+        @for (variant of variants.controls; track $index; let index = $index) {
+        <fieldset class="nuevo-producto__variant" [formGroupName]="index">
+          <legend>Variante {{ index + 1 }}</legend>
+          <div class="nuevo-producto__grid nuevo-producto__grid--variant">
+            <app-input
+              [id]="'variant-sku-' + index"
+              label="SKU de variante"
+              formControlName="sku"
+              [required]="true"
+              [validationControl]="variant.controls.sku"
+            />
+            <app-input
+              [id]="'variant-name-' + index"
+              label="Nombre"
+              formControlName="name"
+              placeholder="Ej.: Talla M"
+              [required]="true"
+              [validationControl]="variant.controls.name"
+            />
+            <app-input
+              [id]="'variant-attribute-name-' + index"
+              label="Atributo"
+              formControlName="attributeName"
+              placeholder="Ej.: talla"
+            />
+            <app-input
+              [id]="'variant-attribute-value-' + index"
+              label="Valor del atributo"
+              formControlName="attributeValue"
+              placeholder="Ej.: M"
+            />
+            <app-input
+              [id]="'variant-price-' + index"
+              label="Precio propio (opcional)"
+              type="number"
+              formControlName="price"
+              placeholder="Usa el precio del producto"
+              [validationControl]="variant.controls.price"
+            />
+            @if ( form.controls.stock_control.value && form.controls.delivery_type.value ===
+            'fisico' ) {
+            <app-input
+              [id]="'variant-minimum-stock-' + index"
+              label="Stock mínimo"
+              type="number"
+              formControlName="minimumStock"
+              [min]="'0'"
+              [validationControl]="variant.controls.minimumStock"
+            />
+            }
+          </div>
+          <app-button
+            label="Eliminar variante"
+            icon="trash-2"
+            type="button"
+            variant="soft"
+            (click)="removeVariant(index)"
+          />
+        </fieldset>
+        } @if (variantError()) {
+        <p class="nuevo-producto__error" role="alert">{{ variantError() }}</p>
+        }
+      </div>
       }
     </section>
 
@@ -230,30 +232,36 @@
         (uploadingChange)="onImageUploadStateChange($event)"
       />
       @if (uploadedImages().length > 0) {
-        <fieldset class="nuevo-producto__image-choices">
-          <legend>Portada y galería</legend>
-          <p class="nuevo-producto__hint">Elige una imagen de portada. Las demás se mostrarán en la galería.</p>
-          <div class="nuevo-producto__image-grid">
-            @for (image of uploadedImages(); track image.url) {
-              <label class="nuevo-producto__image-choice" [class.nuevo-producto__image-choice--cover]="coverImageUrl() === image.url">
-                <img [src]="image.url" [alt]="'Vista previa de ' + image.name" />
-                <span class="nuevo-producto__image-choice-info">
-                  <input
-                    type="radio"
-                    name="product-cover-image"
-                    [value]="image.url"
-                    [checked]="coverImageUrl() === image.url"
-                    (change)="selectCoverImage(image.url)"
-                  />
-                  <span>{{ coverImageUrl() === image.url ? 'Portada' : 'Galería' }}</span>
-                </span>
-              </label>
-            }
-          </div>
-        </fieldset>
-      }
-      @if (isUploadingImages()) {
-        <p class="nuevo-producto__hint" role="status">Espera a que termine la carga de imágenes antes de crear el producto.</p>
+      <fieldset class="nuevo-producto__image-choices">
+        <legend>Portada y galería</legend>
+        <p class="nuevo-producto__hint">
+          Elige una imagen de portada. Las demás se mostrarán en la galería.
+        </p>
+        <div class="nuevo-producto__image-grid">
+          @for (image of uploadedImages(); track image.url) {
+          <label
+            class="nuevo-producto__image-choice"
+            [class.nuevo-producto__image-choice--cover]="coverImageUrl() === image.url"
+          >
+            <img [src]="image.url" [alt]="'Vista previa de ' + image.name" />
+            <span class="nuevo-producto__image-choice-info">
+              <input
+                type="radio"
+                name="product-cover-image"
+                [value]="image.url"
+                [checked]="coverImageUrl() === image.url"
+                (change)="selectCoverImage(image.url)"
+              />
+              <span>{{ coverImageUrl() === image.url ? 'Portada' : 'Galería' }}</span>
+            </span>
+          </label>
+          }
+        </div>
+      </fieldset>
+      } @if (isUploadingImages()) {
+      <p class="nuevo-producto__hint" role="status">
+        Espera a que termine la carga de imágenes antes de crear el producto.
+      </p>
       }
     </section>
 
@@ -285,7 +293,7 @@
     </section>
 
     @if (submitError()) {
-      <app-error-message [message]="submitError()" />
+    <app-error-message [message]="submitError()" />
     }
 
     <div class="nuevo-producto__actions">
