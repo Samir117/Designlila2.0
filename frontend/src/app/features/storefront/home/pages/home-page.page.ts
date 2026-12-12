@@ -1,6 +1,5 @@
-import { Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { StorefrontNavbarComponent } from '../../components/storefront-navbar/storefront-navbar.component';
+import { Component, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { AppPageHeaderComponent } from '../../../../shared/components/organisms/app-page-header/app-page-header.component';
 import { AppButtonComponent } from '../../../../shared/components/atoms/app-button/app-button.component';
 import { CategoryGridComponent } from '../../categories/components/category-grid/category-grid.component';
@@ -12,13 +11,14 @@ import {
   type StorefrontFaqItem,
 } from '../../components/storefront-faq/storefront-faq.component';
 import { StorefrontProductGalleryComponent } from '../../components/storefront-product-gallery/storefront-product-gallery.component';
+import type { ProductoPublico } from '../../products/modelos/producto-publico.models';
+
 @Component({
   selector: 'app-home-page',
   standalone: true,
   templateUrl: './home-page.page.html',
   styleUrl: './home-page.page.scss',
   imports: [
-    StorefrontNavbarComponent,
     AppPageHeaderComponent,
     AppButtonComponent,
     CategoryGridComponent,
@@ -30,6 +30,8 @@ import { StorefrontProductGalleryComponent } from '../../components/storefront-p
   ],
 })
 export class HomePage {
+  private readonly router = inject(Router);
+
   protected readonly faqs: readonly StorefrontFaqItem[] = [
     {
       id: '1',
@@ -67,4 +69,8 @@ export class HomePage {
         'Escríbenos por WhatsApp con tu idea y la fecha en que la necesitas. Te enviamos la propuesta, ajustamos detalles y confirmamos el pedido.',
     },
   ];
+
+  protected abrirProducto(producto: ProductoPublico): void {
+    void this.router.navigate(['/productos', producto.slug]);
+  }
 }

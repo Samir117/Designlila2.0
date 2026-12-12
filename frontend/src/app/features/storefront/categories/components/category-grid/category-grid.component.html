@@ -31,28 +31,34 @@
     <ul class="category-grid__list">
       @for (categoria of categorias(); track categoria.id) {
         <li>
-          <article class="category-card">
-            @if (categoria.imagen) {
-              <img
-                class="category-card__image"
-                [src]="categoria.imagen"
-                [alt]="'Imagen de ' + categoria.nombre"
-                loading="lazy"
-                decoding="async"
-              />
-            } @else {
-              <div
-                class="category-card__image category-card__image--placeholder"
-                aria-hidden="true"
-              ></div>
-            }
+          <a
+            class="category-card__link"
+            [routerLink]="['/categorias', categoria.slug]"
+            [attr.aria-label]="'Ver categoría ' + categoria.nombre"
+          >
+            <article class="category-card">
+              @if (categoria.imagen) {
+                <img
+                  class="category-card__image"
+                  [src]="categoria.imagen"
+                  [alt]="'Imagen de ' + categoria.nombre"
+                  loading="lazy"
+                  decoding="async"
+                />
+              } @else {
+                <div
+                  class="category-card__image category-card__image--placeholder"
+                  aria-hidden="true"
+                ></div>
+              }
 
-            <h3 class="category-card__title">{{ categoria.nombre }}</h3>
+              <h3 class="category-card__title">{{ categoria.nombre }}</h3>
 
-            @if (categoria.descripcion) {
-              <p class="category-card__description">{{ categoria.descripcion }}</p>
-            }
-          </article>
+              @if (categoria.descripcion) {
+                <p class="category-card__description">{{ categoria.descripcion }}</p>
+              }
+            </article>
+          </a>
         </li>
       }
     </ul>

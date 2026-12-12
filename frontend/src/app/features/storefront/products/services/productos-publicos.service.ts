@@ -2,6 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { ApiService } from '../../../../core/api/api.service';
 import type {
+  ConsultaCatalogoProductos,
+  ProductoCatalogoPublico,
   ProductoPublico,
   ProductosPublicosPaginados,
 } from '../modelos/producto-publico.models';
@@ -23,6 +25,14 @@ export class ProductosPublicosService {
           .filter((producto) => Boolean(producto.imagen?.trim()))
           .slice(0, 4),
       ),
+    );
+  }
+
+  listarCatalogo(
+    consulta: ConsultaCatalogoProductos,
+  ): Observable<ProductosPublicosPaginados<ProductoCatalogoPublico>> {
+    return this.api.get<ProductosPublicosPaginados<ProductoCatalogoPublico>>(
+      `/products?page=${consulta.page}&per_page=${consulta.perPage}&sort=${consulta.sort}`,
     );
   }
 }

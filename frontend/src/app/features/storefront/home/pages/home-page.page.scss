@@ -29,14 +29,6 @@
   object-position: center;
 }
 
-.hero-banner__navigation {
-  position: absolute;
-  z-index: 2;
-  top: -0.5rem;
-  right: 0;
-  left: 0;
-}
-
 .hero-banner__content {
   position: absolute;
   z-index: 1;
@@ -136,12 +128,6 @@
     min-height: 0;
     flex-direction: column;
     aspect-ratio: auto;
-  }
-
-  .hero-banner__navigation {
-    position: relative;
-    inset: auto;
-    order: 0;
   }
 
   .hero-banner__art {

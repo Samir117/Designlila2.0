@@ -5,7 +5,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--palette-lilac-light);
+  background-color: var(--palette-lilac-light, #f6d7ff);
   border-radius: 70px;
   gap: 2rem;
   height: 70px;

@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import type { CategoriaPublica } from '../../modelos/categoria-publica.models';
 import { CategoriasPublicasService } from '../../services/categorias-publicas.service';
@@ -27,7 +28,10 @@ describe('CategoryGridComponent', () => {
 
     await TestBed.configureTestingModule({
       imports: [CategoryGridComponent],
-      providers: [{ provide: CategoriasPublicasService, useValue: categoriasPublicas }],
+      providers: [
+        provideRouter([]),
+        { provide: CategoriasPublicasService, useValue: categoriasPublicas },
+      ],
     }).compileComponents();
   });
 
@@ -38,6 +42,9 @@ describe('CategoryGridComponent', () => {
 
     expect(element.querySelector('img')?.getAttribute('src')).toBe(categoria.imagen);
     expect(element.querySelector('h3')?.textContent).toContain(categoria.nombre);
+    expect(element.querySelector('.category-card__link')?.getAttribute('href')).toBe(
+      `/categorias/${categoria.slug}`,
+    );
     expect(element.querySelector('.category-card__description')?.textContent).toContain(
       categoria.descripcion,
     );

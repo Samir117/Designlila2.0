@@ -8,10 +8,6 @@
       fetchpriority="high"
     />
 
-    <div class="hero-banner__navigation">
-      <app-storefront-navbar></app-storefront-navbar>
-    </div>
-
     <div class="hero-banner__content">
       <app-page-header
         title="Papelería creativa
@@ -68,7 +64,7 @@
     />
   </div>
   <div class="body-product">
-    <app-featured-products />
+    <app-featured-products (productSelected)="abrirProducto($event)" />
   </div>
 
   <div class="historia">

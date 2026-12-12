@@ -4,11 +4,28 @@
 }
 
 .storefront-layout {
+  position: relative;
   display: flex;
   min-height: 100vh;
   flex-direction: column;
+  background: var(--color-surface);
 }
 
 .storefront-layout__content {
   flex: 1 0 auto;
+}
+
+.storefront-layout__navbar {
+  position: absolute;
+  top: -0.5rem;
+  right: 0;
+  left: 0;
+  z-index: 2;
+}
+
+@media (max-width: 760px) {
+  .storefront-layout__navbar {
+    position: relative;
+    inset: auto;
+  }
 }

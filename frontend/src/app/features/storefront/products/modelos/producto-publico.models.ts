@@ -11,8 +11,22 @@ export interface ProductoPublico {
   imagen: string | null;
 }
 
-export interface ProductosPublicosPaginados {
-  items: ProductoPublico[];
+export type OrdenProductosPublicos = 'newest' | 'name' | 'price_asc' | 'price_desc';
+
+export interface ProductoCatalogoPublico extends ProductoPublico {
+  categoria: string | null;
+  tipo_entrega: 'fisico' | 'digital';
+  in_stock: number;
+}
+
+export interface ConsultaCatalogoProductos {
+  page: number;
+  perPage: number;
+  sort: OrdenProductosPublicos;
+}
+
+export interface ProductosPublicosPaginados<TProducto extends ProductoPublico = ProductoPublico> {
+  items: TProducto[];
   pagination: {
     page: number;
     per_page: number;

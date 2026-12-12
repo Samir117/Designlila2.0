@@ -36,13 +36,19 @@
       @for (producto of productos(); track producto.id) {
         <li class="storefront-product-gallery__item">
           @if (producto.imagen) {
-            <img
-              class="storefront-product-gallery__image"
-              [src]="producto.imagen"
-              [alt]="producto.nombre"
-              loading="lazy"
-              decoding="async"
-            />
+            <a
+              class="storefront-product-gallery__link"
+              [routerLink]="['/productos', producto.slug]"
+              [attr.aria-label]="'Ver producto ' + producto.nombre"
+            >
+              <img
+                class="storefront-product-gallery__image"
+                [src]="producto.imagen"
+                alt=""
+                loading="lazy"
+                decoding="async"
+              />
+            </a>
           }
         </li>
       }

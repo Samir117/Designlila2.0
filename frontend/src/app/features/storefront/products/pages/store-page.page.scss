@@ -1,0 +1,14 @@
+:host {
+  display: block;
+  background-color: #fff;
+}
+
+.store-page {
+  padding-top: 7rem;
+}
+
+@media (max-width: 760px) {
+  .store-page {
+    padding-top: 1.5rem;
+  }
+}

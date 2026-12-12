@@ -7,6 +7,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 import { MensajeErrorService } from '../../../../core/api/mensaje-error.service';
@@ -19,7 +20,7 @@ import { ProductosPublicosService } from '../../products/services/productos-publ
 @Component({
   selector: 'app-storefront-product-gallery',
   standalone: true,
-  imports: [AppButtonComponent, AppErrorMessageComponent, AppSkeletonComponent],
+  imports: [RouterLink, AppButtonComponent, AppErrorMessageComponent, AppSkeletonComponent],
   templateUrl: './storefront-product-gallery.component.html',
   styleUrl: './storefront-product-gallery.component.scss',
 })

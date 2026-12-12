@@ -12,6 +12,13 @@ export const storefrontRoutes: Routes = [
         loadChildren: () =>
           import('./home/home.routes').then((module) => module.homeRoutes),
       },
+      {
+        path: 'tienda',
+        loadComponent: () =>
+          import('./products/pages/store-page.page').then(
+            (module) => module.StorePage,
+          ),
+      },
     ],
   },
 ];

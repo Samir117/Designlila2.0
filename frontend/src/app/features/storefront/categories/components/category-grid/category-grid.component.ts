@@ -1,5 +1,6 @@
 import { isPlatformBrowser } from '@angular/common';
 import { Component, DestroyRef, OnInit, PLATFORM_ID, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 import { MensajeErrorService } from '../../../../../core/api/mensaje-error.service';
@@ -12,7 +13,7 @@ import { CategoriasPublicasService } from '../../services/categorias-publicas.se
 @Component({
   selector: 'app-category-grid',
   standalone: true,
-  imports: [AppButtonComponent, AppErrorMessageComponent, AppSkeletonComponent],
+  imports: [RouterLink, AppButtonComponent, AppErrorMessageComponent, AppSkeletonComponent],
   templateUrl: './category-grid.component.html',
   styleUrl: './category-grid.component.scss',
 })

@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { MensajeErrorService } from '../../../../core/api/mensaje-error.service';
 import type { ProductoPublico } from '../../products/modelos/producto-publico.models';
@@ -33,6 +34,7 @@ describe('StorefrontProductGalleryComponent', () => {
     await TestBed.configureTestingModule({
       imports: [StorefrontProductGalleryComponent],
       providers: [
+        provideRouter([]),
         { provide: ProductosPublicosService, useValue: productosPublicos },
         { provide: MensajeErrorService, useValue: mensajeError },
       ],
@@ -46,7 +48,13 @@ describe('StorefrontProductGalleryComponent', () => {
     const image = fixture.nativeElement.querySelector('img') as HTMLImageElement;
 
     expect(image.getAttribute('src')).toBe(producto.imagen);
-    expect(image.getAttribute('alt')).toBe(producto.nombre);
+    expect(image.getAttribute('alt')).toBe('');
+    expect(image.closest('a')?.getAttribute('href')).toBe(
+      `/productos/${producto.slug}`,
+    );
+    expect(image.closest('a')?.getAttribute('aria-label')).toBe(
+      `Ver producto ${producto.nombre}`,
+    );
     expect(fixture.nativeElement.querySelectorAll('.storefront-product-gallery__item')).toHaveLength(1);
   });
 

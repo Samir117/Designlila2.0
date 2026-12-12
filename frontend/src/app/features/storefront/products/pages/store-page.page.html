@@ -1,0 +1,12 @@
+<main class="store-page">
+  <div class="storefront-container store-header">
+    <app-page-header
+      eyebrow="TIENDA"
+      title=" Todo lo que hacemos, listo para personalizar"
+      description="Productos físicos hechos para ti y recursos digitales para crear a tu ritmo.
+Encuentra todo en una sola tienda y reúne tus favoritos en un mismo carrito."
+    />
+    <div class="container-button"></div>
+  </div>
+  <app-product-catalog (productSelected)="abrirProducto($event)" />
+</main>

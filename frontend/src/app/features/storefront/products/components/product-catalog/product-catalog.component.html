@@ -1,0 +1,134 @@
+<section class="product-catalog storefront-container" aria-label="Catálogo de productos">
+  <div class="product-catalog__toolbar">
+    <div class="product-catalog__summary" aria-live="polite">
+      @if (cargando() && total() === 0) {
+        <p class="product-catalog__count">Cargando productos...</p>
+      } @else {
+        <p class="product-catalog__count">{{ total() }} productos</p>
+        <p class="product-catalog__availability">Productos de todas las categorías</p>
+      }
+    </div>
+
+    <label class="product-catalog__sort">
+      <span>Ordenar:</span>
+      <div class="product-catalog__sort-control">
+        <select
+          [value]="orden()"
+          aria-label="Ordenar productos"
+          [disabled]="cargando() || cargandoMas()"
+          (change)="cambiarOrden($event)"
+        >
+          @for (opcion of opcionesOrden; track opcion.value) {
+            <option [value]="opcion.value">{{ opcion.label }}</option>
+          }
+        </select>
+      </div>
+    </label>
+  </div>
+
+  @if (cargando()) {
+    <ul class="product-catalog__grid" aria-busy="true">
+      @for (placeholder of skeletonCards; track placeholder) {
+        <li class="product-catalog__item product-catalog__item--skeleton">
+          <app-skeleton
+            shape="rectangle"
+            height="11rem"
+            [label]="placeholder === 1 ? 'Cargando productos' : null"
+          />
+          <app-skeleton width="72%" />
+          <app-skeleton width="45%" />
+          <app-skeleton shape="rectangle" height="2.5rem" />
+        </li>
+      }
+    </ul>
+  } @else if (productos().length === 0 && errorApi()) {
+    <div class="product-catalog__error">
+      <app-error-message [message]="errorApi()" />
+      <app-button label="Reintentar" size="small" variant="outline" (click)="cargarProductos()" />
+    </div>
+  } @else if (productos().length === 0) {
+    <p class="product-catalog__empty" role="status">
+      No hay productos disponibles en la tienda todavía.
+    </p>
+  } @else {
+    <ul class="product-catalog__grid">
+      @for (producto of productos(); track producto.id) {
+        <li class="product-catalog__item">
+          <article class="product-card">
+            <div class="product-card__image-frame">
+              @if (producto.imagen) {
+                <img
+                  class="product-card__image"
+                  [src]="producto.imagen"
+                  [alt]="producto.nombre"
+                  loading="lazy"
+                  decoding="async"
+                />
+              } @else {
+                <div class="product-card__image-placeholder" aria-hidden="true"></div>
+              }
+              <span class="product-card__delivery">
+                {{ producto.tipo_entrega === 'digital' ? 'Descargable' : 'Físico' }}
+              </span>
+              @if (producto.precio_oferta) {
+                <span class="product-card__offer">Oferta</span>
+              }
+            </div>
+
+            <div class="product-card__content">
+              <h2 class="product-card__name">{{ producto.nombre }}</h2>
+              <p
+                class="product-card__stock"
+                [class.product-card__stock--unavailable]="!producto.in_stock"
+              >
+                {{ producto.in_stock ? 'Disponible' : 'Agotado' }}
+              </p>
+
+              <div class="product-card__prices">
+                <p class="product-card__price">
+                  {{ producto.precio_oferta || producto.precio | moneda }}
+                </p>
+                @if (producto.precio_oferta) {
+                  <del class="product-card__original-price">{{ producto.precio | moneda }}</del>
+                }
+              </div>
+
+              <app-button
+                class="product-card__action"
+                label="Ver producto"
+                size="small"
+                variant="outline"
+                [fullWidth]="true"
+                (click)="productSelected.emit(producto)"
+              />
+            </div>
+          </article>
+        </li>
+      }
+    </ul>
+
+    @if (errorApi()) {
+      <div class="product-catalog__error product-catalog__load-more-error">
+        <app-error-message [message]="errorApi()" />
+        <app-button
+          label="Reintentar"
+          size="small"
+          variant="outline"
+          (click)="cargarMasProductos()"
+        />
+      </div>
+    }
+
+    @if (hayMasProductos() && !errorApi()) {
+      <div class="product-catalog__load-more">
+        <app-button
+          [label]="cargandoMas() ? 'Cargando...' : 'Ver más'"
+          size="medium"
+          variant="outline"
+          [disabled]="cargandoMas()"
+          (click)="cargarMasProductos()"
+        />
+      </div>
+    }
+  }
+</section>
