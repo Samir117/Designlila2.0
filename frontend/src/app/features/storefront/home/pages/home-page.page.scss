@@ -1,5 +1,5 @@
 :host {
-  display: block;
+  display: flow-root;
   background: var(--color-surface);
   min-height: 100vh;
 }
@@ -281,7 +281,7 @@
 
 .faq {
   display: flex;
-  margin-block: 5rem;
+  margin-block: 8rem;
   gap: 8rem;
   width: 100%;
 }
@@ -317,4 +317,22 @@
   app-page-header {
     text-align: center;
   }
+}
+
+.container-end {
+  align-items: center;
+  justify-content: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  background-color: var(--palette-lilac-light);
+  border-radius: 20px;
+  margin-block: 5rem;
+  padding-block: 6rem;
+  text-align: center;
+}
+
+.footer-end {
+  display: flex;
+  gap: 3rem;
 }
