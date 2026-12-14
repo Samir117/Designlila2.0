@@ -73,6 +73,42 @@
             </dd>
           </div>
         </dl>
+        @if (canManageOrder()) {
+          @if (order.scheduled_date) {
+            <form
+              class="order-detail__schedule"
+              [formGroup]="scheduleForm"
+              (ngSubmit)="saveScheduledDeliveryDate(order)"
+            >
+              <label for="scheduled-delivery-date">Definir fecha programada de entrega</label>
+              <div class="order-detail__schedule-controls">
+                <input
+                  id="scheduled-delivery-date"
+                  type="date"
+                  formControlName="scheduledDeliveryDate"
+                  [min]="order.scheduled_date"
+                />
+                <app-button
+                  label="Guardar fecha"
+                  type="submit"
+                  size="small"
+                  variant="solid"
+                  [loading]="isSavingSchedule()"
+                />
+              </div>
+              @if (scheduleError()) {
+                <p class="order-detail__error" role="alert">{{ scheduleError() }}</p>
+              }
+              @if (scheduleSuccess()) {
+                <p class="order-detail__success" role="status">{{ scheduleSuccess() }}</p>
+              }
+            </form>
+          } @else {
+            <p class="order-detail__muted">
+              La fecha de entrega se podrá definir cuando se registre el comprobante y se establezca el agendamiento.
+            </p>
+          }
+        }
       </section>
 
       <section class="order-detail__section" aria-labelledby="customer-heading">

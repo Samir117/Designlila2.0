@@ -25,9 +25,22 @@ final class CommerceService
     ];
 
     /** @return array<string, mixed> */
-    public static function createGuestOrder(array $input): array
+    public static function createGuestCheckout(array $orderInput, array $paymentInput, ?array $file): array
     {
-        return self::createOrder($input, null, null);
+        $method = Input::string($paymentInput, 'method', 50);
+        $transactionReference = Input::string($paymentInput, 'transaction_reference', 120, false);
+        $receiptReference = PaymentReceiptStorageService::store($file);
+
+        try {
+            return self::createOrder($orderInput, null, null, [
+                'method' => $method,
+                'transaction_reference' => $transactionReference,
+                'receipt_reference' => $receiptReference,
+            ]);
+        } catch (\Throwable $exception) {
+            PaymentReceiptStorageService::delete($receiptReference);
+            throw $exception;
+        }
     }
 
     /** @return array<string, mixed> */
@@ -38,31 +51,21 @@ final class CommerceService
             throw new HttpException('Payment method is required for a manual order.', 422);
         }
 
-        $scheduledDate = self::optionalDate($input, 'scheduled_date');
-        $scheduledDeliveryDate = self::optionalDate($input, 'scheduled_delivery_date');
-        if (
-            $scheduledDate !== null
-            && $scheduledDeliveryDate !== null
-            && $scheduledDeliveryDate < $scheduledDate
-        ) {
-            throw new HttpException('Scheduled delivery date cannot be before the scheduled date.', 422);
-        }
-
         return self::createOrder($input, $userId, [
             'method' => Input::string($payment, 'method', 50),
             'transaction_reference' => Input::string($payment, 'transaction_reference', 120, false),
-        ], $scheduledDate, $scheduledDeliveryDate);
+        ]);
     }
 
     /** @param array{method:string,transaction_reference:?string}|null $manualPayment
+     *  @param array{method:string,transaction_reference:?string,receipt_reference:string}|null $checkoutPayment
      *  @return array<string, mixed>
      */
     private static function createOrder(
         array $input,
         ?int $registeredBy,
         ?array $manualPayment,
-        ?string $scheduledDate = null,
-        ?string $scheduledDeliveryDate = null,
+        ?array $checkoutPayment = null,
     ): array {
         $customer = $input['customer'] ?? null;
         $shipping = $input['shipping'] ?? null;
@@ -242,7 +245,7 @@ final class CommerceService
                  (:reference, :customer_id, :customer_name, :email, :phone,
                   :recipient, :address, :complement, :city, :department, :postal_code, :country,
                   :subtotal, :shipping_fee, 0, :total, \'pendiente_pago\', :requires_shipping,
-                  :origin, :registered_by, :scheduled_date, :scheduled_delivery_date)'
+                  :origin, :registered_by, :scheduled_date, NULL)'
             );
             $order->execute([
                 'reference' => $reference,
@@ -263,8 +266,7 @@ final class CommerceService
                 'requires_shipping' => (int) $requiresShipping,
                 'origin' => $origin,
                 'registered_by' => $registeredBy,
-                'scheduled_date' => $scheduledDate,
-                'scheduled_delivery_date' => $scheduledDeliveryDate,
+                'scheduled_date' => $checkoutPayment === null ? null : date('Y-m-d'),
             ]);
             $orderId = (int) $pdo->lastInsertId();
 
@@ -305,6 +307,20 @@ final class CommerceService
                     'amount' => Input::moneyFromCents($totalCents),
                 ]);
                 $paymentId = (int) $pdo->lastInsertId();
+            } elseif ($checkoutPayment !== null) {
+                $paymentInsert = $pdo->prepare(
+                    'INSERT INTO pagos
+                     (pedido_id, metodo, referencia_transaccion, comprobante, monto, estado, fecha_pago)
+                     VALUES (:order_id, :method, :transaction_reference, :receipt, :amount, \'reportado\', CURRENT_TIMESTAMP)'
+                );
+                $paymentInsert->execute([
+                    'order_id' => $orderId,
+                    'method' => $checkoutPayment['method'],
+                    'transaction_reference' => $checkoutPayment['transaction_reference'],
+                    'receipt' => $checkoutPayment['receipt_reference'],
+                    'amount' => Input::moneyFromCents($totalCents),
+                ]);
+                $paymentId = (int) $pdo->lastInsertId();
             }
 
             $history = $pdo->prepare(
@@ -315,7 +331,7 @@ final class CommerceService
             $history->execute([
                 'order_id' => $orderId,
                 'user_id' => $registeredBy,
-                'comment' => $manualPayment === null ? 'Pedido creado por checkout' : 'Pedido registrado manualmente',
+                'comment' => $manualPayment !== null ? 'Pedido registrado manualmente' : ($checkoutPayment !== null ? 'Pedido creado con comprobante de pago' : 'Pedido creado por checkout'),
             ]);
             if ($requiresShipping) {
                 $addressInsert = $pdo->prepare(
@@ -359,8 +375,13 @@ final class CommerceService
                 $response['registered_by'] = $registeredBy;
                 $response['payment_method'] = $manualPayment['method'];
                 $response['payment_id'] = $paymentId;
-                $response['scheduled_date'] = $scheduledDate;
-                $response['scheduled_delivery_date'] = $scheduledDeliveryDate;
+                $response['scheduled_date'] = null;
+                $response['scheduled_delivery_date'] = null;
+            } elseif ($checkoutPayment !== null) {
+                $response['payment_id'] = $paymentId;
+                $response['payment_status'] = 'reportado';
+                $response['scheduled_date'] = date('Y-m-d');
+                $response['scheduled_delivery_date'] = null;
             }
 
             return $response;
@@ -457,6 +478,12 @@ final class CommerceService
                 ]);
                 $paymentId = (int) $pdo->lastInsertId();
             }
+            $schedule = $pdo->prepare(
+                'UPDATE pedidos
+                 SET fecha_agendamiento = CURRENT_DATE, fecha_entrega_programada = NULL
+                 WHERE id = :id'
+            );
+            $schedule->execute(['id' => $order['id']]);
             $pdo->commit();
 
             return ['payment_id' => $paymentId, 'status' => 'reportado'];
@@ -646,6 +673,47 @@ final class CommerceService
         $order['digital_downloads'] = $downloads->fetchAll();
 
         return $order;
+    }
+
+    /** @param array<string, mixed> $input */
+    public static function updateScheduledDeliveryDate(int $orderId, array $input): void
+    {
+        $deliveryDate = self::optionalDate($input, 'scheduled_delivery_date');
+        $pdo = Connection::get();
+        $pdo->beginTransaction();
+        try {
+            $query = $pdo->prepare(
+                'SELECT fecha_agendamiento FROM pedidos WHERE id = :id FOR UPDATE'
+            );
+            $query->execute(['id' => $orderId]);
+            $scheduledDate = $query->fetchColumn();
+            if ($scheduledDate === false) {
+                throw new HttpException('No se encontró el pedido.', 404);
+            }
+            if ($deliveryDate !== null && $scheduledDate === null) {
+                throw new HttpException(
+                    'La fecha de entrega se puede definir después de registrar el comprobante.',
+                    409,
+                );
+            }
+            if ($deliveryDate !== null && $deliveryDate < (string) $scheduledDate) {
+                throw new HttpException(
+                    'La fecha de entrega no puede ser anterior a la fecha de agendamiento.',
+                    422,
+                );
+            }
+
+            $update = $pdo->prepare(
+                'UPDATE pedidos SET fecha_entrega_programada = :delivery_date WHERE id = :id'
+            );
+            $update->execute(['delivery_date' => $deliveryDate, 'id' => $orderId]);
+            $pdo->commit();
+        } catch (\Throwable $exception) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $exception;
+        }
     }
 
     /** @return array{status:string,digital_delivery:string,manual_digital_items:int} */

@@ -4,6 +4,7 @@ export interface ProductoCarrito {
   nombre: string;
   slug: string;
   imagen: string | null;
+  descripcionCorta?: string | null;
   tipoEntrega: 'fisico' | 'digital';
   modoInventario: 'simple' | 'variantes';
 }
@@ -20,6 +21,7 @@ export interface ProductoParaAgregarCarrito {
   id: number;
   sku: string;
   nombre: string;
+  descripcion_corta?: string | null;
   slug: string;
   precio: string;
   precio_oferta: string | null;
@@ -47,3 +49,5 @@ export interface ItemCarrito {
 export interface LineaCarrito extends ItemCarrito {
   subtotal: string;
 }
+
+/** Destino de envío activo devuelto por GET /api/v1/shipping-rates. */

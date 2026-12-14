@@ -29,6 +29,11 @@ export const storefrontRoutes: Routes = [
           import('./carrito/pages/carrito.page').then((module) => module.CarritoPage),
       },
       {
+        path: 'checkout',
+        loadComponent: () =>
+          import('./checkout/pages/checkout.page').then((module) => module.CheckoutPage),
+      },
+      {
         path: 'blog',
         loadComponent: () => import('./blog/blog-page/blog-page').then((module) => module.BlogPage),
       },
@@ -51,9 +56,9 @@ export const storefrontRoutes: Routes = [
       },
       {
         path: 'consulta-pedido',
-        loadComponent: () =>
-          import('./consulta-pedido/consulta-pedido/consulta-pedido').then(
-            (module) => module.ConsultaPedido,
+        loadChildren: () =>
+          import('./consulta-pedido/consulta-pedido.routes').then(
+            (module) => module.consultaPedidoRoutes,
           ),
       },
       {

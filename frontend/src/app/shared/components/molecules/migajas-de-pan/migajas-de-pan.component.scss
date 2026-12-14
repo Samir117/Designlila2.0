@@ -1,0 +1,50 @@
+:host {
+  display: block;
+}
+
+.migajas-de-pan {
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+.migajas-de-pan__lista {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.migajas-de-pan__elemento {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.migajas-de-pan__elemento + .migajas-de-pan__elemento::before {
+  color: var(--palette-purple-light);
+  content: '›';
+}
+
+.migajas-de-pan__enlace {
+  color: var(--palette-purple);
+  text-decoration: none;
+}
+
+.migajas-de-pan__enlace:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.migajas-de-pan__enlace:focus-visible {
+  border-radius: 0.15rem;
+  outline: 2px solid var(--palette-purple);
+  outline-offset: 3px;
+}
+
+.migajas-de-pan__actual {
+  color: var(--palette-neutral);
+  font-weight: 600;
+}

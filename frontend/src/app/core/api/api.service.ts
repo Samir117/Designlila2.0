@@ -50,10 +50,26 @@ export class ApiService {
       .pipe(map((response) => this.unwrap(response)));
   }
 
+  postPublic<TRequest, TResponse>(path: string, body: TRequest): Observable<TResponse> {
+    return this.http
+      .post<ApiEnvelope<TResponse>>(`${this.apiPrefix}${path}`, body, {
+        withCredentials: true,
+      })
+      .pipe(map((response) => this.unwrap(response)));
+  }
+
   postFormData<TResponse>(path: string, body: FormData, csrfToken: string): Observable<TResponse> {
     return this.http
       .post<ApiEnvelope<TResponse>>(`${this.apiPrefix}${path}`, body, {
         headers: new HttpHeaders({ 'X-CSRF-Token': csrfToken }),
+        withCredentials: true,
+      })
+      .pipe(map((response) => this.unwrap(response)));
+  }
+
+  postFormDataPublic<TResponse>(path: string, body: FormData): Observable<TResponse> {
+    return this.http
+      .post<ApiEnvelope<TResponse>>(`${this.apiPrefix}${path}`, body, {
         withCredentials: true,
       })
       .pipe(map((response) => this.unwrap(response)));

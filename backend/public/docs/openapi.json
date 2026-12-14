@@ -755,49 +755,33 @@
         }
       }
     },
-    "/api/v1/orders": {
+    "/api/v1/orders/checkout": {
       "post": {
-        "tags": [
-          "Pedidos públicos"
-        ],
-        "summary": "Crear pedido de invitado",
-        "operationId": "createGuestOrder",
-        "description": "Para pedidos físicos o mixtos, el servidor calcula el envío según ciudad y departamento. Los pedidos solo digitales no requieren dirección ni tienen costo de envío; el subtotal incluye solo productos y el envío se suma por separado al total.",
+        "tags": ["Pedidos públicos"],
+        "summary": "Crear pedido y reportar pago con comprobante",
+        "operationId": "createGuestCheckout",
+        "description": "Primero almacena el comprobante y luego crea el pedido y el pago reportado dentro de una transacción. Si falla la subida, no crea el pedido.",
         "requestBody": {
-          "$ref": "#/components/requestBodies/Order"
-        },
-        "responses": {
-          "201": {
-            "description": "Recurso creado.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/SuccessEnvelope"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/GuestOrderCreatedData"
-                        }
-                      },
-                      "required": [
-                        "data"
-                      ]
-                    }
-                  ]
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["order", "method", "receipt"],
+                "properties": {
+                  "order": {"type": "string", "description": "JSON del pedido conforme al esquema Order."},
+                  "method": {"type": "string", "maxLength": 50},
+                  "transaction_reference": {"type": "string", "maxLength": 120},
+                  "receipt": {"type": "string", "format": "binary"}
                 }
               }
             }
-          },
-          "4XX": {
-            "$ref": "#/components/responses/Error"
-          },
-          "5XX": {
-            "$ref": "#/components/responses/Error"
           }
+        },
+        "responses": {
+          "201": {"description": "Pedido creado y comprobante recibido."},
+          "4XX": {"$ref": "#/components/responses/Error"},
+          "5XX": {"$ref": "#/components/responses/Error"}
         }
       }
     },
@@ -1962,7 +1946,7 @@
         ],
         "summary": "Registrar pedido manual",
         "operationId": "createManualOrder",
-        "description": "Permiso requerido: pedidos.gestionar. Crea el pedido con pago pendiente. Acepta líneas del catálogo y líneas personalizadas con precio definido por el administrador; las personalizadas no descuentan inventario. Los artículos digitales personalizados requieren entrega manual. Acepta scheduled_date y scheduled_delivery_date como fechas programadas opcionales; la fecha real de entrega se registra al cambiar el estado del envío.",
+        "description": "Permiso requerido: pedidos.gestionar. Crea el pedido con pago pendiente. Acepta líneas del catálogo y líneas personalizadas con precio definido por el administrador; las personalizadas no descuentan inventario. Los artículos digitales personalizados requieren entrega manual. Las fechas de agendamiento y entrega quedan vacías al crear el pedido.",
         "security": [
           {
             "csrfToken": []
@@ -2034,6 +2018,82 @@
                       "properties": {
                         "data": {
                           "$ref": "#/components/schemas/OrderDetailData"
+                        }
+                      },
+                      "required": [
+                        "data"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/orders/{id}/schedule": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "patch": {
+        "tags": [
+          "Administración · Pedidos"
+        ],
+        "summary": "Definir fecha programada de entrega",
+        "operationId": "updateScheduledDeliveryDate",
+        "description": "Permiso requerido: pedidos.gestionar. La fecha de entrega puede definirse después de registrar el comprobante; debe ser igual o posterior a scheduled_date. Envía null para quitar la fecha programada. La fecha real de entrega pertenece al envío y se registra por separado.",
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "scheduled_delivery_date"
+                ],
+                "properties": {
+                  "scheduled_delivery_date": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date",
+                    "description": "Fecha YYYY-MM-DD o null para quitar la programación."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Solicitud exitosa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/UpdatedData"
                         }
                       },
                       "required": [
@@ -4444,22 +4504,6 @@
                 "default": "Colombia"
               }
             }
-          },
-          "scheduled_date": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date",
-            "description": "Fecha de agendamiento del pedido manual. Formato YYYY-MM-DD."
-          },
-          "scheduled_delivery_date": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date",
-            "description": "Fecha programada de entrega del pedido manual. No es la fecha real de entrega."
           },
           "items": {
             "type": "array",

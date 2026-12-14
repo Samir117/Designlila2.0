@@ -85,8 +85,20 @@ final class ApiRoutes
             JsonResponse::success(CommerceService::getPublicOrderStatus($params['reference']));
         });
 
-        $router->post('/api/v1/orders', static function (): never {
-            JsonResponse::success(CommerceService::createGuestOrder(Request::json()), 201);
+        $router->post('/api/v1/orders/checkout', static function (): never {
+            $input = Request::input();
+            $orderJson = $input['order'] ?? null;
+            if (!is_string($orderJson) || trim($orderJson) === '') {
+                throw new HttpException('Order details are required.', 422);
+            }
+            $order = json_decode($orderJson, true, 512, JSON_THROW_ON_ERROR);
+            if (!is_array($order)) {
+                throw new HttpException('Order details must be a JSON object.', 422);
+            }
+            JsonResponse::success(
+                CommerceService::createGuestCheckout($order, $input, Request::file('receipt')),
+                201,
+            );
         });
 
         $router->post('/api/v1/payments/report', static function (): never {
@@ -234,6 +246,12 @@ final class ApiRoutes
         $router->get('/api/v1/admin/orders/{id}', static function (array $params) use ($authorize): never {
             $authorize('pedidos.ver');
             JsonResponse::success(CommerceService::getOrder(self::routeId($params)));
+        });
+
+        $router->patch('/api/v1/admin/orders/{id}/schedule', static function (array $params) use ($authorize): never {
+            $authorize('pedidos.gestionar');
+            CommerceService::updateScheduledDeliveryDate(self::routeId($params), Request::json());
+            JsonResponse::success(['updated' => true]);
         });
 
         $router->post('/api/v1/admin/orders/{id}/status', static function (array $params) use ($authorize): never {

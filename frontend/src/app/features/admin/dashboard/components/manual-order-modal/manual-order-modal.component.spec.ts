@@ -159,12 +159,7 @@ describe('ManualOrderModalComponent integration', () => {
   it('shows shipping fields only when an item is physical', async () => {
     const fixture = await openModal();
 
-    expect(
-      fixture.nativeElement.querySelector('label[for="scheduledDate"]')?.textContent,
-    ).toContain('Fecha de agendamiento');
-    expect(
-      fixture.nativeElement.querySelector('label[for="scheduledDeliveryDate"]')?.textContent,
-    ).toContain('Fecha programada de entrega');
+    expect(fixture.nativeElement.querySelector('input[type="date"]')).toBeNull();
 
     queryButton(fixture, 'Personalizado').click();
     fixture.detectChanges();
@@ -197,8 +192,6 @@ describe('ManualOrderModalComponent integration', () => {
     );
     const fixture = await openModal();
     fillCustomerAndPayment(fixture);
-    setInput(fixture, 'scheduledDate', '2026-07-14');
-    setInput(fixture, 'scheduledDeliveryDate', '2026-07-15');
 
     setInput(fixture, 'catalog-search-0', 'Artículo especial');
     await waitForSearch(fixture);
@@ -231,8 +224,6 @@ describe('ManualOrderModalComponent integration', () => {
         phone: '3001234567',
         document: null,
       },
-      scheduled_date: '2026-07-14',
-      scheduled_delivery_date: '2026-07-15',
       items: [
         {
           type: 'custom',

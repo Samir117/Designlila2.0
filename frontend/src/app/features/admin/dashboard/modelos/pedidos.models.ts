@@ -147,6 +147,10 @@ export interface CambioEstadoEnvio {
   observations: string | null;
 }
 
+export interface ActualizarEntregaProgramadaPedido {
+  scheduled_delivery_date: string | null;
+}
+
 export interface RevisionPagoRequest {
   comment: string | null;
 }

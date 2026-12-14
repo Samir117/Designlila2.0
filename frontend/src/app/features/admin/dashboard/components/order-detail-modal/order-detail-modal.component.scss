@@ -81,6 +81,38 @@
   border-top: 1px dashed var(--color-border);
 }
 
+.order-detail__schedule {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 28rem;
+}
+
+.order-detail__schedule > label {
+  color: var(--color-muted);
+  font-size: 0.78rem;
+}
+
+.order-detail__schedule-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.order-detail__schedule-controls input {
+  min-height: 2.5rem;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  color: var(--color-ink);
+  background: var(--color-surface);
+  font: inherit;
+}
+
+.order-detail__schedule-controls input:focus-visible {
+  outline: 2px solid var(--color-brand-purple);
+  outline-offset: 2px;
+}
+
 .order-detail__items,
 .order-detail__records {
   display: flex;

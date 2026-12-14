@@ -1,5 +1,4 @@
 <div class="storefront-container contenedor-padre">
-  <div class="miagajas-pan"></div>
   @if(cargando()){
   <p>cargando productoss</p>
   }@else if(error()){
@@ -7,6 +6,7 @@
   } @else if (producto(); as producto) {
 
   <div class="izq">
+    <app-migajas-de-pan [migajas]="migajas()" />
     <div class="contenedor-imagen_principal">
       @if(imagenSeleccionada(); as imagen){
       <img [src]="imagen.ruta" class="producto-galeria__principal" [alt]="producto.nombre" />
@@ -113,4 +113,10 @@
 </div>
 <div class="productos-relacionaos storefront-container">
   <app-page-header title="Productos relacionados" />
+  @if (producto(); as productoActual) {
+  <app-related-products
+    [categoriaId]="productoActual.categoria_id"
+    [productoId]="productoActual.id"
+  />
+  }
 </div>

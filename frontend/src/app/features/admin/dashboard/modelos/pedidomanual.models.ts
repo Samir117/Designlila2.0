@@ -68,8 +68,6 @@ export interface ManualOrderPayload {
     postal_code: string | null;
     country: string;
   };
-  scheduled_date: string;
-  scheduled_delivery_date: string;
   items: ManualOrderItem[];
   payment: {
     method: string;

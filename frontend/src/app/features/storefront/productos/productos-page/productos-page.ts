@@ -25,6 +25,8 @@ import { MonedaPipe } from '../../../../shared/pipes/moneda.pipe';
 import { CarritoService } from '../../carrito/services/carrito.service';
 import { AppAlertService } from '../../../../shared/services/app-alert.service';
 import { RelatedProductsComponent } from '../../products/components/related-products/related-products.component';
+import { MigajasDePanComponent } from '../../../../shared/components/molecules/migajas-de-pan/migajas-de-pan.component';
+import type { MigajaDePan } from '../../../../shared/modelos/migajas-de-pan.models';
 
 @Component({
   selector: 'app-productos-page',
@@ -37,10 +39,21 @@ import { RelatedProductsComponent } from '../../products/components/related-prod
     AppSelectComponent,
     ReactiveFormsModule,
     RelatedProductsComponent,
+    MigajasDePanComponent,
   ],
 })
 export class ProductosPage implements OnInit {
   protected readonly producto = signal<ProductoDetallePublico | null>(null);
+  protected readonly migajas = computed<readonly MigajaDePan[]>(() => {
+    const producto = this.producto();
+    return [
+      { texto: 'Inicio', url: '/' },
+      { texto: 'Tienda', url: '/tienda' },
+      ...(producto
+        ? [{ texto: producto.nombre, url: `/productos/${encodeURIComponent(producto.slug)}` }]
+        : [{ texto: 'Producto' }]),
+    ];
+  });
   protected readonly imagenSeleccionada = signal<ImagenProductoPublico | null>(null);
   protected readonly cargando = signal(true);
   protected readonly error = signal<string | null>(null);

@@ -97,6 +97,16 @@ Consulta la [guía de componentes](./COMPONENTS.md) para ver las APIs y ejemplos
 
 Los iconos de Lucide se cargan bajo demanda desde jsDelivr; el navegador necesita conexión a Internet para mostrarlos.
 
+### Migas de pan y SEO
+
+El componente standalone `app-migajas-de-pan`, en `src/app/shared/components/molecules/migajas-de-pan/`, muestra una navegación accesible con rutas internas de Angular y puede generar el marcado estructurado `BreadcrumbList` de Schema.org. Pasa las migas en orden desde la página de inicio hasta la página actual; la última se presenta como texto actual y puede omitir `url`.
+
+```html
+<app-migajas-de-pan [migajas]="migajas" [origenSitio]="origenCanonico" />
+```
+
+`origenSitio` debe ser el origen HTTPS canónico (por ejemplo, `https://www.ejemplo.com`, sin ruta ni barra final). El JSON-LD se omite si falta un origen válido o si una miga apunta a otro dominio. No fijes el dominio de staging como canónico; el entorno de pruebas debe seguir con `noindex, nofollow` hasta completar la revisión SEO del proyecto.
+
 ## Carga de imágenes administrativas
 
 El componente standalone `app-image-upload` está en `src/app/features/admin/dashboard/components/image-upload/` y se puede reutilizar en formularios de productos, categorías y blog. Emite las imágenes subidas mediante `imagesUploaded`; cada resultado incluye una URL HTTPS de Cloudinary para guardar como referencia en el contenido. También emite `uploadingChange` (`true` al iniciar y `false` al terminar) para que el formulario pueda bloquear el envío durante la carga. Admite hasta 5 imágenes, JPG/PNG/WebP, 10 MiB por archivo y 25 MiB por carga. El navegador envía las imágenes al endpoint administrativo del backend; la API las valida y las almacena en Cloudinary. El catálogo y el blog guardan solo la URL y cargan los bytes directamente desde Cloudinary, nunca desde la base de datos.

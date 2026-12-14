@@ -1,0 +1,116 @@
+.consulta-panel {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 72rem;
+}
+
+.consulta-panel__form-card {
+  max-width: 51rem;
+  border: 1px solid var(--color-brand-outline-strong);
+  border-radius: var(--radius-card, 0.75rem);
+}
+
+.consulta-panel__form-card h2,
+.consulta-result-card h2,
+.consulta-panel__help h2 {
+  margin: 0;
+  color: var(--palette-purple-light);
+  font-size: 1.15rem;
+  font-weight: 500;
+}
+
+.consulta-form {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.consulta-panel__privacy,
+.consulta-result-card p,
+.consulta-panel__help p,
+.consulta-panel__reference p {
+  margin: var(--space-3) 0 0;
+  color: var(--color-muted);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.consulta-panel__help {
+  max-width: 51rem;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-card, 0.75rem);
+  background: var(--color-lilac-wash);
+}
+
+.consulta-panel__help p,
+.consulta-result-card p {
+  margin-bottom: 0;
+}
+
+.consulta-panel a {
+  color: var(--palette-purple);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.consulta-panel__result-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(15rem, 21rem);
+  align-items: start;
+  gap: var(--space-5);
+}
+
+.consulta-panel__updates {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.consulta-result-card,
+.consulta-panel__reference {
+  padding: clamp(1rem, 2vw, 1.4rem);
+  border: 1px solid var(--color-brand-outline);
+  border-radius: var(--radius-card, 0.75rem);
+  background: var(--color-surface);
+}
+
+.consulta-result-card--highlight {
+  background: var(--color-lilac-wash);
+}
+
+.consulta-result-card--notice {
+  background: var(--color-violet-wash);
+}
+
+.consulta-result-card__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.consulta-result-card__reference {
+  color: var(--palette-purple) !important;
+  font-weight: 600;
+}
+
+.consulta-panel__reference {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.consulta-panel__reference > span {
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+.consulta-panel__reference strong {
+  color: var(--palette-purple);
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 48rem) {
+  .consulta-panel__result-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

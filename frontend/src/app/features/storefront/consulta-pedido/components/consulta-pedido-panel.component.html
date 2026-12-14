@@ -1,0 +1,91 @@
+<section class="consulta-panel" aria-live="polite">
+  @if (!pedido()) {
+    <app-page-header
+      title="Consulta el estado de tu pedido"
+      description="Ingresa el número que recibiste al confirmar tu compra. No necesitas una cuenta."
+    />
+
+    <app-card class="consulta-panel__form-card" padding="large">
+      <h2>Número de pedido</h2>
+      <form class="consulta-form" [formGroup]="formulario" (ngSubmit)="consultar()" novalidate>
+        <app-input
+          id="consulta-numero-pedido"
+          label="Número de pedido"
+          placeholder="Ej. DL0123456789ABCDEF1234"
+          hint="Lo encuentras en la confirmación de compra y en tu correo."
+          [required]="true"
+          [formControl]="formulario.controls.referencia"
+          [error]="errorReferencia()"
+        />
+        <app-error-message [message]="error()" />
+        <app-button
+          label="Consultar estado"
+          type="submit"
+          [fullWidth]="true"
+          [loading]="cargando()"
+        />
+      </form>
+      <p class="consulta-panel__privacy">
+        La consulta muestra únicamente el estado del pedido y del pago. Tus datos personales se
+        mantienen protegidos.
+      </p>
+    </app-card>
+
+    <aside class="consulta-panel__help" aria-labelledby="consulta-ayuda-titulo">
+      <h2 id="consulta-ayuda-titulo">¿No encuentras tu número?</h2>
+      <p>
+        Revisa el correo de confirmación o escríbenos a el 3015632607 o
+        <a href="mailto:contacto@designlila.com">contacto@designlila.com</a>
+        para recibir ayuda.
+      </p>
+    </aside>
+  } @else {
+    <app-page-header
+      [title]="'Estado de tu pedido #' + pedido()!.reference"
+      description="Consulta el avance del pedido y el estado de la validación de tu pago."
+    />
+
+    <div class="consulta-panel__result-layout">
+      <div class="consulta-panel__updates">
+        <section class="consulta-result-card consulta-result-card--highlight">
+          <div class="consulta-result-card__heading">
+            <h2>Estado del pedido</h2>
+            @if (estadoPedido(); as estado) {
+              <app-badge [label]="estado.label" [variant]="estado.variant" />
+            }
+          </div>
+          <p class="consulta-result-card__reference">Referencia #{{ pedido()!.reference }}</p>
+          <p>{{ estadoPedido()?.description }}</p>
+        </section>
+
+        <section class="consulta-result-card">
+          <div class="consulta-result-card__heading">
+            <h2>Pago</h2>
+            @if (estadoPago(); as estado) {
+              <app-badge [label]="estado.label" [variant]="estado.variant" />
+            } @else {
+              <app-badge label="Sin información de pago" variant="neutral" />
+            }
+          </div>
+          <p>{{ estadoPago()?.description ?? 'Aún no hay un pago asociado a este pedido.' }}</p>
+        </section>
+
+        <section class="consulta-result-card consulta-result-card--notice">
+          <h2>¿Necesitas ayuda?</h2>
+          <p>
+            Si tienes dudas sobre el pedido o el pago, escríbenos a
+            <a href="mailto:contacto@designlila.com">contacto@designlila.com</a>
+            .
+          </p>
+        </section>
+      </div>
+
+      <aside class="consulta-panel__reference" aria-label="Número de pedido consultado">
+        <span>Pedido</span>
+        <strong>#{{ pedido()!.reference }}</strong>
+        <p>Guarda esta referencia para volver a consultar el estado.</p>
+        <app-button label="Consultar otro pedido" variant="outline" (click)="consultarOtro()" />
+      </aside>
+    </div>
+  }
+</section>

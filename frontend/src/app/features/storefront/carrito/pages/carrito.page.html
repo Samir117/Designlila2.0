@@ -1,1 +1,181 @@
+<main class="carrito-page storefront-container">
+  <app-migajas-de-pan [migajas]="migajas" />
 
+  <header class="carrito-page__header">
+    <app-page-header title="Mi carrito" [description]="descripcionCarrito()" />
+  </header>
+
+  @if (carrito.estaVacio()) {
+  <section class="carrito-page__vacio" aria-labelledby="carrito-vacio-titulo">
+    <h2 id="carrito-vacio-titulo">Tu carrito está vacío</h2>
+    <p>Explora la tienda y agrega los productos que quieras comprar.</p>
+    <a class="carrito-page__seguir-comprando" routerLink="/tienda">Explorar productos</a>
+  </section>
+  } @else {
+  <div class="carrito-page__layout">
+    <div class="carrito-page__lineas">
+      @if (productosFisicos().length > 0) {
+      <section class="carrito-page__grupo" aria-labelledby="productos-fisicos-titulo">
+        <h2 id="productos-fisicos-titulo" class="carrito-page__grupo-titulo">
+          Envío físico
+          <span>
+            · {{ unidadesFisicas() }} {{ unidadesFisicas() === 1 ? 'producto' : 'productos' }}
+          </span>
+        </h2>
+        <ul class="carrito-page__lista">
+          @for (linea of productosFisicos(); track linea.producto.id + ':' + (linea.variante?.id ??
+          'simple')) {
+          <li class="carrito-item">
+            @if (linea.producto.imagen) {
+            <img
+              class="carrito-item__imagen"
+              [src]="linea.producto.imagen"
+              [alt]="linea.producto.nombre"
+              loading="lazy"
+            />
+            } @else {
+            <div class="carrito-item__imagen carrito-item__imagen--vacia" aria-hidden="true"></div>
+            }
+            <div class="carrito-item__contenido">
+              <a class="carrito-item__nombre" [routerLink]="['/productos', linea.producto.slug]">
+                {{ linea.producto.nombre }}
+              </a>
+              <p class="carrito-item__detalle">{{ descripcionLinea(linea) }}</p>
+              <p class="carrito-item__precio">{{ linea.precioUnitario | moneda }}</p>
+              <div class="carrito-item__controles">
+                <div
+                  class="carrito-cantidad"
+                  [attr.aria-label]="'Cantidad de ' + linea.producto.nombre"
+                >
+                  <button
+                    type="button"
+                    [attr.aria-label]="'Quitar una unidad de ' + linea.producto.nombre"
+                    [disabled]="linea.cantidad <= 1"
+                    (click)="cambiarCantidad(linea, -1)"
+                  >
+                    −
+                  </button>
+                  <output aria-live="polite">{{ linea.cantidad }}</output>
+                  <button
+                    type="button"
+                    [attr.aria-label]="'Agregar una unidad de ' + linea.producto.nombre"
+                    [disabled]="linea.cantidad >= maximaCantidad(linea)"
+                    (click)="cambiarCantidad(linea, 1)"
+                  >
+                    +
+                  </button>
+                </div>
+                <button class="carrito-item__eliminar" type="button" (click)="eliminar(linea)">
+                  Eliminar
+                </button>
+              </div>
+            </div>
+            <p class="carrito-item__subtotal" aria-label="Subtotal de este producto">
+              {{ linea.subtotal | moneda }}
+            </p>
+          </li>
+          }
+        </ul>
+      </section>
+      } @if (productosDigitales().length > 0) {
+      <section class="carrito-page__grupo" aria-labelledby="productos-digitales-titulo">
+        <h2 id="productos-digitales-titulo" class="carrito-page__grupo-titulo">
+          Entrega digital
+          <span>
+            · {{ unidadesDigitales() }} {{ unidadesDigitales() === 1 ? 'producto' : 'productos' }}
+          </span>
+        </h2>
+        <ul class="carrito-page__lista">
+          @for (linea of productosDigitales(); track linea.producto.id + ':' + (linea.variante?.id
+          ?? 'simple')) {
+          <li class="carrito-item">
+            @if (linea.producto.imagen) {
+            <img
+              class="carrito-item__imagen"
+              [src]="linea.producto.imagen"
+              [alt]="linea.producto.nombre"
+              loading="lazy"
+            />
+            } @else {
+            <div class="carrito-item__imagen carrito-item__imagen--vacia" aria-hidden="true"></div>
+            }
+            <div class="carrito-item__contenido">
+              <a class="carrito-item__nombre" [routerLink]="['/productos', linea.producto.slug]">
+                {{ linea.producto.nombre }}
+              </a>
+              <p class="carrito-item__detalle">{{ descripcionLinea(linea) }}</p>
+              <p class="carrito-item__precio">{{ linea.precioUnitario | moneda }}</p>
+              <div class="carrito-item__controles">
+                <div
+                  class="carrito-cantidad"
+                  [attr.aria-label]="'Cantidad de ' + linea.producto.nombre"
+                >
+                  <button
+                    type="button"
+                    [attr.aria-label]="'Quitar una unidad de ' + linea.producto.nombre"
+                    [disabled]="linea.cantidad <= 1"
+                    (click)="cambiarCantidad(linea, -1)"
+                  >
+                    −
+                  </button>
+                  <output aria-live="polite">{{ linea.cantidad }}</output>
+                  <button
+                    type="button"
+                    [attr.aria-label]="'Agregar una unidad de ' + linea.producto.nombre"
+                    [disabled]="linea.cantidad >= maximaCantidad(linea)"
+                    (click)="cambiarCantidad(linea, 1)"
+                  >
+                    +
+                  </button>
+                </div>
+                <button class="carrito-item__eliminar" type="button" (click)="eliminar(linea)">
+                  Eliminar
+                </button>
+              </div>
+            </div>
+            <p class="carrito-item__subtotal" aria-label="Subtotal de este producto">
+              {{ linea.subtotal | moneda }}
+            </p>
+          </li>
+          }
+        </ul>
+      </section>
+      }
+    </div>
+
+    <aside class="carrito-resumen" aria-labelledby="resumen-compra-titulo">
+      <h2 id="resumen-compra-titulo">Resumen de compra</h2>
+      <dl class="carrito-resumen__totales">
+        <div>
+          <dt>Subtotal de productos</dt>
+          <dd>{{ carrito.subtotal() | moneda }}</dd>
+        </div>
+      </dl>
+
+      <div class="carrito-resumen__total">
+        <h3>Total</h3>
+        <p>{{ carrito.total() | moneda }}</p>
+      </div>
+
+      <p class="carrito-resumen__nota">
+        El costo de envío, si aplica, se calculará en el checkout.
+      </p>
+      <a class="carrito-resumen__accion-link" routerLink="/checkout">
+        <app-button
+          class="carrito-resumen__accion"
+          label="Finalizar compra"
+          size="medium"
+          variant="solid"
+          [fullWidth]="true"
+        />
+      </a>
+      <p class="carrito-resumen__invitado">Puedes comprar como invitado, sin crear una cuenta.</p>
+    </aside>
+  </div>
+
+  <p class="carrito-page__validacion">
+    Los precios y la disponibilidad se vuelven a validar antes de confirmar el pedido.
+  </p>
+  }
+</main>
+<!--  -->

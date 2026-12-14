@@ -50,10 +50,11 @@ export class CarritoService {
       (item) => item.producto.id === producto.id && (item.variante?.id ?? null) === varianteId,
     );
     const stockMaximo = variante ? variante.stock : producto.stock;
-    const espacioDisponible =
+    const espacioPorStock =
       stockMaximo === null
-        ? cantidadSolicitada
+        ? Number.POSITIVE_INFINITY
         : Math.max(0, stockMaximo - (existente?.cantidad ?? 0));
+    const espacioDisponible = Math.min(99 - (existente?.cantidad ?? 0), espacioPorStock);
     const cantidadAgregada = Math.min(cantidadSolicitada, espacioDisponible);
 
     if (cantidadAgregada < 1) return false;
@@ -68,6 +69,7 @@ export class CarritoService {
           producto.images.find((imagen) => imagen.es_principal === 1)?.ruta ??
           producto.images[0]?.ruta ??
           null,
+        descripcionCorta: producto.descripcion_corta ?? null,
         tipoEntrega: producto.tipo_entrega,
         modoInventario: producto.modo_inventario,
       },
@@ -105,7 +107,9 @@ export class CarritoService {
     if (indice < 0) return false;
 
     const item = actual[indice];
-    if (item.stockMaximo !== null && nuevaCantidad > item.stockMaximo) return false;
+    if (nuevaCantidad > 99 || (item.stockMaximo !== null && nuevaCantidad > item.stockMaximo)) {
+      return false;
+    }
 
     const actualizados = [...actual];
     actualizados[indice] = { ...item, cantidad: nuevaCantidad };
@@ -123,6 +127,10 @@ export class CarritoService {
 
   vaciar(): void {
     this.actualizar([]);
+  }
+
+  totalConEnvio(costoEnvio: string): string {
+    return formatearPrecio(centavos(this.subtotal()) + centavos(costoEnvio));
   }
 
   private actualizar(items: ItemCarrito[]): void {
@@ -188,6 +196,8 @@ function normalizarItem(valor: unknown): ItemCarrito | null {
         nombre: String(producto['nombre'] ?? ''),
         slug: String(producto['slug'] ?? ''),
         imagen: typeof producto['imagen'] === 'string' ? producto['imagen'] : null,
+        descripcionCorta:
+          typeof producto['descripcionCorta'] === 'string' ? producto['descripcionCorta'] : null,
         tipoEntrega: producto['tipoEntrega'] === 'digital' ? 'digital' : 'fisico',
         modoInventario: producto['modoInventario'] === 'variantes' ? 'variantes' : 'simple',
       },
@@ -212,6 +222,7 @@ function normalizarItem(valor: unknown): ItemCarrito | null {
       nombre: String(registro['nombre'] ?? ''),
       slug: '',
       imagen: typeof registro['imagen'] === 'string' ? registro['imagen'] : null,
+      descripcionCorta: null,
       tipoEntrega: 'fisico',
       modoInventario: varianteId !== null && Number.isInteger(varianteId) ? 'variantes' : 'simple',
     },

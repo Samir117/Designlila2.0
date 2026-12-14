@@ -118,6 +118,9 @@ export class OrderDetailModalComponent {
   protected readonly statusError = signal('');
   protected readonly refreshError = signal('');
   protected readonly statusSuccess = signal('');
+  protected readonly scheduleError = signal('');
+  protected readonly scheduleSuccess = signal('');
+  protected readonly isSavingSchedule = signal(false);
   protected readonly pendingPaymentReview = signal<RevisionPagoPendiente | null>(null);
   protected readonly isReviewingPayment = signal<number | null>(null);
   protected readonly paymentReviewError = signal('');
@@ -138,6 +141,10 @@ export class OrderDetailModalComponent {
       nonNullable: true,
       validators: [Validators.maxLength(65535)],
     }),
+  });
+
+  protected readonly scheduleForm = new FormGroup({
+    scheduledDeliveryDate: new FormControl('', { nonNullable: true }),
   });
 
   protected readonly paymentReviewForm = new FormGroup({
@@ -282,6 +289,9 @@ export class OrderDetailModalComponent {
       if (!this.open() || id === null) {
         untracked(() => this.clearPaymentReceipt());
         this.pedido.set(null);
+        this.scheduleForm.reset({ scheduledDeliveryDate: '' });
+        this.scheduleError.set('');
+        this.scheduleSuccess.set('');
         this.loadError.set('');
         this.resetStatusForm();
         this.resetPaymentReview();
@@ -290,6 +300,9 @@ export class OrderDetailModalComponent {
 
       untracked(() => this.clearPaymentReceipt());
       this.pedido.set(null);
+      this.scheduleForm.reset({ scheduledDeliveryDate: '' });
+      this.scheduleError.set('');
+      this.scheduleSuccess.set('');
       this.loadError.set('');
       this.statusError.set('');
       this.refreshError.set('');
@@ -304,7 +317,7 @@ export class OrderDetailModalComponent {
         .getPedido(id)
         .pipe(finalize(() => this.isLoading.set(false)))
         .subscribe({
-          next: (pedido) => this.pedido.set(pedido),
+          next: (pedido) => this.setPedido(pedido),
           error: (error: unknown) => {
             this.loadError.set(this.mensajeError.obtener(error));
           },
@@ -315,7 +328,7 @@ export class OrderDetailModalComponent {
   }
 
   protected closeModal(): void {
-    if (!this.isSaving()) {
+    if (!this.isSaving() && !this.isSavingSchedule()) {
       this.close.emit();
     }
   }
@@ -335,7 +348,7 @@ export class OrderDetailModalComponent {
         finalize(() => this.isLoading.set(false)),
       )
       .subscribe({
-        next: (pedido) => this.pedido.set(pedido),
+        next: (pedido) => this.setPedido(pedido),
         error: (error: unknown) => this.loadError.set(this.mensajeError.obtener(error)),
       });
   }
@@ -405,7 +418,7 @@ export class OrderDetailModalComponent {
       )
       .subscribe({
         next: (pedidoActualizado) => {
-          this.pedido.set(pedidoActualizado);
+          this.setPedido(pedidoActualizado);
           this.resetStatusForm();
         },
         error: (error: unknown) => {
@@ -424,6 +437,46 @@ export class OrderDetailModalComponent {
       payment.estado === 'reportado' ||
       (pedido.origen === 'manual' && payment.estado === 'pendiente')
     );
+  }
+
+  protected saveScheduledDeliveryDate(order: PedidoDetalle): void {
+    if (!this.canManageOrder() || !order.scheduled_date || this.isSavingSchedule()) {
+      return;
+    }
+
+    const deliveryDate = this.scheduleForm.controls.scheduledDeliveryDate.value || null;
+    if (deliveryDate !== null && deliveryDate < order.scheduled_date) {
+      this.scheduleError.set('La fecha de entrega no puede ser anterior al agendamiento.');
+      return;
+    }
+
+    this.scheduleError.set('');
+    this.scheduleSuccess.set('');
+    this.isSavingSchedule.set(true);
+    this.pedidosService
+      .actualizarEntregaProgramada(order.id, { scheduled_delivery_date: deliveryDate })
+      .pipe(
+        tap(() => {
+          this.scheduleSuccess.set('La fecha de entrega programada se guardó.');
+          this.updated.emit();
+        }),
+        switchMap(() =>
+          this.pedidosService.getPedido(order.id).pipe(
+            catchError((error: unknown) => {
+              this.refreshError.set(
+                `La fecha se guardó, pero no se pudo recargar el detalle. ${this.mensajeError.obtener(error)}`,
+              );
+              return EMPTY;
+            }),
+          ),
+        ),
+        finalize(() => this.isSavingSchedule.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (updatedOrder) => this.setPedido(updatedOrder),
+        error: (error: unknown) => this.scheduleError.set(this.mensajeError.obtener(error)),
+      });
   }
 
   protected requestPaymentReview(
@@ -508,7 +561,7 @@ export class OrderDetailModalComponent {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: (pedidoActualizado) => this.pedido.set(pedidoActualizado),
+        next: (pedidoActualizado) => this.setPedido(pedidoActualizado),
         error: (error: unknown) => {
           if (pending.action === 'aprobar' && this.approvalCommittedDespiteError(error)) {
             this.paymentReviewSuccess.set(
@@ -591,6 +644,12 @@ export class OrderDetailModalComponent {
       .join(' · ');
   }
 
+  private setPedido(pedido: PedidoDetalle): void {
+    this.pedido.set(pedido);
+    this.scheduleForm.reset({ scheduledDeliveryDate: pedido.scheduled_delivery_date ?? '' });
+    this.scheduleError.set('');
+  }
+
   private paymentReviewMessage(action: AccionRevisionPago, result: RevisionPagoResponse): string {
     if (action === 'rechazar') {
       return 'Pago rechazado. El pedido permanece pendiente de pago.';
@@ -629,7 +688,7 @@ export class OrderDetailModalComponent {
       .getPedido(orderId)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (pedido) => this.pedido.set(pedido),
+        next: (pedido) => this.setPedido(pedido),
         error: (error: unknown) => {
           this.paymentRefreshError.set(
             `El pago se aprobó, pero no se pudo actualizar el detalle. ${this.mensajeError.obtener(error)}`,

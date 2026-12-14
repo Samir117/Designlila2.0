@@ -5,6 +5,7 @@ import { ApiService } from '../../../../core/api/api.service';
 import type {
   CambioEstadoEnvio,
   CambioEstadoPedido,
+  ActualizarEntregaProgramadaPedido,
   EstadoPedido,
   ListaPedidos,
   PedidoActualizado,
@@ -39,6 +40,16 @@ export class PedidosService {
   cambiarEstado(id: number, cambio: CambioEstadoPedido): Observable<PedidoActualizado> {
     return this.adminApi.post<CambioEstadoPedido, PedidoActualizado>(
       `${this.endpoint}/${id}/status`,
+      cambio,
+    );
+  }
+
+  actualizarEntregaProgramada(
+    id: number,
+    cambio: ActualizarEntregaProgramadaPedido,
+  ): Observable<PedidoActualizado> {
+    return this.adminApi.patch<ActualizarEntregaProgramadaPedido, PedidoActualizado>(
+      `${this.endpoint}/${id}/schedule`,
       cambio,
     );
   }

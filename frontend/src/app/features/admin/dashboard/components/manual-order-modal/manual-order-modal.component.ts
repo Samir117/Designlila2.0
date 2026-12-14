@@ -118,7 +118,6 @@ export class ManualOrderModalComponent {
   protected readonly submitted = signal(false);
   protected readonly isSubmitting = signal(false);
   protected readonly submitError = signal('');
-  protected readonly dateError = signal('');
   protected readonly createdOrder = signal<ManualOrderResult | null>(null);
 
   protected readonly opcionesTipoEntrega = [
@@ -158,14 +157,6 @@ export class ManualOrderModalComponent {
     document: new FormControl('', {
       nonNullable: true,
       validators: [Validators.maxLength(40)],
-    }),
-    scheduledDate: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required],
-    }),
-    scheduledDeliveryDate: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required],
     }),
     items: new FormArray<OrderLineForm>([]),
     shipping: new FormGroup({
@@ -404,7 +395,6 @@ export class ManualOrderModalComponent {
   protected submit(): void {
     this.submitted.set(true);
     this.submitError.set('');
-    this.dateError.set('');
     this.formPedidoManual.markAllAsTouched();
     for (const line of this.orderLines()) {
       line.searchControl.markAsTouched();
@@ -416,13 +406,6 @@ export class ManualOrderModalComponent {
     }
 
     const values = this.formPedidoManual.getRawValue();
-    if (values.scheduledDeliveryDate < values.scheduledDate) {
-      this.dateError.set(
-        'La fecha programada de entrega no puede ser anterior a la fecha de agendamiento.',
-      );
-      return;
-    }
-
     const payload = this.buildPayload(values);
     this.isSubmitting.set(true);
     this.orderService
@@ -509,8 +492,6 @@ export class ManualOrderModalComponent {
         email: '',
         phone: '',
         document: '',
-        scheduledDate: '',
-        scheduledDeliveryDate: '',
         items: [],
         shipping: {
           recipient: '',
@@ -533,7 +514,6 @@ export class ManualOrderModalComponent {
     this.submitted.set(false);
     this.isSubmitting.set(false);
     this.submitError.set('');
-    this.dateError.set('');
     this.createdOrder.set(null);
     this.addOrderLine();
   }
@@ -604,8 +584,6 @@ export class ManualOrderModalComponent {
         phone: values.phone.trim(),
         document: values.document.trim() || null,
       },
-      scheduled_date: values.scheduledDate,
-      scheduled_delivery_date: values.scheduledDeliveryDate,
       items,
       payment: {
         method: values.payment.method,

@@ -1,0 +1,18 @@
+@if (migajas().length > 0) {
+  <nav class="migajas-de-pan" aria-label="Migas de pan">
+    <ol class="migajas-de-pan__lista">
+      @for (migaja of migajas(); track $index; let ultima = $last) {
+        <li class="migajas-de-pan__elemento">
+          @if (migaja.url && !ultima) {
+            <a class="migajas-de-pan__enlace" [routerLink]="migaja.url">{{ migaja.texto }}</a>
+          } @else if (ultima) {
+            <span class="migajas-de-pan__actual" aria-current="page">{{ migaja.texto }}</span>
+          } @else {
+            <span>{{ migaja.texto }}</span>
+          }
+        </li>
+      }
+    </ol>
+  </nav>
+}
+

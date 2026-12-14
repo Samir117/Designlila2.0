@@ -62,33 +62,6 @@
         </div>
       </section>
 
-      <section aria-labelledby="dates-title">
-        <div class="header-body">
-          <h2 class="section-title" id="dates-title">Fechas programadas</h2>
-        </div>
-        <div class="three-columns">
-          <app-input
-            id="scheduledDate"
-            type="date"
-            label="Fecha de agendamiento"
-            formControlName="scheduledDate"
-            [required]="true"
-            [validationControl]="formPedidoManual.controls.scheduledDate"
-          />
-          <app-input
-            id="scheduledDeliveryDate"
-            type="date"
-            label="Fecha programada de entrega"
-            formControlName="scheduledDeliveryDate"
-            [required]="true"
-            [validationControl]="formPedidoManual.controls.scheduledDeliveryDate"
-          />
-        </div>
-        @if (dateError()) {
-          <p class="manual-order-modal__error" role="alert">{{ dateError() }}</p>
-        }
-      </section>
-
       <div class="separador"></div>
 
       <section aria-labelledby="items-title">

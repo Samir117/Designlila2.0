@@ -1,0 +1,469 @@
+<main class="checkout-page storefront-container">
+  <app-migajas-de-pan [migajas]="migajas" />
+
+  <header class="checkout-page__header">
+    <app-page-header
+      [title]="paso() === 3 ? '¡Compra finalizada con éxito!' : 'Finaliza tu pedido'"
+      [description]="
+        paso() === 1
+          ? 'Compra como invitado. No necesitas registrarte.'
+          : paso() === 2
+            ? 'Realiza tu transferencia, adjunta el comprobante y finaliza tu compra.'
+            : 'Recibimos tu pedido y el comprobante correctamente.'
+      "
+    />
+  </header>
+
+  <ol class="checkout-progress" aria-label="Progreso de compra">
+    <li
+      [class.checkout-progress__paso--actual]="paso() === 1"
+      [class.checkout-progress__paso--completado]="paso() > 1"
+      [attr.aria-current]="paso() === 1 ? 'step' : null"
+    >
+      <span class="checkout-progress__numero">{{ paso() > 1 ? '✓' : '1' }}</span>
+      <span>Datos de compra</span>
+    </li>
+    <li
+      [class.checkout-progress__paso--actual]="paso() === 2"
+      [class.checkout-progress__paso--completado]="paso() > 2"
+      [attr.aria-current]="paso() === 2 ? 'step' : null"
+    >
+      <span class="checkout-progress__numero">{{ paso() > 2 ? '✓' : '2' }}</span>
+      <span>Pago y comprobante</span>
+    </li>
+    <li
+      [class.checkout-progress__paso--actual]="paso() === 3"
+      [attr.aria-current]="paso() === 3 ? 'step' : null"
+    >
+      <span class="checkout-progress__numero">3</span>
+      <span>Confirmación</span>
+    </li>
+  </ol>
+
+  @if (carrito.estaVacio() && !pedido()) {
+  <section class="checkout-empty" role="status">
+    <h2>No hay productos para finalizar</h2>
+    <p>Agrega productos al carrito y vuelve para completar tu compra.</p>
+    <a routerLink="/carrito">Volver al carrito</a>
+  </section>
+  } @else {
+  <div class="checkout-layout">
+    <section class="checkout-main" aria-label="Datos para completar el pedido">
+      @if (paso() === 1) {
+      <form
+        class="checkout-card checkout-form"
+        [formGroup]="formulario"
+        (ngSubmit)="continuarAPago()"
+        novalidate
+      >
+        <section
+          class="checkout-form__section"
+          formGroupName="contacto"
+          aria-labelledby="checkout-contact-title"
+        >
+          <h2 id="checkout-contact-title">Datos de contacto</h2>
+          <div class="checkout-fields checkout-fields--two">
+            <div class="checkout-field">
+              <label for="checkout-name">
+                Nombre completo
+                <span aria-hidden="true">*</span>
+              </label>
+              <input
+                id="checkout-name"
+                type="text"
+                formControlName="nombre"
+                autocomplete="given-name"
+                maxlength="150"
+              />
+              @if (obtenerError(formulario.controls.contacto.controls.nombre); as error) {
+              <small class="checkout-field__error">{{ error }}</small>
+              }
+            </div>
+            <div class="checkout-field">
+              <label for="checkout-last-name">Apellidos</label>
+              <input
+                id="checkout-last-name"
+                type="text"
+                formControlName="apellido"
+                autocomplete="family-name"
+                maxlength="150"
+              />
+            </div>
+            <div class="checkout-field">
+              <label for="checkout-email">
+                Correo electrónico
+                <span aria-hidden="true">*</span>
+              </label>
+              <input
+                id="checkout-email"
+                type="email"
+                formControlName="correo"
+                autocomplete="email"
+                maxlength="190"
+              />
+              @if (obtenerError(formulario.controls.contacto.controls.correo); as error) {
+              <small class="checkout-field__error">{{ error }}</small>
+              }
+            </div>
+            <div class="checkout-field">
+              <label for="checkout-phone">
+                Teléfono
+                <span aria-hidden="true">*</span>
+              </label>
+              <input
+                id="checkout-phone"
+                type="tel"
+                formControlName="telefono"
+                autocomplete="tel"
+                maxlength="30"
+              />
+              @if (obtenerError(formulario.controls.contacto.controls.telefono); as error) {
+              <small class="checkout-field__error">{{ error }}</small>
+              }
+            </div>
+            <div class="checkout-field checkout-field--full">
+              <label for="checkout-document">
+                Documento
+                <span class="checkout-field__optional">(opcional)</span>
+              </label>
+              <input
+                id="checkout-document"
+                type="text"
+                formControlName="documento"
+                autocomplete="off"
+                maxlength="40"
+              />
+            </div>
+          </div>
+          <p class="checkout-form__hint">
+            Usaremos estos datos para enviarte la confirmación del pedido.
+          </p>
+        </section>
+
+        @if (requiereEnvio()) {
+        <section
+          class="checkout-form__section"
+          formGroupName="envio"
+          aria-labelledby="checkout-shipping-title"
+        >
+          <h2 id="checkout-shipping-title">¿Dónde enviamos tu pedido?</h2>
+          <p class="checkout-form__hint">La dirección se usa solo para los productos físicos.</p>
+          <div class="checkout-fields checkout-fields--two">
+            <div class="checkout-field checkout-field--full">
+              <label for="checkout-address">
+                Dirección
+                <span aria-hidden="true">*</span>
+              </label>
+              <input
+                id="checkout-address"
+                type="text"
+                formControlName="direccion"
+                autocomplete="street-address"
+                maxlength="255"
+                placeholder="Carrera, calle, número y complemento"
+              />
+              @if (obtenerError(formulario.controls.envio.controls.direccion); as error) {
+              <small class="checkout-field__error">{{ error }}</small>
+              }
+            </div>
+            <div class="checkout-field checkout-field--full">
+              <label for="checkout-complement">
+                Complemento
+                <span class="checkout-field__optional">(opcional)</span>
+              </label>
+              <input
+                id="checkout-complement"
+                type="text"
+                formControlName="complemento"
+                autocomplete="address-line2"
+                maxlength="255"
+                placeholder="Apartamento, interior, barrio"
+              />
+            </div>
+            <div class="checkout-field">
+              <label for="checkout-department">
+                Departamento
+                <span aria-hidden="true">*</span>
+              </label>
+              <select id="checkout-department" formControlName="departamento">
+                <option value="">Selecciona</option>
+                @for (departamento of departamentos(); track departamento) {
+                <option [value]="departamento">{{ departamento }}</option>
+                }
+              </select>
+              @if (obtenerError(formulario.controls.envio.controls.departamento); as error) {
+              <small class="checkout-field__error">{{ error }}</small>
+              }
+            </div>
+            <div class="checkout-field">
+              <label for="checkout-city">
+                Ciudad
+                <span aria-hidden="true">*</span>
+              </label>
+              <select
+                id="checkout-city"
+                formControlName="ciudad"
+                [disabled]="ciudades().length === 0"
+              >
+                <option value="">Selecciona</option>
+                @for (ciudad of ciudades(); track ciudad) {
+                <option [value]="ciudad">{{ ciudad }}</option>
+                }
+              </select>
+              @if (obtenerError(formulario.controls.envio.controls.ciudad); as error) {
+              <small class="checkout-field__error">{{ error }}</small>
+              }
+            </div>
+            <div class="checkout-field">
+              <label for="checkout-postal">
+                Código postal
+                <span class="checkout-field__optional">(opcional)</span>
+              </label>
+              <input
+                id="checkout-postal"
+                type="text"
+                formControlName="codigoPostal"
+                autocomplete="postal-code"
+                maxlength="20"
+              />
+            </div>
+          </div>
+          @if (cargandoTarifas()) {
+          <p class="checkout-form__hint" role="status">Cargando destinos con tarifa activa…</p>
+          } @else if (errorTarifas()) {
+          <div class="checkout-form__api-error">
+            <app-error-message [message]="errorTarifas()" />
+            <app-button
+              label="Reintentar"
+              size="small"
+              variant="outline"
+              (click)="cargarTarifas()"
+            />
+          </div>
+          } @else if (tarifas().length === 0) {
+          <p class="checkout-form__notice" role="status">
+            No hay destinos con tarifa activa. No podemos continuar con un pedido físico por ahora.
+          </p>
+          } @else if (tarifaSeleccionada(); as tarifa) {
+          <p class="checkout-form__hint">
+            Tarifa para {{ tarifa.city }}, {{ tarifa.department }}: {{ tarifa.shipping_cost | moneda
+            }}.
+          </p>
+          }
+        </section>
+        } @else {
+        <p class="checkout-form__notice">
+          Tu pedido solo contiene productos digitales. No necesitas indicar una dirección ni pagar
+          envío.
+        </p>
+        }
+
+        <label class="checkout-terms">
+          <input type="checkbox" formControlName="aceptaPoliticas" />
+          <span>He leído y acepto los términos y condiciones y la política de privacidad.</span>
+        </label>
+        @if (intentoContinuar() && formulario.controls.aceptaPoliticas.invalid) {
+        <small class="checkout-field__error">
+          Debes aceptar los términos y la política para continuar.
+        </small>
+        } @if (errorCheckout()) {
+        <app-error-message [message]="errorCheckout()" />
+        }
+
+        <app-button
+          class="checkout-form__action"
+          label="Continuar a pago y comprobante"
+          type="submit"
+          size="medium"
+          variant="solid"
+          [fullWidth]="true"
+          [disabled]="cargandoTarifas() && requiereEnvio()"
+        />
+        <p class="checkout-form__hint">
+          Al confirmar, el servidor vuelve a validar precios, disponibilidad y costo de envío.
+        </p>
+      </form>
+      } @else if (paso() === 2) {
+      <form
+        class="checkout-card checkout-form checkout-payment"
+        [formGroup]="formularioPago"
+        (ngSubmit)="enviarPago()"
+        novalidate
+      >
+        <section class="checkout-form__section" aria-labelledby="checkout-payment-method-title">
+          <h2 id="checkout-payment-method-title">1. Elige cómo pagar</h2>
+          <div class="checkout-payment__methods">
+            @for (metodo of metodosPago; track metodo.value) {
+            <label class="checkout-payment__method">
+              <input type="radio" formControlName="metodo" [value]="metodo.value" />
+              @if (metodo.value === 'nequi') {
+              <small>Cuenta Nequi: 3015632607</small>
+              } @else if (metodo.value === 'llave') {
+              <small>Llave Bre-B: @3015632607</small>
+              } @else if (metodo.value === 'daviplata') {
+              <small>Cuenta Daviplata: 3015632607</small>
+              }
+            </label>
+            }
+          </div>
+        </section>
+
+        <section class="checkout-form__section" aria-labelledby="checkout-payment-reference-title">
+          <h2 id="checkout-payment-reference-title">2. Registra tu pago</h2>
+          <div class="checkout-fields">
+            <div class="checkout-field">
+              <label for="checkout-transaction-reference">
+                Referencia de transacción
+                <span class="checkout-field__optional">(opcional)</span>
+              </label>
+              <input
+                id="checkout-transaction-reference"
+                type="text"
+                formControlName="referencia"
+                maxlength="120"
+                placeholder="Número de referencia"
+              />
+            </div>
+          </div>
+        </section>
+
+        <section class="checkout-form__section" aria-labelledby="checkout-receipt-title">
+          <h2 id="checkout-receipt-title">3. Adjunta tu comprobante</h2>
+          <label class="checkout-upload" for="checkout-receipt">
+            <span class="checkout-upload__title">
+              {{ comprobante()?.name || 'Selecciona el archivo del comprobante' }}
+            </span>
+            <span class="checkout-upload__help">PDF, JPG, PNG o WebP · máximo 5 MB</span>
+          </label>
+          <input
+            id="checkout-receipt"
+            class="checkout-upload__input"
+            type="file"
+            accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
+            (change)="seleccionarComprobante($event)"
+          />
+          @if (errorComprobante()) {
+          <small class="checkout-field__error">{{ errorComprobante() }}</small>
+          }
+          <p class="checkout-form__hint">
+            El comprobante se enviará junto con tu pedido para que podamos verificar el pago.
+          </p>
+        </section>
+
+        @if (errorCheckout()) {
+        <app-error-message [message]="errorCheckout()" />
+        }
+
+        <div class="checkout-form__actions">
+          @if (!pedido()) {
+          <app-button
+            label="Volver a datos de compra"
+            type="button"
+            size="small"
+            variant="outline"
+            [disabled]="isSubmitting()"
+            (click)="volverADatos()"
+          />
+          }
+          <app-button
+            class="checkout-form__action"
+            label="Finalizar compra y enviar comprobante"
+            type="submit"
+            size="medium"
+            variant="solid"
+            [fullWidth]="true"
+            [loading]="isSubmitting()"
+          />
+        </div>
+      </form>
+      } @else {
+      <div class="checkout-success">
+        <section
+          class="checkout-success__card checkout-success__card--order"
+          aria-labelledby="checkout-success-title"
+        >
+          <p class="checkout-success__icon" aria-hidden="true">✓</p>
+          <h2 id="checkout-success-title">Pedido creado con éxito</h2>
+          <p>Número de pedido</p>
+          <strong>{{ pedido()?.reference }}</strong>
+          <p>Guarda esta referencia para consultar el estado de tu pedido.</p>
+        </section>
+
+        <section class="checkout-success__card" aria-labelledby="checkout-receipt-success-title">
+          <h2 id="checkout-receipt-success-title">Comprobante recibido correctamente</h2>
+          <p>{{ comprobante()?.name }}</p>
+          <p>El pago quedó reportado y será revisado por nuestro equipo.</p>
+        </section>
+
+        <section
+          class="checkout-success__card checkout-success__card--pending"
+          aria-labelledby="checkout-pending-title"
+        >
+          <p class="checkout-success__badge">Pago en revisión</p>
+          <h2 id="checkout-pending-title">Pedido recibido · Pago por validar</h2>
+          <p>Te enviaremos una confirmación cuando revisemos el comprobante.</p>
+          <p>Estado del pago: {{ estadoPago() === 'reportado' ? 'En revisión' : 'Recibido' }}.</p>
+        </section>
+
+        <div class="checkout-success__actions">
+          <a routerLink="/consulta-pedido" class="checkout-success__primary-link">
+            <app-button
+              label="Consultar estado del pedido"
+              size="medium"
+              variant="solid"
+              [fullWidth]="true"
+            />
+          </a>
+          <a routerLink="/tienda" class="checkout-success__back-link">Volver a la tienda</a>
+        </div>
+      </div>
+      }
+    </section>
+
+    <aside class="checkout-summary" aria-labelledby="checkout-summary-title">
+      <h2 id="checkout-summary-title">Tu pedido</h2>
+      <p class="checkout-summary__count">
+        {{ cantidadProductosResumen() }} {{ cantidadProductosResumen() === 1 ? 'producto' :
+        'productos' }} · {{ carritoMixto() ? 'Entrega mixta' : (requiereEnvio() ? 'Envío físico' :
+        'Entrega digital') }}
+      </p>
+      <ul class="checkout-summary__items">
+        @for (linea of lineasResumen(); track $index) {
+        <li>
+          <div>
+            <strong>{{ linea.nombre }}</strong>
+            <small>
+              {{ linea.tipoEntrega === 'fisico' ? 'Físico' : 'Digital' }} · {{ linea.cantidad }} {{
+              linea.cantidad === 1 ? 'unidad' : 'unidades' }}
+            </small>
+            @if (linea.detalle) {
+            <small>{{ linea.detalle }}</small>
+            }
+          </div>
+          <span>{{ linea.subtotal | moneda }}</span>
+        </li>
+        }
+      </ul>
+      <dl class="checkout-summary__totals">
+        <div>
+          <dt>Subtotal de productos</dt>
+          <dd>{{ subtotalCompra() | moneda }}</dd>
+        </div>
+        @if (requiereEnvio()) {
+        <div>
+          <dt>Envío</dt>
+          <dd>{{ costoEnvio() === null ? 'Por calcular' : (costoEnvio() | moneda) }}</dd>
+        </div>
+        }
+      </dl>
+      <div class="checkout-summary__total">
+        <h3>Total</h3>
+        <p>{{ totalCompra() === null ? 'Pendiente de destino' : (totalCompra() | moneda) }}</p>
+      </div>
+      <p class="checkout-summary__note">
+        El envío se calcula solo para productos físicos. Los productos digitales no pagan envío.
+      </p>
+    </aside>
+  </div>
+  }
+</main>

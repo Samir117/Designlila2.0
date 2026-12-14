@@ -25,6 +25,8 @@ final class PaymentReceiptStorageService
             $result = CloudinaryClientFactory::create()->uploadApi()->upload(
                 $validated['temporary_path'],
                 [
+                    // PHP's temporary upload path ends in .tmp; pass the validated real filename to Cloudinary.
+                    'filename' => basename($publicId),
                     'public_id' => $publicId,
                     'overwrite' => false,
                     'resource_type' => 'raw',
@@ -34,7 +36,14 @@ final class PaymentReceiptStorageService
                 ],
             );
             $storedPublicId = $result['public_id'] ?? null;
-            if (!is_string($storedPublicId) || $storedPublicId !== $publicId) {
+            if (
+                !is_string($storedPublicId)
+                || !self::isExpectedCloudinaryPublicId($storedPublicId, $publicId)
+            ) {
+                error_log('[Cloudinary payment receipt upload] Unexpected public_id response: ' . json_encode([
+                    'requested' => $publicId,
+                    'returned' => is_string($storedPublicId) ? $storedPublicId : get_debug_type($storedPublicId),
+                ]));
                 if (is_string($storedPublicId) && $storedPublicId !== '') {
                     self::deleteCloudinaryAsset($storedPublicId);
                 }
@@ -48,7 +57,7 @@ final class PaymentReceiptStorageService
             throw new HttpException('No se pudo guardar el comprobante en Cloudinary. Inténtalo de nuevo.', 502);
         }
 
-        return self::CLOUDINARY_REFERENCE_PREFIX . $publicId;
+        return self::CLOUDINARY_REFERENCE_PREFIX . $storedPublicId;
     }
 
     /** @return array{content:string,mime:string,extension:string} */
@@ -221,15 +230,33 @@ final class PaymentReceiptStorageService
     {
         $publicId = substr($reference, strlen(self::CLOUDINARY_REFERENCE_PREFIX));
         $folderPrefix = self::paymentProofFolder() . '/';
-        if (!str_starts_with($publicId, $folderPrefix)) {
+        if (preg_match('#^(?:[A-Za-z0-9_-]+/)*[a-f0-9]{48}\.(pdf|jpg|png|webp)$#D', $publicId) !== 1) {
             return null;
         }
-        $filename = substr($publicId, strlen($folderPrefix));
-        if (preg_match('/^[a-f0-9]{48}\.(pdf|jpg|png|webp)$/D', $filename) !== 1) {
+        $expectedSuffix = $folderPrefix . basename($publicId);
+        if (
+            $publicId !== basename($publicId)
+            && $publicId !== $expectedSuffix
+            && !str_ends_with($publicId, '/' . $expectedSuffix)
+        ) {
             return null;
         }
 
         return $publicId;
+    }
+
+    private static function isExpectedCloudinaryPublicId(string $storedPublicId, string $requestedPublicId): bool
+    {
+        if (preg_match('#^(?:[A-Za-z0-9_-]+/)*[a-f0-9]{48}\.(pdf|jpg|png|webp)$#D', $storedPublicId) !== 1) {
+            return false;
+        }
+
+        return basename($storedPublicId) === basename($requestedPublicId)
+            && (
+                $storedPublicId === $requestedPublicId
+                || $storedPublicId === basename($requestedPublicId)
+                || str_ends_with($storedPublicId, '/' . $requestedPublicId)
+            );
     }
 
     private static function deleteCloudinaryAsset(string $publicId): void
