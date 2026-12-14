@@ -140,7 +140,7 @@ export class NuevoProductoModal {
     delivery_type: new FormControl<TipoEntregaProducto>('fisico', { nonNullable: true }),
     inventory_mode: new FormControl<'simple' | 'variantes'>('simple', { nonNullable: true }),
     stock_control: new FormControl(true, { nonNullable: true }),
-    minimum_stock: new FormControl('0', {
+    stock: new FormControl('0', {
       nonNullable: true,
       validators: [Validators.pattern(/^\d+$/)],
     }),
@@ -272,7 +272,7 @@ export class NuevoProductoModal {
         value.inventory_mode === 'variantes' ||
         value.delivery_type === 'digital'
           ? 0
-          : Number(value.minimum_stock || 0),
+          : Number(value.stock || 0),
       weight: value.weight.trim() || null,
       meta_title: value.meta_title.trim() || null,
       meta_description: value.meta_description.trim() || null,
@@ -341,9 +341,9 @@ export class NuevoProductoModal {
     const controlaStockSimple =
       stockControlDisponible && this.form.controls.inventory_mode.value === 'simple';
     if (controlaStockSimple) {
-      this.form.controls.minimum_stock.enable({ emitEvent: false });
+      this.form.controls.stock.enable({ emitEvent: false });
     } else {
-      this.form.controls.minimum_stock.disable({ emitEvent: false });
+      this.form.controls.stock.disable({ emitEvent: false });
     }
 
     const controlaStockVariantes =

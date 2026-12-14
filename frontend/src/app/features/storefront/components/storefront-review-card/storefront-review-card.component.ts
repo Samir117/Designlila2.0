@@ -15,7 +15,7 @@ export class StorefrontReviewCardComponent {
   readonly review = input.required<string>();
   readonly author = input.required<string>();
   readonly customerType = input.required<string>();
-
+  readonly image = input.required<string>();
   protected readonly stars = REVIEW_STARS;
   protected readonly normalizedRating = computed(() => {
     const rating = this.rating();

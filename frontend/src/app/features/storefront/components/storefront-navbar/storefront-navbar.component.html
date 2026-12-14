@@ -13,8 +13,8 @@
           <li><a routerLink="/">Inicio</a></li>
           <li><a routerLink="/tienda">Tienda</a></li>
           <li><a routerLink="/blog">Blog</a></li>
-          <li><a routerLink="/Coleccion lila">Nosotros</a></li>
-          <li><a routerLink="/Coleccion lila">Contacto</a></li>
+          <li><a routerLink="/nosotros">Nosotros</a></li>
+          <li><a routerLink="/contacto">Contacto</a></li>
         </ul>
       </nav>
     </div>
@@ -27,7 +27,12 @@
         id="search"
         label="s"
       ></app-input>
-      <app-button size="small" label="Consultar pedido" variant="outline"></app-button>
+      <app-button
+        (click)="abrirConsulta()"
+        size="small"
+        label="Consultar pedido"
+        variant="outline"
+      ></app-button>
     </div>
   </div>
 </div>

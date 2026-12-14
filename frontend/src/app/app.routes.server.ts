@@ -10,11 +10,27 @@ export const serverRoutes: ServerRoute[] = [
     renderMode: RenderMode.Client,
   },
   {
-    path: 'categorias',
+    path: 'blog',
+    renderMode: RenderMode.Client,
+  },
+  {
+    path: 'nosotros',
+    renderMode: RenderMode.Client,
+  },
+  {
+    path: 'contacto',
     renderMode: RenderMode.Client,
   },
   {
     path: 'categorias/:slug',
+    renderMode: RenderMode.Client,
+  },
+  {
+    path: 'productos/:slug',
+    renderMode: RenderMode.Client,
+  },
+  {
+    path: 'categorias',
     renderMode: RenderMode.Client,
   },
   {

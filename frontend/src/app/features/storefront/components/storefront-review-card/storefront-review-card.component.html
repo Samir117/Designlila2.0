@@ -1,7 +1,7 @@
-<article
-  class="storefront-review"
-  [attr.aria-label]="'Reseña de ' + author()"
->
+<article class="storefront-review" [attr.aria-label]="'Reseña de ' + author()">
+  <div class="image-review">
+    <img [src]="image()" [alt]="'Foto de ' + author()" />
+  </div>
   <div
     class="storefront-review__rating"
     role="img"
@@ -12,6 +12,7 @@
         [class.storefront-review__star--active]="star <= normalizedRating()"
         name="star"
         [size]="18"
+        fill="currectColor"
         aria-hidden="true"
       />
     }

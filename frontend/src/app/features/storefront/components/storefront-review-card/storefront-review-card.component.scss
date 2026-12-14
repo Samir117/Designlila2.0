@@ -11,15 +11,24 @@
   text-align: center;
 }
 
+.image-review img {
+  width: 15rem;
+  height: 15rem;
+  border-radius: 10%;
+  object-fit: cover;
+  margin-block: 2rem;
+}
+
 .storefront-review__rating {
   display: flex;
   justify-content: center;
   gap: 0.3rem;
-  color: var(--color-muted-soft);
+  color: var(--palette-purple-light);
 }
 
 .storefront-review__star--active {
   color: var(--palette-purple-light);
+  fill: currentColor;
 }
 
 .storefront-review__text {

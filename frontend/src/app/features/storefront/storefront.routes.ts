@@ -17,10 +17,38 @@ export const storefrontRoutes: Routes = [
           import('./products/pages/store-page.page').then((module) => module.StorePage),
       },
       {
+        path: 'productos/:slug',
+        loadComponent: () =>
+          import('./productos/productos-page/productos-page').then(
+            (module) => module.ProductosPage,
+          ),
+      },
+      {
+        path: 'blog',
+        loadComponent: () => import('./blog/blog-page/blog-page').then((module) => module.BlogPage),
+      },
+      {
+        path: 'nosotros',
+        loadComponent: () =>
+          import('./nosotros/nosotros-page/nosotros-page').then((module) => module.NosotrosPage),
+      },
+      {
+        path: 'contacto',
+        loadComponent: () =>
+          import('./contacto/contacto-page/contacto-page').then((module) => module.ContactoPage),
+      },
+      {
         path: 'categorias',
         loadComponent: () =>
           import('./categories/pages/categories-list/categories-page.page').then(
             (module) => module.CategoriesPage,
+          ),
+      },
+      {
+        path: 'consulta-pedido',
+        loadComponent: () =>
+          import('./consulta-pedido/consulta-pedido/consulta-pedido').then(
+            (module) => module.ConsultaPedido,
           ),
       },
       {

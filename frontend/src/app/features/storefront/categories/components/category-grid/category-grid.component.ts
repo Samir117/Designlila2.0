@@ -1,5 +1,14 @@
 import { isPlatformBrowser } from '@angular/common';
-import { Component, DestroyRef, OnInit, PLATFORM_ID, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  OnDestroy,
+  OnInit,
+  PLATFORM_ID,
+  inject,
+  signal,
+  computed,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
@@ -17,7 +26,7 @@ import { CategoriasPublicasService } from '../../services/categorias-publicas.se
   templateUrl: './category-grid.component.html',
   styleUrl: './category-grid.component.scss',
 })
-export class CategoryGridComponent implements OnInit {
+export class CategoryGridComponent implements OnInit, OnDestroy {
   protected readonly skeletonCards = [1, 2, 3];
   protected readonly categorias = signal<CategoriaPublica[]>([]);
   protected readonly cargando = signal(true);
@@ -26,10 +35,39 @@ export class CategoryGridComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly categoriasService = inject(CategoriasPublicasService);
   private readonly mensajeError = inject(MensajeErrorService);
+  protected readonly indiceInicio = signal(0);
+  protected readonly cantidadVisible = 6;
+
+  private temporizador?: ReturnType<typeof setInterval>;
+
+  protected readonly categoriasVisibles = computed(() =>
+    this.categorias().slice(this.indiceInicio(), this.indiceInicio() + this.cantidadVisible),
+  );
+  private iniciarCarrusel(): void {
+    if (this.temporizador) {
+      clearInterval(this.temporizador);
+    }
+
+    this.temporizador = setInterval(() => {
+      const total = this.categorias().length;
+      const maximo = Math.max(0, total - this.cantidadVisible);
+
+      this.indiceInicio.update((indice) => {
+        const siguiente = indice + this.cantidadVisible;
+        return siguiente >= this.categorias().length ? 0 : siguiente;
+      });
+    }, 5000);
+  }
 
   ngOnInit(): void {
     if (isPlatformBrowser(this.platformId)) {
       this.cargarCategorias();
+    }
+  }
+
+  ngOnDestroy(): void {
+    if (this.temporizador) {
+      clearInterval(this.temporizador);
     }
   }
 
@@ -44,7 +82,17 @@ export class CategoryGridComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: (categorias) => this.categorias.set(categorias),
+        next: (categorias) => {
+          this.categorias.set(categorias);
+
+          if (categorias.length > this.cantidadVisible) {
+            this.iniciarCarrusel();
+          } else if (this.temporizador) {
+            clearInterval(this.temporizador);
+            this.temporizador = undefined;
+            this.indiceInicio.set(0);
+          }
+        },
         error: (error: unknown) =>
           this.errorApi.set(
             this.mensajeError.obtener(error, {

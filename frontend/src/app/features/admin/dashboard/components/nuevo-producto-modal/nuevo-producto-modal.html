@@ -119,17 +119,17 @@
         && form.controls.delivery_type.value === 'fisico' ) {
         <app-input
           id="product-minimum-stock"
-          label="Stock mínimo"
+          label="Stock"
           type="number"
-          formControlName="minimum_stock"
+          formControlName="stock"
           [min]="'0'"
-          [validationControl]="form.controls.minimum_stock"
+          [validationControl]="form.controls.stock"
         />
         }
         <app-toggle
           id="product-stock-control"
           label="Controlar stock"
-          hint="Actívalo para definir el stock mínimo. Los productos digitales no controlan stock."
+          hint="Actívalo para definir el stock. Los productos digitales no controlan stock."
           formControlName="stock_control"
           [disabled]="form.controls.delivery_type.value === 'digital'"
         />
@@ -194,9 +194,9 @@
             'fisico' ) {
             <app-input
               [id]="'variant-minimum-stock-' + index"
-              label="Stock mínimo"
+              label="Stock"
               type="number"
-              formControlName="minimumStock"
+              formControlName="stock"
               [min]="'0'"
               [validationControl]="variant.controls.minimumStock"
             />

@@ -58,11 +58,11 @@
       form.controls.stock_control.value ) {
       <app-input
         id="edit-product-minimum-stock"
-        label="Stock mínimo"
+        label="Stock"
         type="number"
-        formControlName="minimum_stock"
+        formControlName="stock"
         [min]="'0'"
-        [validationControl]="form.controls.minimum_stock"
+        [validationControl]="form.controls.stock"
       />
       }
       <app-input
@@ -170,9 +170,9 @@
             @if (form.controls.stock_control.value && detalle()?.tipo_entrega === 'fisico') {
             <app-input
               [id]="'edit-variant-minimum-stock-' + index"
-              label="Stock mínimo"
+              label="Stock"
               type="number"
-              formControlName="minimumStock"
+              formControlName="stock"
               [min]="'0'"
               [validationControl]="variant.controls.minimumStock"
             />
