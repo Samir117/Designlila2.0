@@ -113,7 +113,4 @@
 </div>
 <div class="productos-relacionaos storefront-container">
   <app-page-header title="Productos relacionados" />
-  @if (producto(); as productoActual) {
-    <app-related-products [categoriaId]="productoActual.categoria_id" [productoId]="productoActual.id" />
-  }
 </div>
