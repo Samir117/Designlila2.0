@@ -9,7 +9,7 @@ API REST para la tienda y su panel administrativo. Está implementada para PHP 8
 - Acceso a la base de datos MariaDB existente.
 - Document root del sitio apuntando a `backend/public`; conserva `.env` y `storage` fuera de la raíz pública.
 
-Para desarrollo local con XAMPP, configura `backend/.env` con `DB_HOST=localhost`, `DB_PORT=3306`, `DB_NAME=designli_database`, `DB_USER=root` y `DB_PASSWORD=` (vacío, valor predeterminado de XAMPP). Si definiste una contraseña para `root`, colócala en `DB_PASSWORD`. La configuración local también debe tener `SESSION_COOKIE_SECURE=false` para que las sesiones funcionen por HTTP. `backend/.env.example` contiene estos valores como referencia; no se sube `.env` a Git. Mantén `SESSION_COOKIE_SECURE=true` y credenciales propias en producción HTTPS.
+Para desarrollo local con MySQL de XAMPP, configura `backend/.env` con `DB_HOST=localhost`, `DB_PORT=3306`, `DB_NAME=designli_database`, `DB_USER=root` y `DB_PASSWORD=` (vacío, valor predeterminado de XAMPP). Si definiste una contraseña para `root`, colócala en `DB_PASSWORD`. La configuración local también debe tener `SESSION_COOKIE_SECURE=false` para que las sesiones funcionen por HTTP. `backend/.env.example` contiene estos valores como referencia; no se sube `.env` a Git. Mantén `SESSION_COOKIE_SECURE=true` y credenciales propias en producción HTTPS.
 
 ```text
 APP_DEBUG=false
@@ -52,26 +52,26 @@ La carga está disponible cuando las tres credenciales son válidas. Sin configu
 
 ## Iniciar la API local en Windows
 
-Inicia MySQL desde el Panel de Control de XAMPP. Luego abre una terminal en PowerShell y configura el backend.
+Inicia MySQL desde el Panel de Control de XAMPP. El backend debe ejecutarse con PHP 8.4, instalado en esta máquina en `C:\Users\Samira\AppData\Local\Programs\PHP\8.4\php.exe`. En PowerShell comprueba esa ruta con:
 
-Desde la raíz del repositorio `Designlila2.0`:
+```powershell
+& 'C:\Users\Samira\AppData\Local\Programs\PHP\8.4\php.exe' -v
+```
+
+Luego abre PowerShell en la raíz del repositorio `Designlila2.0`.
+
+Desde la raíz del repositorio `Designlila2.0`, instala las dependencias:
 
 ```powershell
 cd .\backend
 composer install
 ```
 
-Si Composer no reconoce a PHP 8.4, usa el ejecutable de XAMPP al ejecutar Composer:
+Mantén `backend/.env` configurado como se indica arriba. Desde la carpeta `backend`, comprueba PHP y la base de datos:
 
 ```powershell
-C:\xampp\php\php.exe C:\xampp\composer\composer.phar install
-```
-
-Mantén `backend/.env` configurado como se indica arriba. Comprueba primero PHP y la base de datos:
-
-```powershell
-C:\xampp\php\php.exe -v
-C:\xampp\php\php.exe .\scripts\test-connection.php
+& 'C:\Users\Samira\AppData\Local\Programs\PHP\8.4\php.exe' -v
+& 'C:\Users\Samira\AppData\Local\Programs\PHP\8.4\php.exe' .\scripts\test-connection.php
 ```
 
 La prueba debe terminar con `CONNECTION_OK`.
@@ -79,18 +79,18 @@ La prueba debe terminar con `CONNECTION_OK`.
 Después inicia el servidor PHP. Desde la raíz del repositorio `Designlila2.0`, ejecuta:
 
 ```powershell
-C:\xampp\php\php.exe -S 127.0.0.1:8000 -t .\backend\public .\backend\public\index.php
+& 'C:\Users\Samira\AppData\Local\Programs\PHP\8.4\php.exe' -S 127.0.0.1:8000 -t .\backend\public .\backend\public\index.php
 ```
 
 Si ya estás dentro de la carpeta `backend`, usa las rutas relativas a esa carpeta:
 
 ```powershell
-C:\xampp\php\php.exe -S 127.0.0.1:8000 -t .\public .\public\index.php
+& 'C:\Users\Samira\AppData\Local\Programs\PHP\8.4\php.exe' -S 127.0.0.1:8000 -t .\public .\public\index.php
 ```
 
 `public/index.php` actúa como router para las rutas `/api/v1`. Mantén abierta la terminal mientras uses la API y presiona `Ctrl+C` para detenerla. Estos comandos inician PHP, pero no inician MySQL ni Apache.
 
-El backend requiere PHP 8.4 o superior (`composer.json`). Comprueba la versión con `C:\xampp\php\php.exe -v`; si es inferior a 8.4, reemplaza la ruta por la de un ejecutable compatible.
+El backend requiere PHP 8.4 o superior (`composer.json`). Usa el ejecutable indicado arriba para instalar dependencias, ejecutar scripts e iniciar el servidor.
 
 Comprueba el servidor en `http://127.0.0.1:8000/api/v1/health` y la conexión a la base de datos en `http://127.0.0.1:8000/api/v1/health/database`.
 
@@ -99,7 +99,7 @@ En desarrollo local, `public/index.php` sirve directamente `backend/public/docs/
 Prueba local de conexión:
 
 ```powershell
-C:\xampp\php\php.exe .\scripts\test-connection.php
+& 'C:\Users\Samira\AppData\Local\Programs\PHP\8.4\php.exe' .\scripts\test-connection.php
 ```
 
 Endpoints básicos:
@@ -393,7 +393,7 @@ Las imágenes de categorías y productos se cargan con `POST /api/v1/admin/catal
 
 Los archivos públicos quedan en `backend/public/media/catalog`, fuera del almacenamiento privado `backend/storage`. Esa carpeta se ignora en Git y bloquea la ejecución de scripts mediante `.htaccess`; los despliegues copian archivos nuevos sin borrar los medios ya cargados. Configura PHP en el servidor y en local con `upload_max_filesize=6M` y `post_max_size=8M` como mínimo. El tope de 5 MiB es por archivo, no una cuota total: revisa el espacio e inodes disponibles de cPanel antes de cargar grandes colecciones y respalda la carpeta junto con el sitio.
 
-Los productos aceptan `category_id`, `sku`, `name`, `slug`, `description`, `short_description`, `price`, `sale_price`, `stock_control`, `minimum_stock`, `weight`, `meta_title`, `meta_description`, `featured`, `inventory_mode` y `delivery_type`. Montos (`price`, `sale_price`) deben ser cadenas decimales. `inventory_mode` admite `simple` o `variantes` y no se cambia después de crear el producto; `delivery_type` admite `fisico` o `digital`. Para un producto digital envía `stock_control: false`. Para editar variantes se envía la lista `variants`, por ejemplo:
+Los productos aceptan `category_id`, `sku`, `name`, `slug`, `description`, `short_description`, `price`, `sale_price`, `stock_control`, `stock`, `weight`, `meta_title`, `meta_description`, `featured`, `inventory_mode` y `delivery_type`. `stock` representa las unidades disponibles y puede cambiarse al crear o editar productos simples; cada variante acepta su propio `stock`. `minimum_stock` ya no se usa y se guarda en cero. Montos (`price`, `sale_price`) deben ser cadenas decimales. `inventory_mode` admite `simple` o `variantes` y no se cambia después de crear el producto; `delivery_type` admite `fisico` o `digital`. Para un producto digital envía `stock_control: false`. Para editar variantes se envía la lista `variants`, por ejemplo:
 
 ```json
 {
@@ -408,7 +408,7 @@ Los productos aceptan `category_id`, `sku`, `name`, `slug`, `description`, `shor
       "name": "Talla M",
       "attributes": { "talla": "M", "color": "azul" },
       "price": null,
-      "minimum_stock": 2
+      "stock": 2
     }
   ],
   "images": [
@@ -424,13 +424,7 @@ Los productos aceptan `category_id`, `sku`, `name`, `slug`, `description`, `shor
 
 Al actualizar, las propiedades omitidas conservan su valor. Si se envía `images` o `variants`, esa lista reemplaza el conjunto actual; variantes omitidas se desactivan en vez de borrarse para preservar referencias históricas.
 
-El stock inicial y los cambios posteriores se realizan con `POST /api/v1/admin/inventory/adjustments`, por ejemplo:
-
-```json
-{ "product_id": 12, "delta": 5, "notes": "Inventario inicial" }
-```
-
-Para una variante, incluye `variant_id`. Cada ajuste registra el usuario y los valores anterior/nuevo en `movimientos_inventario`. El CRUD de productos no permite editar cantidades directamente.
+El CRUD de productos guarda el stock inicial y los cambios posteriores junto con los demás datos. Cada cambio de cantidad registra el usuario y los valores anterior/nuevo en `movimientos_inventario`. El endpoint de ajustes de inventario sigue disponible para ajustes desde la pantalla de inventario.
 
 ### Tarifas de envío por ciudad
 

@@ -1,0 +1,262 @@
+import { Injectable, computed, signal } from '@angular/core';
+import type {
+  ItemCarrito,
+  LineaCarrito,
+  ProductoParaAgregarCarrito,
+  VarianteCarrito,
+  VarianteParaAgregarCarrito,
+} from '../modelos/carrito.models';
+
+const STORAGE_KEY = 'design-lila-carrito';
+
+@Injectable({ providedIn: 'root' })
+export class CarritoService {
+  private readonly itemsSignal = signal<ItemCarrito[]>(this.leerCarrito());
+
+  readonly items = this.itemsSignal.asReadonly();
+  readonly lineas = computed<LineaCarrito[]>(() =>
+    this.itemsSignal().map((item) => ({
+      ...item,
+      subtotal: formatearPrecio(centavos(item.precioUnitario) * item.cantidad),
+    })),
+  );
+  readonly cantidadTotal = computed(() =>
+    this.itemsSignal().reduce((total, item) => total + item.cantidad, 0),
+  );
+  readonly productosDistintos = computed(() => this.itemsSignal().length);
+  readonly subtotal = computed(() =>
+    formatearPrecio(
+      this.itemsSignal().reduce(
+        (total, item) => total + centavos(item.precioUnitario) * item.cantidad,
+        0,
+      ),
+    ),
+  );
+  /** Total actual antes de envío, descuentos u otros cargos. */
+  readonly total = this.subtotal;
+  readonly estaVacio = computed(() => this.itemsSignal().length === 0);
+
+  agregar(
+    producto: ProductoParaAgregarCarrito,
+    cantidad: number,
+    variante: VarianteParaAgregarCarrito | null,
+  ): boolean {
+    const cantidadSolicitada = Math.floor(cantidad);
+    if (!Number.isFinite(cantidadSolicitada) || cantidadSolicitada < 1) return false;
+
+    const actual = this.itemsSignal();
+    const varianteId = variante?.id ?? null;
+    const existente = actual.find(
+      (item) => item.producto.id === producto.id && (item.variante?.id ?? null) === varianteId,
+    );
+    const stockMaximo = variante ? variante.stock : producto.stock;
+    const espacioDisponible =
+      stockMaximo === null
+        ? cantidadSolicitada
+        : Math.max(0, stockMaximo - (existente?.cantidad ?? 0));
+    const cantidadAgregada = Math.min(cantidadSolicitada, espacioDisponible);
+
+    if (cantidadAgregada < 1) return false;
+
+    const item: ItemCarrito = {
+      producto: {
+        id: producto.id,
+        sku: producto.sku,
+        nombre: producto.nombre,
+        slug: producto.slug,
+        imagen:
+          producto.images.find((imagen) => imagen.es_principal === 1)?.ruta ??
+          producto.images[0]?.ruta ??
+          null,
+        tipoEntrega: producto.tipo_entrega,
+        modoInventario: producto.modo_inventario,
+      },
+      variante: variante ? this.copiarVariante(variante) : null,
+      precioUnitario: variante?.precio || producto.precio_oferta || producto.precio,
+      cantidad: cantidadAgregada,
+      stockMaximo,
+    };
+
+    const actualizados = existente
+      ? actual.map((registro) =>
+          registro.producto.id === producto.id && (registro.variante?.id ?? null) === varianteId
+            ? {
+                ...registro,
+                precioUnitario: item.precioUnitario,
+                cantidad: registro.cantidad + cantidadAgregada,
+                stockMaximo,
+              }
+            : registro,
+        )
+      : [...actual, item];
+
+    this.actualizar(actualizados);
+    return true;
+  }
+
+  cambiarCantidad(productoId: number, varianteId: number | null, cantidad: number): boolean {
+    const nuevaCantidad = Math.floor(cantidad);
+    if (!Number.isFinite(nuevaCantidad) || nuevaCantidad < 1) return false;
+
+    const actual = this.itemsSignal();
+    const indice = actual.findIndex(
+      (item) => item.producto.id === productoId && (item.variante?.id ?? null) === varianteId,
+    );
+    if (indice < 0) return false;
+
+    const item = actual[indice];
+    if (item.stockMaximo !== null && nuevaCantidad > item.stockMaximo) return false;
+
+    const actualizados = [...actual];
+    actualizados[indice] = { ...item, cantidad: nuevaCantidad };
+    this.actualizar(actualizados);
+    return true;
+  }
+
+  quitar(productoId: number, varianteId: number | null = null): void {
+    this.actualizar(
+      this.itemsSignal().filter(
+        (item) => item.producto.id !== productoId || (item.variante?.id ?? null) !== varianteId,
+      ),
+    );
+  }
+
+  vaciar(): void {
+    this.actualizar([]);
+  }
+
+  private actualizar(items: ItemCarrito[]): void {
+    this.itemsSignal.set(items);
+    this.guardarCarrito(items);
+  }
+
+  private copiarVariante(variante: VarianteParaAgregarCarrito): VarianteCarrito {
+    return {
+      id: variante.id,
+      sku: variante.sku,
+      nombre: variante.nombre,
+      atributos: { ...variante.atributos },
+    };
+  }
+
+  private leerCarrito(): ItemCarrito[] {
+    try {
+      if (typeof localStorage === 'undefined') return [];
+      const contenido: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]');
+      if (!Array.isArray(contenido)) return [];
+      return contenido.map((item: unknown) => normalizarItem(item)).filter(
+        (item: ItemCarrito | null): item is ItemCarrito => item !== null,
+      );
+    } catch {
+      return [];
+    }
+  }
+
+  private guardarCarrito(items: ItemCarrito[]): void {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      }
+    } catch {
+      // El carrito sigue funcionando en memoria si el navegador bloquea el almacenamiento.
+    }
+  }
+}
+
+function normalizarItem(valor: unknown): ItemCarrito | null {
+  if (!valor || typeof valor !== 'object') return null;
+
+  const registro = valor as Record<string, unknown>;
+  const cantidad = Number(registro['cantidad']);
+  const precioUnitario = String(registro['precioUnitario'] ?? registro['precio'] ?? '');
+  if (!Number.isInteger(cantidad) || cantidad < 1 || !Number.isFinite(Number(precioUnitario))) {
+    return null;
+  }
+
+  const productoAntiguo = Number(registro['productoId']);
+  const productoGuardado = registro['producto'];
+  if (productoGuardado && typeof productoGuardado === 'object') {
+    const producto = productoGuardado as Record<string, unknown>;
+    const id = Number(producto['id']);
+    if (!Number.isInteger(id) || id < 1) return null;
+
+    const variante = normalizarVariante(registro['variante']);
+    return {
+      producto: {
+        id,
+        sku: String(producto['sku'] ?? ''),
+        nombre: String(producto['nombre'] ?? ''),
+        slug: String(producto['slug'] ?? ''),
+        imagen: typeof producto['imagen'] === 'string' ? producto['imagen'] : null,
+        tipoEntrega: producto['tipoEntrega'] === 'digital' ? 'digital' : 'fisico',
+        modoInventario: producto['modoInventario'] === 'variantes' ? 'variantes' : 'simple',
+      },
+      variante,
+      precioUnitario,
+      cantidad,
+      stockMaximo: normalizarStock(registro['stockMaximo']),
+    };
+  }
+
+  // Adapta el formato plano anterior para no perder carritos ya guardados.
+  if (!Number.isInteger(productoAntiguo) || productoAntiguo < 1) return null;
+  const varianteId =
+    registro['varianteId'] === null || registro['varianteId'] === undefined
+      ? null
+      : Number(registro['varianteId']);
+  const varianteNombre = registro['variante'];
+  return {
+    producto: {
+      id: productoAntiguo,
+      sku: '',
+      nombre: String(registro['nombre'] ?? ''),
+      slug: '',
+      imagen: typeof registro['imagen'] === 'string' ? registro['imagen'] : null,
+      tipoEntrega: 'fisico',
+      modoInventario: varianteId !== null && Number.isInteger(varianteId) ? 'variantes' : 'simple',
+    },
+    variante:
+      varianteId !== null && Number.isInteger(varianteId) && varianteId > 0
+        ? { id: varianteId, sku: '', nombre: String(varianteNombre ?? ''), atributos: {} }
+        : null,
+    precioUnitario,
+    cantidad,
+    stockMaximo: normalizarStock(registro['stockMaximo']),
+  };
+}
+
+function normalizarVariante(valor: unknown): VarianteCarrito | null {
+  if (!valor || typeof valor !== 'object') return null;
+  const variante = valor as Record<string, unknown>;
+  const id = Number(variante['id']);
+  if (!Number.isInteger(id) || id < 1) return null;
+  const atributos = variante['atributos'];
+
+  return {
+    id,
+    sku: String(variante['sku'] ?? ''),
+    nombre: String(variante['nombre'] ?? ''),
+    atributos:
+      atributos && typeof atributos === 'object' && !Array.isArray(atributos)
+        ? (atributos as Record<string, unknown>)
+        : {},
+  };
+}
+
+function normalizarStock(valor: unknown): number | null {
+  if (valor === null || valor === undefined) return null;
+  const stock = Number(valor);
+  return Number.isInteger(stock) && stock >= 0 ? stock : null;
+}
+
+function centavos(precio: string): number {
+  const [entero = '0', decimal = ''] = precio.split('.');
+  const centavos = Number(entero) * 100 + Number((decimal + '00').slice(0, 2));
+  return Number.isSafeInteger(centavos) && centavos >= 0 ? centavos : 0;
+}
+
+function formatearPrecio(valorEnCentavos: number): string {
+  const entero = Math.floor(valorEnCentavos / 100);
+  const decimal = String(valorEnCentavos % 100).padStart(2, '0');
+  return `${entero}.${decimal}`;
+}

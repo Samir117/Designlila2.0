@@ -1,0 +1,49 @@
+export interface ProductoCarrito {
+  id: number;
+  sku: string;
+  nombre: string;
+  slug: string;
+  imagen: string | null;
+  tipoEntrega: 'fisico' | 'digital';
+  modoInventario: 'simple' | 'variantes';
+}
+
+export interface VarianteCarrito {
+  id: number;
+  sku: string;
+  nombre: string;
+  atributos: Record<string, unknown>;
+}
+
+/** Datos mínimos que necesita el carrito para conservar un producto elegido. */
+export interface ProductoParaAgregarCarrito {
+  id: number;
+  sku: string;
+  nombre: string;
+  slug: string;
+  precio: string;
+  precio_oferta: string | null;
+  tipo_entrega: 'fisico' | 'digital';
+  modo_inventario: 'simple' | 'variantes';
+  stock: number | null;
+  images: Array<{ ruta: string; es_principal: number }>;
+}
+
+export interface VarianteParaAgregarCarrito extends VarianteCarrito {
+  precio: string;
+  stock: number | null;
+}
+
+/** Datos de compra conservados como una línea del carrito. */
+export interface ItemCarrito {
+  producto: ProductoCarrito;
+  variante: VarianteCarrito | null;
+  precioUnitario: string;
+  cantidad: number;
+  stockMaximo: number | null;
+}
+
+/** Línea lista para presentar, con el subtotal calculado. */
+export interface LineaCarrito extends ItemCarrito {
+  subtotal: string;
+}

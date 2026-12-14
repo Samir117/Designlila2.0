@@ -22,6 +22,10 @@ import {
   type AppSelectOption,
 } from '../../../../shared/components/atoms/app-select/app-select.component';
 import { MonedaPipe } from '../../../../shared/pipes/moneda.pipe';
+import { CarritoService } from '../../carrito/services/carrito.service';
+import { AppAlertService } from '../../../../shared/services/app-alert.service';
+import { RelatedProductsComponent } from '../../products/components/related-products/related-products.component';
+
 @Component({
   selector: 'app-productos-page',
   templateUrl: './productos-page.html',
@@ -32,6 +36,7 @@ import { MonedaPipe } from '../../../../shared/pipes/moneda.pipe';
     AppBadgeComponent,
     AppSelectComponent,
     ReactiveFormsModule,
+    RelatedProductsComponent,
   ],
 })
 export class ProductosPage implements OnInit {
@@ -41,6 +46,9 @@ export class ProductosPage implements OnInit {
   protected readonly error = signal<string | null>(null);
   protected readonly varianteControl = new FormControl('', { nonNullable: true });
   protected readonly varianteSeleccionadaId = signal<number | null>(null);
+  protected readonly cantidad = signal(1);
+  protected readonly carrito = inject(CarritoService);
+  private readonly alerts = inject(AppAlertService);
   protected readonly opcionesVariantes = computed<readonly AppSelectOption[]>(() =>
     (this.producto()?.variants ?? []).map((variante) => {
       const atributos = Object.entries(variante.atributos)
@@ -76,6 +84,7 @@ export class ProductosPage implements OnInit {
       .subscribe((value) => {
         const id = Number(value);
         this.varianteSeleccionadaId.set(Number.isFinite(id) && id > 0 ? id : null);
+        this.ajustarCantidadAlStock();
       });
 
     if (!isPlatformBrowser(this.platformId)) return;
@@ -89,6 +98,7 @@ export class ProductosPage implements OnInit {
           this.imagenSeleccionada.set(null);
           this.varianteControl.setValue('');
           this.varianteSeleccionadaId.set(null);
+          this.cantidad.set(1);
           this.error.set(null);
 
           if (!slug) {
@@ -122,5 +132,50 @@ export class ProductosPage implements OnInit {
 
   protected seleccionarImagen(imagen: ImagenProductoPublico): void {
     this.imagenSeleccionada.set(imagen);
+  }
+
+  protected cambiarCantidad(delta: number): void {
+    this.cantidad.update((actual) => {
+      const siguiente = Math.max(1, actual + delta);
+      const stock = this.stockDisponible();
+      return stock === null ? siguiente : Math.min(stock, siguiente);
+    });
+  }
+
+  protected agregarAlCarrito(): void {
+    const producto = this.producto();
+    if (!producto || !this.puedeAgregar()) return;
+
+    const agregado = this.carrito.agregar(producto, this.cantidad(), this.varianteSeleccionada());
+    if (agregado) {
+      this.alerts.success('Producto añadido al carrito.');
+    } else {
+      this.alerts.info('Ya agregaste todo el stock disponible de este producto.');
+    }
+  }
+
+  protected readonly stockDisponible = computed<number | null>(() => {
+    const producto = this.producto();
+    if (!producto) return 1;
+    if (producto.modo_inventario === 'variantes') return this.varianteSeleccionada()?.stock ?? 0;
+    return producto.stock;
+  });
+  protected readonly puedeAgregar = computed(() => {
+    const producto = this.producto();
+    const stock = this.stockDisponible();
+    return (
+      !!producto &&
+      (stock === null || stock > 0) &&
+      (producto.modo_inventario !== 'variantes' || !!this.varianteSeleccionada())
+    );
+  });
+
+  private ajustarCantidadAlStock(): void {
+    const stock = this.stockDisponible();
+    if (stock !== null && stock > 0) {
+      this.cantidad.update((actual) => Math.min(actual, stock));
+    } else if (stock === 0) {
+      this.cantidad.set(1);
+    }
   }
 }

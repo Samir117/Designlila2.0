@@ -42,6 +42,7 @@ export interface VarianteProductoPublico {
   nombre: string;
   atributos: Record<string, unknown>;
   precio: string;
+  stock: number | null;
   in_stock: number;
 }
 
@@ -65,6 +66,7 @@ export interface ProductoDetallePublico {
   modo_inventario: ModoInventarioProductoPublico;
   tipo_entrega: TipoEntregaProductoPublico;
   created_at: string;
+  stock: number | null;
   in_stock: number;
   images: ImagenProductoPublico[];
   variants: VarianteProductoPublico[];

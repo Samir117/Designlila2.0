@@ -1239,7 +1239,7 @@
         ],
         "summary": "Crear producto",
         "operationId": "createProduct",
-        "description": "Permiso requerido: productos.crear. El stock inicial debe registrarse después mediante ajustes de inventario.",
+        "description": "Permiso requerido: productos.crear. stock establece las unidades disponibles; el stock de cada variante se envía en variants[].stock. Los cambios registran movimientos de inventario.",
         "security": [
           {
             "csrfToken": []
@@ -1336,7 +1336,7 @@
         ],
         "summary": "Actualizar producto",
         "operationId": "updateProduct",
-        "description": "Permiso requerido: productos.editar. El modo de inventario no se puede cambiar después de crear el producto; los cambios de stock se hacen por el endpoint de ajustes.",
+        "description": "Permiso requerido: productos.editar. El modo de inventario no se puede cambiar después de crear el producto. stock y variants[].stock actualizan las unidades disponibles y registran movimientos de inventario.",
         "security": [
           {
             "csrfToken": []
@@ -3969,11 +3969,7 @@
           "stock": {
             "type": "integer",
             "minimum": 0,
-            "description": "Solo para variantes nuevas; cambios posteriores deben hacerse mediante ajustes."
-          },
-          "minimum_stock": {
-            "type": "integer",
-            "minimum": 0
+            "description": "Unidades disponibles de la variante. Se puede actualizar al editar el producto."
           }
         },
         "required": [
@@ -4058,12 +4054,8 @@
           "stock": {
             "type": "integer",
             "minimum": 0,
-            "default": 0
-          },
-          "minimum_stock": {
-            "type": "integer",
-            "minimum": 0,
-            "default": 0
+            "default": 0,
+            "description": "Unidades disponibles del producto simple."
           },
           "weight": {
             "type": [
@@ -5320,7 +5312,11 @@
             "type": "integer"
           },
           "stock": {
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Unidades disponibles; null cuando no se controla inventario."
           },
           "stock_minimo": {
             "type": "integer"
@@ -5335,6 +5331,7 @@
           "nombre",
           "atributos",
           "precio",
+          "stock",
           "in_stock"
         ]
       },
@@ -5701,6 +5698,13 @@
           "created_at": {
             "type": "string"
           },
+          "stock": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Unidades disponibles del producto simple; null cuando no se controla inventario."
+          },
           "in_stock": {
             "type": "integer"
           },
@@ -5727,6 +5731,7 @@
           "destacado",
           "modo_inventario",
           "tipo_entrega",
+          "stock",
           "in_stock",
           "images",
           "variants",

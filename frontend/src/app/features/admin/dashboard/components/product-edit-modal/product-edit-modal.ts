@@ -48,7 +48,6 @@ type VarianteForm = FormGroup<{
   name: FormControl<string>;
   price: FormControl<string>;
   stock: FormControl<number>;
-  minimumStock: FormControl<string>;
   attributes: FormArray<VarianteAtributoForm>;
 }>;
 
@@ -82,10 +81,6 @@ function crearVarianteForm(variant?: ProductoVarianteGuardada): VarianteForm {
       validators: [Validators.pattern(/^(0|[1-9][0-9]{0,9})(\.[0-9]{1,2})?$/)],
     }),
     stock: new FormControl(variant?.stock ?? variant?.in_stock ?? 0, { nonNullable: true }),
-    minimumStock: new FormControl(String(variant?.stock ?? 0), {
-      nonNullable: true,
-      validators: [Validators.pattern(/^\d+$/)],
-    }),
     attributes: new FormArray(attributes),
   });
 }
@@ -293,7 +288,7 @@ export class ProductEditModal {
     const value = this.form.getRawValue();
     const variants =
       current.modo_inventario === 'variantes'
-        ? this.crearPayloadVariantes(value.stock_control)
+        ? this.crearPayloadVariantes()
         : null;
     if (current.modo_inventario === 'variantes' && variants === null) return;
 
@@ -307,13 +302,10 @@ export class ProductEditModal {
       price: value.price.trim(),
       sale_price: value.sale_price.trim() || null,
       stock_control: current.tipo_entrega === 'digital' ? false : value.stock_control,
-      stock: current.stock,
-      minimum_stock:
-        !value.stock_control ||
-        current.modo_inventario === 'variantes' ||
-        current.tipo_entrega === 'digital'
-          ? 0
-          : Number(value.stock || 0),
+      stock:
+        current.modo_inventario === 'simple' && current.tipo_entrega === 'fisico'
+          ? Number(value.stock || 0)
+          : 0,
       weight: value.weight.trim() || null,
       meta_title: value.meta_title.trim() || null,
       meta_description: value.meta_description.trim() || null,
@@ -405,7 +397,7 @@ export class ProductEditModal {
       });
   }
 
-  private crearPayloadVariantes(stockControl: boolean): ProductoVarianteInput[] | null {
+  private crearPayloadVariantes(): ProductoVarianteInput[] | null {
     if (this.variants.length === 0) {
       this.variantError.set('El producto debe tener al menos una variante activa.');
       return null;
@@ -436,8 +428,7 @@ export class ProductEditModal {
         name: variant.controls.name.value.trim(),
         attributes,
         price: variant.controls.price.value.trim() || null,
-        ...(id === null ? { stock: 0 } : {}),
-        minimum_stock: stockControl ? Number(variant.controls.minimumStock.value || 0) : 0,
+        stock: Number(variant.controls.stock.value || 0),
       });
     }
     return variants;
@@ -457,9 +448,9 @@ export class ProductEditModal {
       stockControlDisponible && product?.modo_inventario === 'variantes';
     this.variants.controls.forEach((variant) => {
       if (controlaStockVariantes) {
-        variant.controls.minimumStock.enable({ emitEvent: false });
+        variant.controls.stock.enable({ emitEvent: false });
       } else {
-        variant.controls.minimumStock.disable({ emitEvent: false });
+        variant.controls.stock.disable({ emitEvent: false });
       }
     });
   }

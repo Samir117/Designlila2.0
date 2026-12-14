@@ -103,6 +103,7 @@ final class CatalogService
                        p.descripcion, p.descripcion_corta, p.precio, p.precio_oferta,
                        p.controlar_stock, p.peso, p.meta_title, p.meta_description,
                        p.destacado, p.modo_inventario, p.tipo_entrega, p.created_at,
+                       CASE WHEN p.controlar_stock = 0 THEN NULL ELSE p.stock END AS stock,
                        CASE WHEN p.controlar_stock = 0 THEN 1
                             WHEN p.modo_inventario = \'simple\' THEN (p.stock > 0)
                             ELSE EXISTS (
@@ -135,6 +136,7 @@ final class CatalogService
         if ($product['modo_inventario'] === 'variantes') {
             $variants = Connection::get()->prepare(
                 'SELECT pv.id, pv.sku, pv.nombre, pv.atributos, pv.precio,
+                        CASE WHEN p.controlar_stock = 0 THEN NULL ELSE pv.stock END AS stock,
                         CASE WHEN p.controlar_stock = 0 OR pv.stock > 0 THEN 1 ELSE 0 END AS in_stock
                  FROM producto_variantes pv
                  JOIN productos p ON p.id = pv.producto_id
@@ -255,7 +257,7 @@ final class CatalogService
     }
 
     /** @return array<string, mixed> */
-    public static function saveProduct(array $input, ?int $id = null): array
+    public static function saveProduct(array $input, int $userId, ?int $id = null): array
     {
         $pdo = Connection::get();
         $removedImageUrls = [];
@@ -332,13 +334,9 @@ final class CatalogService
                 throw new HttpException('Digital products cannot control stock.', 422);
             }
             $stock = Input::integer($data + ['stock' => 0], 'stock', 0, 4294967295);
-            if ($existing === null && $stock !== 0) {
-                throw new HttpException('Set initial stock through the inventory adjustment endpoint.', 422);
+            if ($deliveryType === 'digital') {
+                $stock = 0;
             }
-            if ($existing !== null && array_key_exists('stock', $input) && $stock !== (int) $existing['stock']) {
-                throw new HttpException('Stock must be changed through the inventory adjustment endpoint.', 422);
-            }
-            $minimumStock = Input::integer($data + ['minimum_stock' => 0], 'minimum_stock', 0, 4294967295);
             $weight = self::decimal($data['weight'] ?? null, 'weight', 3, true);
             $metaTitle = Input::string($data, 'meta_title', 255, false);
             $metaDescription = Input::string($data, 'meta_description', 320, false);
@@ -347,7 +345,7 @@ final class CatalogService
             if (!in_array($mode, ['simple', 'variantes'], true)) {
                 throw new HttpException('Invalid inventory mode.', 422);
             }
-            if ($mode === 'variantes' && array_key_exists('stock', $data) && (int) $data['stock'] !== 0) {
+            if ($mode === 'variantes' && $stock !== 0) {
                 throw new HttpException('Variant products cannot store stock on the parent product.', 422);
             }
 
@@ -362,7 +360,7 @@ final class CatalogService
                 'sale_price' => $salePrice === null ? null : Input::moneyFromCents($salePrice),
                 'stock_control' => (int) $stockControl,
                 'stock' => $mode === 'variantes' ? 0 : $stock,
-                'minimum_stock' => $mode === 'variantes' || $deliveryType === 'digital' ? 0 : $minimumStock,
+                'minimum_stock' => 0,
                 'weight' => $weight,
                 'meta_title' => $metaTitle,
                 'meta_description' => $metaDescription,
@@ -396,6 +394,13 @@ final class CatalogService
                 $statement->execute($values);
             }
 
+            if ($mode === 'simple') {
+                $oldStock = $existing === null ? 0 : (int) $existing['stock'];
+                if ($oldStock !== $stock) {
+                    self::recordProductStockMovement($pdo, $id, $userId, $oldStock, $stock);
+                }
+            }
+
             if (isset($input['images'])) {
                 $previousImages = [];
                 if ($existing !== null) {
@@ -416,7 +421,7 @@ final class CatalogService
                 if ($mode !== 'variantes') {
                     throw new HttpException('Only variant products may contain variants.', 422);
                 }
-                self::saveProductVariants($pdo, $id, $input['variants'], $existing !== null);
+                self::saveProductVariants($pdo, $id, $input['variants'], $existing !== null, $userId);
             } elseif ($mode === 'variantes' && $existing === null) {
                 throw new HttpException('Variant products require at least one variant.', 422);
             }
@@ -566,7 +571,7 @@ final class CatalogService
         }
     }
 
-    private static function saveProductVariants(PDO $pdo, int $productId, mixed $variants, bool $updating): void
+    private static function saveProductVariants(PDO $pdo, int $productId, mixed $variants, bool $updating, int $userId): void
     {
         if (!is_array($variants) || !array_is_list($variants) || count($variants) < 1 || count($variants) > 100) {
             throw new HttpException('Variants must be a list of 1 to 100 records.', 422);
@@ -591,7 +596,7 @@ final class CatalogService
         );
         $update = $pdo->prepare(
             'UPDATE producto_variantes SET sku = :sku, nombre = :name, atributos = :attributes,
-             precio = :price, stock_minimo = :minimum_stock, estado = 1
+             precio = :price, stock = :stock, stock_minimo = 0, estado = 1
              WHERE id = :id AND producto_id = :product_id'
         );
 
@@ -617,23 +622,24 @@ final class CatalogService
                 'attributes' => json_encode($attributes, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
                 'price' => $price === null ? null : Input::moneyFromCents($price),
             ];
-            $minimumStock = Input::integer($variant + ['minimum_stock' => 0], 'minimum_stock', 0, 4294967295);
             if (isset($variant['id'])) {
                 $variantId = Input::id($variant, 'id');
                 if (!$updating || !in_array($variantId, $existingIds, true) || isset($seenIds[$variantId])) {
                     throw new HttpException('Variant id does not belong to this product.', 422);
                 }
-                if (isset($variant['stock']) && Input::integer($variant, 'stock', 0, 4294967295) !== $existingStocks[$variantId]) {
-                    throw new HttpException('Variant stock must be changed through the inventory adjustment endpoint.', 422);
-                }
+                $newStock = Input::integer($variant + ['stock' => $existingStocks[$variantId]], 'stock', 0, 4294967295);
                 $seenIds[$variantId] = true;
-                $update->execute($values + ['minimum_stock' => $minimumStock, 'id' => $variantId]);
+                $update->execute($values + ['stock' => $newStock, 'id' => $variantId, 'product_id' => $productId]);
+                if ($newStock !== $existingStocks[$variantId]) {
+                    self::recordVariantStockMovement($pdo, $productId, $variantId, $userId, $existingStocks[$variantId], $newStock);
+                }
             } else {
                 $initialStock = Input::integer($variant + ['stock' => 0], 'stock', 0, 4294967295);
-                if ($initialStock !== 0) {
-                    throw new HttpException('Set initial variant stock through the inventory adjustment endpoint.', 422);
+                $insert->execute($values + ['stock' => $initialStock, 'minimum_stock' => 0]);
+                $variantId = (int) $pdo->lastInsertId();
+                if ($initialStock > 0) {
+                    self::recordVariantStockMovement($pdo, $productId, $variantId, $userId, 0, $initialStock);
                 }
-                $insert->execute($values + ['stock' => 0, 'minimum_stock' => $minimumStock]);
             }
         }
 
@@ -654,6 +660,41 @@ final class CatalogService
                 $statement->execute($parameters);
             }
         }
+    }
+
+    private static function recordProductStockMovement(PDO $pdo, int $productId, int $userId, int $oldStock, int $newStock): void
+    {
+        $statement = $pdo->prepare(
+            'INSERT INTO movimientos_inventario
+             (producto_id, variante_id, usuario_id, tipo, cantidad, stock_anterior, stock_nuevo, observaciones)
+             VALUES (:product_id, NULL, :user_id, \'ajuste\', :quantity, :old_stock, :new_stock, :notes)'
+        );
+        $statement->execute([
+            'product_id' => $productId,
+            'user_id' => $userId,
+            'quantity' => abs($newStock - $oldStock),
+            'old_stock' => $oldStock,
+            'new_stock' => $newStock,
+            'notes' => 'Stock actualizado desde el formulario de producto.',
+        ]);
+    }
+
+    private static function recordVariantStockMovement(PDO $pdo, int $productId, int $variantId, int $userId, int $oldStock, int $newStock): void
+    {
+        $statement = $pdo->prepare(
+            'INSERT INTO movimientos_inventario
+             (producto_id, variante_id, usuario_id, tipo, cantidad, stock_anterior, stock_nuevo, observaciones)
+             VALUES (:product_id, :variant_id, :user_id, \'ajuste\', :quantity, :old_stock, :new_stock, :notes)'
+        );
+        $statement->execute([
+            'product_id' => $productId,
+            'variant_id' => $variantId,
+            'user_id' => $userId,
+            'quantity' => abs($newStock - $oldStock),
+            'old_stock' => $oldStock,
+            'new_stock' => $newStock,
+            'notes' => 'Stock de variante actualizado desde el formulario de producto.',
+        ]);
     }
 
     private static function slug(string $slug): string

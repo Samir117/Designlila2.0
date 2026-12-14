@@ -39,7 +39,7 @@ type VarianteForm = FormGroup<{
   attributeName: FormControl<string>;
   attributeValue: FormControl<string>;
   price: FormControl<string>;
-  minimumStock: FormControl<string>;
+  stock: FormControl<string>;
 }>;
 
 function crearFormularioVariante(): VarianteForm {
@@ -58,7 +58,7 @@ function crearFormularioVariante(): VarianteForm {
       nonNullable: true,
       validators: [Validators.pattern(/^(0|[1-9][0-9]{0,9})(\.[0-9]{1,2})?$/)],
     }),
-    minimumStock: new FormControl('0', {
+    stock: new FormControl('0', {
       nonNullable: true,
       validators: [Validators.pattern(/^\d+$/)],
     }),
@@ -251,8 +251,7 @@ export class NuevoProductoModal {
         name: item.name.trim(),
         attributes,
         price: item.price.trim() || null,
-        stock: 0,
-        minimum_stock: value.stock_control ? Number(item.minimumStock || 0) : 0,
+        stock: value.stock_control ? Number(item.stock || 0) : 0,
       };
     });
 
@@ -266,13 +265,10 @@ export class NuevoProductoModal {
       short_description: value.short_description.trim() || null,
       sale_price: value.sale_price.trim() || null,
       stock_control: value.delivery_type === 'digital' ? false : value.stock_control,
-      stock: 0,
-      minimum_stock:
-        !value.stock_control ||
-        value.inventory_mode === 'variantes' ||
-        value.delivery_type === 'digital'
-          ? 0
-          : Number(value.stock || 0),
+      stock:
+        value.stock_control && value.inventory_mode === 'simple' && value.delivery_type === 'fisico'
+          ? Number(value.stock || 0)
+          : 0,
       weight: value.weight.trim() || null,
       meta_title: value.meta_title.trim() || null,
       meta_description: value.meta_description.trim() || null,
@@ -350,9 +346,9 @@ export class NuevoProductoModal {
       stockControlDisponible && this.form.controls.inventory_mode.value === 'variantes';
     this.variants.controls.forEach((variant) => {
       if (controlaStockVariantes) {
-        variant.controls.minimumStock.enable({ emitEvent: false });
+        variant.controls.stock.enable({ emitEvent: false });
       } else {
-        variant.controls.minimumStock.disable({ emitEvent: false });
+        variant.controls.stock.disable({ emitEvent: false });
       }
     });
   }

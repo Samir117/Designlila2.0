@@ -58,7 +58,7 @@
       form.controls.stock_control.value ) {
       <app-input
         id="edit-product-minimum-stock"
-        label="Stock"
+        label="stock minimo"
         type="number"
         formControlName="stock"
         [min]="'0'"
@@ -174,7 +174,7 @@
               type="number"
               formControlName="stock"
               [min]="'0'"
-              [validationControl]="variant.controls.minimumStock"
+              [validationControl]="variant.controls.stock"
             />
             }
           </div>

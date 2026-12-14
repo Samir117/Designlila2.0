@@ -20,9 +20,8 @@ export interface ProductoVarianteInput {
   /** Por ejemplo: { talla: 'M', color: 'Lila' }. */
   attributes?: Record<string, unknown>;
   price?: MontoProductoInput | null;
-  /** El stock inicial se administra por el endpoint de ajustes de inventario. */
+  /** Unidades disponibles para la venta de esta variante. */
   stock?: number;
-  minimum_stock?: number;
 }
 
 /** Cuerpo aceptado por POST /api/v1/admin/products. */
@@ -37,7 +36,6 @@ export interface ProductoCreacion {
   sale_price?: MontoProductoInput | null;
   stock_control?: boolean;
   stock?: number;
-  minimum_stock?: number;
   weight?: string | number | null;
   meta_title?: string | null;
   meta_description?: string | null;

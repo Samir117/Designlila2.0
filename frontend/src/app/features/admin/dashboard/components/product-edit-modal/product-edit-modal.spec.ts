@@ -122,7 +122,7 @@ describe('ProductEditModal', () => {
     expect(attributeValueInput?.value).toBe('Lila');
   });
 
-  it('submits existing variant IDs without changing their inventory stock', async () => {
+  it('submits existing variant IDs with their available stock', async () => {
     const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     fixture.detectChanges();
@@ -137,28 +137,28 @@ describe('ProductEditModal', () => {
             sku: 'CAM-001-M',
             name: 'Talla M',
             attributes: { talla: 'M', color: 'Lila' },
-            minimum_stock: 1,
+            stock: 4,
           }),
         ],
       }),
     );
-    expect(productsService.editarProducto.mock.calls[0][1].variants[0]).not.toHaveProperty('stock');
+    expect(productsService.editarProducto.mock.calls[0][1].variants[0]).not.toHaveProperty('minimum_stock');
   });
 
-  it('hides minimum-stock fields and clears thresholds when stock control is disabled', async () => {
+  it('preserves variant stock when stock control is disabled', async () => {
     const stockControl = fixture.nativeElement.querySelector(
       '.product-edit-modal__toggles .app-toggle__switch',
     ) as HTMLButtonElement;
     stockControl.click();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('#edit-variant-minimum-stock-0')).toBeNull();
+    expect(fixture.nativeElement.querySelector('#edit-variant-stock-0')).toBeNull();
 
     const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     fixture.detectChanges();
     await fixture.whenStable();
 
-    expect(productsService.editarProducto.mock.calls[0][1].variants[0].minimum_stock).toBe(0);
+    expect(productsService.editarProducto.mock.calls[0][1].variants[0].stock).toBe(4);
   });
 });

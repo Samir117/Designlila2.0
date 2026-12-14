@@ -24,6 +24,11 @@ export const storefrontRoutes: Routes = [
           ),
       },
       {
+        path: 'carrito',
+        loadComponent: () =>
+          import('./carrito/pages/carrito.page').then((module) => module.CarritoPage),
+      },
+      {
         path: 'blog',
         loadComponent: () => import('./blog/blog-page/blog-page').then((module) => module.BlogPage),
       },

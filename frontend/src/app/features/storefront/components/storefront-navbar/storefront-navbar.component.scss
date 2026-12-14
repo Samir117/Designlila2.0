@@ -19,6 +19,52 @@
   gap: 2rem;
 }
 
+.cart-nav-item {
+  display: flex;
+  align-items: center;
+}
+
+.cart-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  color: var(--palette-purple);
+  text-decoration: none;
+}
+
+.cart-link app-icon {
+  display: flex;
+}
+
+.cart-link:focus-visible {
+  outline: 3px solid var(--palette-purple);
+  outline-offset: 3px;
+  border-radius: 0.35rem;
+}
+
+.cart-badge {
+  position: absolute;
+  top: -0.15rem;
+  right: -0.25rem;
+  z-index: 2;
+  display: grid;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  padding-inline: 0.25rem;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--palette-purple);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
 .contenedor {
   min-width: 0;
   margin-top: 1.5rem;
@@ -60,7 +106,6 @@
 
 .nav-links a {
   position: relative;
-  display: inline-block;
   color: inherit;
   text-decoration: none;
   transition:

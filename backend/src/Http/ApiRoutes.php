@@ -178,13 +178,13 @@ final class ApiRoutes
         });
 
         $router->post('/api/v1/admin/products', static function () use ($authorize): never {
-            $authorize('productos.crear');
-            JsonResponse::success(CatalogService::saveProduct(Request::json()), 201);
+            $user = $authorize('productos.crear');
+            JsonResponse::success(CatalogService::saveProduct(Request::json(), (int) $user['id']), 201);
         });
 
         $router->put('/api/v1/admin/products/{id}', static function (array $params) use ($authorize): never {
-            $authorize('productos.editar');
-            JsonResponse::success(CatalogService::saveProduct(Request::json(), self::routeId($params)));
+            $user = $authorize('productos.editar');
+            JsonResponse::success(CatalogService::saveProduct(Request::json(), (int) $user['id'], self::routeId($params)));
         });
 
         $router->delete('/api/v1/admin/products/{id}', static function (array $params) use ($authorize): never {

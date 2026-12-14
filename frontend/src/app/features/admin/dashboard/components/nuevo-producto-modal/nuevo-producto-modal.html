@@ -106,7 +106,7 @@
     <section class="nuevo-producto__section" aria-labelledby="product-inventory-title">
       <div class="nuevo-producto__section-header">
         <h3 id="product-inventory-title">Inventario</h3>
-        <p>El stock inicial se registra después desde los ajustes de inventario.</p>
+        <p>Define aquí las unidades disponibles para la venta.</p>
       </div>
       <div class="nuevo-producto__grid nuevo-producto__grid--three">
         <app-select
@@ -118,7 +118,7 @@
         @if ( form.controls.inventory_mode.value === 'simple' && form.controls.stock_control.value
         && form.controls.delivery_type.value === 'fisico' ) {
         <app-input
-          id="product-minimum-stock"
+          id="product-stock"
           label="Stock"
           type="number"
           formControlName="stock"
@@ -193,12 +193,12 @@
             @if ( form.controls.stock_control.value && form.controls.delivery_type.value ===
             'fisico' ) {
             <app-input
-              [id]="'variant-minimum-stock-' + index"
+              [id]="'variant-stock-' + index"
               label="Stock"
               type="number"
               formControlName="stock"
               [min]="'0'"
-              [validationControl]="variant.controls.minimumStock"
+              [validationControl]="variant.controls.stock"
             />
             }
           </div>
