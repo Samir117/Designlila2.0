@@ -1,13 +1,7 @@
 import { Component, input } from '@angular/core';
 
 export type AppBadgeVariant =
-  | 'neutral'
-  | 'brand'
-  | 'item'
-  | 'success'
-  | 'warning'
-  | 'info'
-  | 'danger';
+  'neutral' | 'brand' | 'item' | 'success' | 'warning' | 'info' | 'lila' | 'danger';
 export type AppBadgeSize = 'small' | 'medium';
 export type AppBadgeAppearance = 'soft' | 'outline';
 

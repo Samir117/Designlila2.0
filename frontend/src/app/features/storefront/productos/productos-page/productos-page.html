@@ -1,1 +1,74 @@
-<p>productos-page works!</p>
+<div class="storefront-container contenedor-padre">
+  <div class="miagajas-pan"></div>
+  @if(cargando()){
+  <p>cargando productoss</p>
+  }@else if(error()){
+  <p role="alert">{{error()}}</p>
+  } @else if (producto(); as producto) {
+
+  <div class="izq">
+    <div class="contenedor-imagen_principal">
+      @if(imagenSeleccionada(); as imagen){
+      <img [src]="imagen.ruta" class="producto-galeria__principal" [alt]="producto.nombre" />
+      }@else{
+      <p class="imagen-sin-contenido">Este producto no tiene imágenes.</p>
+      }
+      <div class="pie-imagen">
+        <app-page-header
+          title=""
+          description="Imagenes de referencia · Personalización según el diseño elegido."
+        />
+      </div>
+    </div>
+
+    @if(producto.images.length>1){
+
+    <div class="miniaturas">
+      @for(imagen of producto.images; track imagen.id){
+      <button
+        type="button"
+        class="producto-galeria__boton"
+        [class.producto-galeria__boton--activo]="imagenSeleccionada()?.id === imagen.id"
+        [attr.aria-label]="'Mostrar imagen de ' + producto.nombre"
+        [attr.aria-pressed]="imagenSeleccionada()?.id === imagen.id"
+        (click)="seleccionarImagen(imagen)"
+      >
+        <img
+          [src]="imagen.ruta"
+          [alt]="imagen.texto_alternativo || producto.nombre"
+          loading="lazy"
+        />
+      </button>
+      }
+    </div>
+
+    }
+  </div>
+  <div class="der">
+    <app-badge label="Producto {{producto.tipo_entrega}}" variant="lila" />
+
+    <app-page-header title="{{producto.nombre}}" />
+
+    <app-page-header title="" description="{{producto.descripcion}}" />
+    <div class="precio">
+      <span>{{ precioActual() | moneda }}</span>
+      @if (!varianteSeleccionada() && producto.precio_oferta) {
+      <del>{{ producto.precio | moneda }}</del>
+      }
+    </div>
+
+    @if (producto.modo_inventario === 'variantes' && producto.variants.length > 0) {
+      <div class="producto-opciones">
+        <app-select
+          id="product-variant"
+          label="Opciones"
+          [labelHidden]="true"
+          placeholder="Opciones"
+          [options]="opcionesVariantes()"
+          [formControl]="varianteControl"
+        />
+      </div>
+    }
+  </div>
+  }
+</div>
