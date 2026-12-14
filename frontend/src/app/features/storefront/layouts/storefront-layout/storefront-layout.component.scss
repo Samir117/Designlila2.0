@@ -2,7 +2,11 @@
   display: block;
   min-height: 100vh;
 }
-
+.storefront-layout__navbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
 .storefront-layout {
   position: relative;
   display: flex;

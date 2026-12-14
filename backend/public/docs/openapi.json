@@ -3998,6 +3998,18 @@
             ],
             "minimum": 1
           },
+          "category_ids": {
+            "type": "array",
+            "description": "IDs de todas las categorías asignadas al producto.",
+            "items": {
+              "type": [
+                "integer",
+                "string"
+              ],
+              "minimum": 1
+            },
+            "uniqueItems": true
+          },
           "sku": {
             "type": "string",
             "maxLength": 80
@@ -5338,6 +5350,12 @@
               "null"
             ]
           },
+          "categoria_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
           "categoria": {
             "type": [
               "string",
@@ -5711,7 +5729,8 @@
           "tipo_entrega",
           "in_stock",
           "images",
-          "variants"
+          "variants",
+          "categoria_ids"
         ]
       },
       "AdminProductDetailData": {
@@ -5725,6 +5744,12 @@
               "integer",
               "null"
             ]
+          },
+          "categoria_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
           },
           "categoria": {
             "type": [
@@ -5849,7 +5874,8 @@
           "tipo_entrega",
           "images",
           "variants",
-          "digital_files"
+          "digital_files",
+          "categoria_ids"
         ]
       },
       "BlogSummary": {

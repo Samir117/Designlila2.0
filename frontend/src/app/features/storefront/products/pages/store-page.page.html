@@ -1,12 +1,53 @@
-<main class="store-page">
-  <div class="storefront-container store-header">
+<div class="store-page storefront-container">
+  <div class="store-banner">
     <app-page-header
       eyebrow="TIENDA"
       title=" Todo lo que hacemos, listo para personalizar"
       description="Productos físicos hechos para ti y recursos digitales para crear a tu ritmo.
 Encuentra todo en una sola tienda y reúne tus favoritos en un mismo carrito."
     />
-    <div class="container-button"></div>
+
+    <div class="store-end">
+      <app-button icon="phone" label="Cotiza Ahora"></app-button>
+    </div>
   </div>
-  <app-product-catalog (productSelected)="abrirProducto($event)" />
-</main>
+
+  <div class="contendor-productos">
+    <div class="productos-header">
+      <app-page-header
+        title="Todos los productos"
+        description="Una sola tienda. Dos formas de recibir lo que te inspira."
+      ></app-page-header>
+    </div>
+    <div class="contenedor-lista">
+      <app-product-catalog (productSelected)="abrirProducto($event)" />
+    </div>
+  </div>
+
+  <div class="contenedor-pasos">
+    <div class="header"><app-page-header title="Un pedido, cada entrega en su momento" /></div>
+    <div class="contenedor-body">
+      <div class="paso1">
+        <app-page-header
+          eyebrow="01 · Compra como invitado"
+          title=""
+          description="No necesitas una cuenta. Tu correo será el contacto para tu pedido y tus descargas."
+        />
+      </div>
+      <div class="paso2">
+        <app-page-header
+          eyebrow="02 · Paga y adjunta el comprobante"
+          title=""
+          description="Revisamos el reporte. Los archivos digitales se habilitan únicamente al aprobarlo."
+        />
+      </div>
+      <div class="paso3">
+        <app-page-header eyebrow="03 · Recibe tus productos" title="" />
+        <p class="paso3__description">
+          <a routerLink="/envios">Consulta aquí el envío físico</a>
+          . Recibe los enlaces digitales en tu correo tras aprobar el pago.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,63 @@
+<main class="category-page storefront-container" [attr.aria-busy]="cargando()">
+  <a class="category-page__back" [routerLink]="['/']" fragment="categorias">
+    <span aria-hidden="true">←</span>
+    Volver a categorías
+  </a>
+
+  @if (cargando()) {
+  <section class="category-page__hero category-page__hero--loading" aria-label="Cargando categoría">
+    <app-skeleton shape="rectangle" height="14rem" />
+    <div class="category-page__loading-copy">
+      <app-skeleton width="35%" />
+      <app-skeleton height="2.5rem" width="70%" />
+      <app-skeleton width="90%" />
+      <app-skeleton width="65%" />
+    </div>
+  </section>
+  } @else if (errorApi()) {
+  <div class="category-page__message">
+    <app-error-message [message]="errorApi()" />
+    <app-button label="Reintentar" size="small" variant="outline" (click)="reintentar()" />
+  </div>
+  } @else if (categoria(); as categoria) {
+  <section class="category-page__hero">
+    @if (categoria.imagen) {
+    <img
+      class="category-page__image"
+      [src]="categoria.imagen"
+      [alt]="'Productos de ' + categoria.nombre"
+      fetchpriority="high"
+    />
+    } @else {
+    <div class="category-page__image category-page__image--placeholder" aria-hidden="true"></div>
+    }
+
+    <div class="category-page__intro">
+      <app-page-header
+        eyebrow="CATEGORÍA"
+        [title]="categoria.nombre"
+        [description]="
+            categoria.descripcion || 'Explora los productos disponibles en esta categoría.'
+          "
+      />
+    </div>
+  </section>
+
+  <app-product-catalog
+    [categorySlug]="categoria.slug"
+    [categoryName]="categoria.nombre"
+    (productSelected)="abrirProducto($event)"
+  />
+  } @else {
+  <section class="category-page__not-found" role="status">
+    <app-page-header
+      eyebrow="CATEGORÍA"
+      title="No encontramos esta categoría"
+      description="Puede que ya no esté disponible o que el enlace haya cambiado."
+    />
+    <a class="category-page__back-link" [routerLink]="['/']" fragment="categorias">
+      Explorar categorías
+    </a>
+  </section>
+  }
+</main>

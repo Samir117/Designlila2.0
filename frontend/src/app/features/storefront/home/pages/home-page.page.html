@@ -17,7 +17,7 @@
       />
       <div class="banner-footer">
         <app-button label="Explorar productos"></app-button>
-        <app-button variant="outline" label="Conoce nuestras categorias"></app-button>
+        <app-button variant="outline" icon="phone" label="Cotiza ahora"></app-button>
       </div>
     </div>
   </section>
@@ -29,7 +29,7 @@
       title="Descubre nuestras categorías"
       description="Cada categoría responde a una necesidad distinta: organizar tu día, decorar una celebración o encontrar el regalo exacto."
     />
-    <app-button label="Ver todas las categorías"></app-button>
+    <app-button (click)="abrirCategorias()" label="Ver todas las categorías"></app-button>
   </div>
   <div class="categorias-grid">
     <app-category-grid />
@@ -150,7 +150,7 @@
     </div>
   </div>
 </div>
-<div class="">
+<div>
   <div class="storefront-container container-end">
     <app-page-header
       title="Cuéntanos qué tienes en mente"

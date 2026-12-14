@@ -19,20 +19,24 @@ export class ProductosPublicosService {
   }
 
   listarParaGaleria(): Observable<ProductoPublico[]> {
-    return this.api.get<ProductosPublicosPaginados>('/products?per_page=12').pipe(
-      map((response) =>
-        response.items
-          .filter((producto) => Boolean(producto.imagen?.trim()))
-          .slice(0, 4),
-      ),
-    );
+    return this.api
+      .get<ProductosPublicosPaginados>('/products?per_page=12')
+      .pipe(
+        map((response) =>
+          response.items.filter((producto) => Boolean(producto.imagen?.trim())).slice(0, 4),
+        ),
+      );
   }
 
   listarCatalogo(
     consulta: ConsultaCatalogoProductos,
   ): Observable<ProductosPublicosPaginados<ProductoCatalogoPublico>> {
+    const categoryQuery = consulta.category
+      ? `&category=${encodeURIComponent(consulta.category)}`
+      : '';
+
     return this.api.get<ProductosPublicosPaginados<ProductoCatalogoPublico>>(
-      `/products?page=${consulta.page}&per_page=${consulta.perPage}&sort=${consulta.sort}`,
+      `/products?page=${consulta.page}&per_page=${consulta.perPage}&sort=${consulta.sort}${categoryQuery}`,
     );
   }
 }

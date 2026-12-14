@@ -61,4 +61,23 @@ describe('StorePage', () => {
 
     expect(navigate).toHaveBeenCalledWith(['/productos', producto.slug]);
   });
+
+  it('prepara el enlace a la futura página de envíos', () => {
+    fixture = TestBed.createComponent(StorePage);
+    fixture.detectChanges();
+
+    const link = fixture.nativeElement.querySelector('.paso3__description a') as HTMLAnchorElement;
+
+    expect(link.textContent?.trim()).toBe('Consulta aquí el envío físico');
+    expect(link.getAttribute('href')).toBe('/envios');
+  });
+
+  it('centra el encabezado principal de la tienda', () => {
+    fixture = TestBed.createComponent(StorePage);
+    fixture.detectChanges();
+
+    expect(
+      fixture.nativeElement.querySelector('.store-header .page-header--centered'),
+    ).not.toBeNull();
+  });
 });

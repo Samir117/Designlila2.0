@@ -2,21 +2,25 @@ import { isPlatformBrowser } from '@angular/common';
 import {
   Component,
   DestroyRef,
+  OnChanges,
   OnInit,
   PLATFORM_ID,
+  SimpleChanges,
   computed,
   inject,
+  input,
   output,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { finalize } from 'rxjs';
+import { finalize, Subscription } from 'rxjs';
 import { MensajeErrorService } from '../../../../../core/api/mensaje-error.service';
 import { AppButtonComponent } from '../../../../../shared/components/atoms/app-button/app-button.component';
 import { AppSkeletonComponent } from '../../../../../shared/components/atoms/app-skeleton/app-skeleton.component';
 import { AppErrorMessageComponent } from '../../../../../shared/components/molecules/app-error-message/app-error-message.component';
 import { MonedaPipe } from '../../../../../shared/pipes/moneda.pipe';
 import type {
+  ConsultaCatalogoProductos,
   OrdenProductosPublicos,
   ProductoCatalogoPublico,
 } from '../../modelos/producto-publico.models';
@@ -34,8 +38,10 @@ interface OpcionOrdenCatalogo {
   templateUrl: './product-catalog.component.html',
   styleUrl: './product-catalog.component.scss',
 })
-export class ProductCatalogComponent implements OnInit {
+export class ProductCatalogComponent implements OnInit, OnChanges {
   readonly productSelected = output<ProductoCatalogoPublico>();
+  readonly categorySlug = input<string | null>(null);
+  readonly categoryName = input<string | null>(null);
 
   protected readonly productos = signal<ProductoCatalogoPublico[]>([]);
   protected readonly total = signal(0);
@@ -58,9 +64,17 @@ export class ProductCatalogComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly productosService = inject(ProductosPublicosService);
   private readonly mensajeError = inject(MensajeErrorService);
+  private catalogSubscription?: Subscription;
+  private loadMoreSubscription?: Subscription;
 
   ngOnInit(): void {
-    if (isPlatformBrowser(this.platformId)) {
+    if (isPlatformBrowser(this.platformId) && !this.categorySlug()) {
+      this.cargarProductos();
+    }
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['categorySlug'] && isPlatformBrowser(this.platformId)) {
       this.cargarProductos();
     }
   }
@@ -81,6 +95,8 @@ export class ProductCatalogComponent implements OnInit {
   }
 
   protected cargarProductos(orden: OrdenProductosPublicos = this.orden()): void {
+    this.catalogSubscription?.unsubscribe();
+    this.loadMoreSubscription?.unsubscribe();
     this.pagina.set(1);
     this.productos.set([]);
     this.total.set(0);
@@ -88,12 +104,8 @@ export class ProductCatalogComponent implements OnInit {
     this.errorApi.set(null);
     this.cargando.set(true);
 
-    this.productosService
-      .listarCatalogo({
-        page: 1,
-        perPage: this.productosPorPagina,
-        sort: orden,
-      })
+    this.catalogSubscription = this.productosService
+      .listarCatalogo(this.crearConsulta(1, orden))
       .pipe(
         finalize(() => this.cargando.set(false)),
         takeUntilDestroyed(this.destroyRef),
@@ -124,12 +136,8 @@ export class ProductCatalogComponent implements OnInit {
     this.errorApi.set(null);
     this.cargandoMas.set(true);
 
-    this.productosService
-      .listarCatalogo({
-        page: paginaSiguiente,
-        perPage: this.productosPorPagina,
-        sort: this.orden(),
-      })
+    this.loadMoreSubscription = this.productosService
+      .listarCatalogo(this.crearConsulta(paginaSiguiente, this.orden()))
       .pipe(
         finalize(() => this.cargandoMas.set(false)),
         takeUntilDestroyed(this.destroyRef),
@@ -150,5 +158,16 @@ export class ProductCatalogComponent implements OnInit {
             }),
           ),
       });
+  }
+
+  private crearConsulta(page: number, sort: OrdenProductosPublicos): ConsultaCatalogoProductos {
+    const category = this.categorySlug();
+
+    return {
+      page,
+      perPage: this.productosPorPagina,
+      sort,
+      ...(category ? { category } : {}),
+    };
   }
 }

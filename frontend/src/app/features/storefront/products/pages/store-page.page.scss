@@ -3,8 +3,68 @@
   background-color: #fff;
 }
 
+.store-banner {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--palette-lilac-light);
+  align-items: center;
+  justify-content: center;
+  padding-block: 2rem;
+  border-radius: 3rem;
+  margin-block: 5rem;
+  gap: 2rem;
+  justify-content: center;
+  app-page-header {
+    text-align: center;
+    width: 70%;
+  }
+}
+
+.contendor-productos {
+  display: flex;
+  flex-direction: column;
+  gap: 5rem;
+  margin-block-end: 10rem;
+}
+
+.store-end {
+  display: flex;
+}
 .store-page {
   padding-top: 7rem;
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+}
+
+.contenedor-pasos {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--palette-lilac-light);
+  padding-block: 3rem;
+  padding-inline: 3rem;
+  gap: 3rem;
+  margin-block: 8rem;
+  border-radius: 10px;
+}
+
+.contenedor-body {
+  display: grid;
+  gap: 3rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.paso3__description {
+  margin: var(--space-3) 0 0;
+  color: var(--color-muted);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.paso3__description a {
+  color: var(--palette-purple);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
 }
 
 @media (max-width: 760px) {

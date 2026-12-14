@@ -140,4 +140,19 @@ describe('ProductCatalogComponent', () => {
 
     expect(fixture.nativeElement.querySelector('.product-catalog__load-more')).toBeNull();
   });
+
+  it('filtra los productos por categoría y muestra su nombre', () => {
+    fixture = TestBed.createComponent(ProductCatalogComponent);
+    fixture.componentRef.setInput('categorySlug', 'agendas');
+    fixture.componentRef.setInput('categoryName', 'Agendas');
+    fixture.detectChanges();
+
+    expect(productosPublicos.listarCatalogo).toHaveBeenCalledWith({
+      page: 1,
+      perPage: 6,
+      sort: 'newest',
+      category: 'agendas',
+    });
+    expect(fixture.nativeElement.textContent).toContain('Productos de Agendas');
+  });
 });

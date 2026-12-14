@@ -73,4 +73,8 @@ export class HomePage {
   protected abrirProducto(producto: ProductoPublico): void {
     void this.router.navigate(['/productos', producto.slug]);
   }
+
+  protected abrirCategorias(): void {
+    void this.router.navigate(['/categorias']);
+  }
 }

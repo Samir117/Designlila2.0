@@ -3,6 +3,10 @@
   min-width: 0;
 }
 
+:host(.app-page-header--centered) {
+  width: 100%;
+}
+
 .page-header {
   display: flex;
   align-items: flex-end;
@@ -10,8 +14,19 @@
   gap: var(--space-5);
 }
 
+.page-header--centered {
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+}
+
 .page-header__copy {
   min-width: 0;
+}
+
+.page-header--centered .page-header__copy {
+  width: 100%;
 }
 
 .page-header__eyebrow {
@@ -42,7 +57,7 @@
 }
 
 @media (max-width: 42rem) {
-  .page-header {
+  .page-header:not(.page-header--centered) {
     align-items: flex-start;
     flex-direction: column;
     gap: var(--space-3);

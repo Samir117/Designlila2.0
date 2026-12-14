@@ -1,4 +1,4 @@
-<header class="page-header">
+<header class="page-header" [class.page-header--centered]="alignment() === 'center'">
   <div class="page-header__copy">
     @if (eyebrow()) {
       <p class="page-header__eyebrow">{{ eyebrow() }}</p>

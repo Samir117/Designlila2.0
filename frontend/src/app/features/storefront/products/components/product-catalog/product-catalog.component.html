@@ -5,7 +5,11 @@
         <p class="product-catalog__count">Cargando productos...</p>
       } @else {
         <p class="product-catalog__count">{{ total() }} productos</p>
-        <p class="product-catalog__availability">Productos de todas las categorías</p>
+        @if (categoryName(); as category) {
+          <p class="product-catalog__availability">Productos de {{ category }}</p>
+        } @else {
+          <p class="product-catalog__availability">Productos de todas las categorías</p>
+        }
       }
     </div>
 
