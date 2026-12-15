@@ -15,6 +15,11 @@ export type AppIconName = string;
 export class AppIconComponent {
   readonly name = input.required<AppIconName>();
   readonly size = input(24, { transform: numberAttribute });
+  readonly text = input('');
+  readonly description = input('');
+  readonly iconColor = input('');
+  readonly textColor = input('');
+  readonly descriptionColor = input('');
   protected readonly iconLoaded = signal(false);
   protected readonly iconLoadError = signal(false);
 

@@ -161,8 +161,8 @@
       description="Escríbenos con tu idea y la fecha en que la necesitas. Una vez agendado el pedido te mandamos el diseño lo apruebas y comenzamos la producción."
     />
     <div class="footer-end">
-      <app-button icon="phone" label="Cotiza por Whatsapp"></app-button>
-      <app-button label="Ver la tienda" variant="outline"></app-button>
+      <app-button (click)="contactar()" icon="phone" label="Cotiza por Whatsapp"></app-button>
+      <app-button (click)="abrirTienda()" label="Ver la tienda" variant="outline"></app-button>
     </div>
   </div>
 </div>

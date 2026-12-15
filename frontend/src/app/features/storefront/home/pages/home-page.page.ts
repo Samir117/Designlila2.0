@@ -12,6 +12,7 @@ import {
 } from '../../components/storefront-faq/storefront-faq.component';
 import { StorefrontProductGalleryComponent } from '../../components/storefront-product-gallery/storefront-product-gallery.component';
 import type { ProductoPublico } from '../../products/modelos/producto-publico.models';
+import { WhatsAppContactService } from '../../services/whatsapp-contact.service';
 
 @Component({
   selector: 'app-home-page',
@@ -31,6 +32,7 @@ import type { ProductoPublico } from '../../products/modelos/producto-publico.mo
 })
 export class HomePage {
   private readonly router = inject(Router);
+  private readonly whatsappContact = inject(WhatsAppContactService);
 
   protected readonly faqs: readonly StorefrontFaqItem[] = [
     {
@@ -76,5 +78,12 @@ export class HomePage {
 
   protected abrirCategorias(): void {
     void this.router.navigate(['/categorias']);
+  }
+  protected abrirTienda(): void {
+    void this.router.navigate(['/tienda']);
+  }
+
+  contactar(): void {
+    this.whatsappContact.contactar();
   }
 }

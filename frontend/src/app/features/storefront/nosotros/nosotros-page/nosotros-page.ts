@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { AppPageHeaderComponent } from '../../../../shared/components/organisms/app-page-header/app-page-header.component';
 import { AppButtonComponent } from '../../../../shared/components/atoms/app-button/app-button.component';
 import { Router } from '@angular/router';
@@ -6,6 +6,7 @@ import { AppIconComponent } from '../../../../shared/components/atoms/app-icon/a
 import { StorefrontProcessStepsComponent } from '../../components/storefront-process-steps/storefront-process-steps.component';
 import { BlogCardComponent } from '../../blog/components/blog-card/blog-card.component';
 import { BlogResumenPublico } from '../../blog/modelos/blog-publico.models';
+import { WhatsAppContactService } from '../../services/whatsapp-contact.service';
 @Component({
   selector: 'app-nosotros-page',
   imports: [
@@ -19,6 +20,8 @@ import { BlogResumenPublico } from '../../blog/modelos/blog-publico.models';
   styleUrl: './nosotros-page.scss',
 })
 export class NosotrosPage {
+  private readonly whatsappContact = inject(WhatsAppContactService);
+
   constructor(private readonly router: Router) {}
   protected readonly articulo: BlogResumenPublico = {
     id: 1,
@@ -33,13 +36,8 @@ export class NosotrosPage {
     author: 'Design Lila',
   };
 
-  private readonly whatsappNumber = '573015632607';
-
   contactWhatsApp(): void {
-    const message = 'Hola, estoy interesad@ en un producto.';
-    const url = `https://wa.me/${this.whatsappNumber}?text=${encodeURIComponent(message)}`;
-
-    window.open(url, '_blank');
+    this.whatsappContact.contactar();
   }
   abrirtienda(): void {
     void this.router.navigate(['/tienda']);

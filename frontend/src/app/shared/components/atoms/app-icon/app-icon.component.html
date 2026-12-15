@@ -1,23 +1,42 @@
-<span
-  class="app-icon__container"
-  [style.width.px]="size()"
-  [style.height.px]="size()"
->
-  @if (iconLoadError()) {
-    <span class="app-icon__fallback" aria-hidden="true">!</span>
-  } @else if (iconLoaded()) {
-    <span
-      class="app-icon__mask"
-      [style.--app-icon-mask-image]="maskImage()"
-      aria-hidden="true"
-    ></span>
-  }
-  <img
-    class="app-icon__preload"
-    [src]="iconUrl()"
-    alt=""
+<span class="app-icon__content">
+  <span
+    class="app-icon__container"
+    [style.width.px]="size()"
+    [style.height.px]="size()"
+    [style.color]="iconColor() || null"
     aria-hidden="true"
-    (load)="handleIconLoad()"
-    (error)="handleIconError($event)"
-  />
+  >
+    @if (iconLoadError()) {
+      <span class="app-icon__fallback">!</span>
+    } @else if (iconLoaded()) {
+      <span
+        class="app-icon__mask"
+        [style.--app-icon-mask-image]="maskImage()"
+      ></span>
+    }
+    <img
+      class="app-icon__preload"
+      [src]="iconUrl()"
+      alt=""
+      (load)="handleIconLoad()"
+      (error)="handleIconError($event)"
+    />
+  </span>
+  @if (text() || description()) {
+    <span class="app-icon__copy">
+      @if (text()) {
+        <span class="app-icon__text" [style.color]="textColor() || null">
+          {{ text() }}
+        </span>
+      }
+      @if (description()) {
+        <span
+          class="app-icon__description"
+          [style.color]="descriptionColor() || null"
+        >
+          {{ description() }}
+        </span>
+      }
+    </span>
+  }
 </span>

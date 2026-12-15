@@ -2,7 +2,31 @@
   display: inline-flex;
   flex: 0 0 auto;
   color: inherit;
-  line-height: 0;
+  vertical-align: middle;
+}
+
+.app-icon__content {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  line-height: 1.2;
+}
+
+.app-icon__copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.app-icon__text,
+.app-icon__description {
+  display: block;
+}
+
+.app-icon__description {
+  font-size: 0.8em;
+  line-height: 1.4;
 }
 
 .app-icon__container {

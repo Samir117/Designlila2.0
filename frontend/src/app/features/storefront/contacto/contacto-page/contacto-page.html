@@ -1,1 +1,78 @@
-<p>contacto-page works!</p>
+﻿<main class="storefront-home">
+  <section class="hero-banner" aria-labelledby="hero-title">
+    <img
+      class="hero-banner__art"
+      src="https://res.cloudinary.com/mmmlbu8v/image/upload/v1797359719/bannercontactanos.png"
+      alt=""
+      aria-hidden="true"
+      fetchpriority="high"
+    />
+
+    <div class="hero-banner__content">
+      <app-page-header
+        title="Cuéntanos qué tienes en mente"
+        description="Escríbenos por WhatsApp o déjanos tus datos en el formulario. Para cotizar más rápido, incluye el producto, la cantidad y la fecha en que lo necesitas."
+      />
+    </div>
+  </section>
+</main>
+
+<div class="storefront-container">
+  <div class="body">
+    <div class="izq">
+      <app-page-header title="Hablemos de tu pedido" />
+      <span>
+        <app-icon
+          iconColor="#7E3399"
+          textColor="#7E3399"
+          description="Pedidos, cotizaciones y fotos de referencia: todo por aquí."
+          text="WhatsApp"
+          name="phone"
+        />
+      </span>
+      <span>
+        <app-icon
+          iconColor="#7E3399"
+          textColor="#7E3399"
+          description="contacto@designlila.com — para cotizaciones formales y facturas."
+          text="Correo"
+          name="mail"
+        />
+      </span>
+      <span>
+        <app-icon
+          iconColor="#7E3399"
+          textColor="#7E3399"
+          description="@designlila2 — trabajos recientes y novedades del taller."
+          text="Instagram"
+          name="camera"
+        />
+      </span>
+    </div>
+    <div class="der">
+      <form class="formulario" [formGroup]="formulario" (ngSubmit)="enviarFormulario()" novalidate>
+        <app-input type="text" id="nombre" label="Nombre" formControlName="nombre" [required]="true" [validationControl]="formulario.controls.nombre" [submitted]="enviado()" autocomplete="name"></app-input>
+        <app-input type="email" id="mail" label="Correo electrónico" formControlName="correo" [required]="true" [validationControl]="formulario.controls.correo" [submitted]="enviado()" autocomplete="email"></app-input>
+        <app-input type="text" id="idnecesito" label="¿Qué necesitas?" formControlName="necesidad" [required]="true" [validationControl]="formulario.controls.necesidad" [submitted]="enviado()"></app-input>
+        <app-input type="date" id="para" label="¿Para cuándo lo necesitas?" formControlName="fecha"></app-input>
+        <app-textarea id="obs" label="Cuéntanos tu idea" formControlName="idea" [rows]="4"></app-textarea>
+        <app-button type="submit" label="Enviar pedido por WhatsApp" icon="message-circle" />
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="storefront-container contact">
+  <div class="header">
+    <app-page-header
+      eyebrow="Empresas y eventos"
+      title="Pedidos para empresas y eventos"
+      description="Marcas, restaurantes y equipos que regalan a escala: mugs con logo, agendas para el equipo y detalles para eventos. Cuéntanos la cantidad y la fecha."
+    />
+  </div>
+  <div class="footer">
+    <app-button (click)="contactar()" icon="phone" label="Contactar" />
+  </div>
+</div>
+
+
