@@ -1,0 +1,41 @@
+<article class="blog-card">
+  <a
+    class="blog-card__link"
+    [routerLink]="['/blog', article().slug]"
+    [attr.aria-label]="'Leer artículo: ' + article().title"
+  >
+    <div class="blog-card__image-frame">
+      @if (article().cover_image) {
+        <img
+          class="blog-card__image"
+          [src]="article().cover_image"
+          [alt]="article().cover_image_alt || article().title"
+          loading="lazy"
+          decoding="async"
+        />
+      } @else {
+        <div class="blog-card__image-placeholder" aria-hidden="true"></div>
+      }
+    </div>
+
+    <h2 class="blog-card__title">{{ article().title }}</h2>
+  </a>
+
+  @if (article().published_at) {
+    <p class="blog-card__meta">
+      <time [attr.datetime]="article().published_at">
+        {{ article().published_at | date: 'd MMMM, y' : '' : 'es-CO' }}
+      </time>
+      <span aria-hidden="true">|</span>
+      <span>Por {{ article().author }}</span>
+    </p>
+  }
+
+  @if (article().excerpt) {
+    <p class="blog-card__excerpt">{{ article().excerpt }}</p>
+  }
+
+  <a class="blog-card__read-more" [routerLink]="['/blog', article().slug]">
+    Leer más...
+  </a>
+</article>

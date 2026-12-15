@@ -10,8 +10,8 @@
 
 .storefront-footer__main {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) repeat(3, minmax(0, 1fr));
-  gap: var(--space-8);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-10);
   padding-block: var(--space-10);
 }
 

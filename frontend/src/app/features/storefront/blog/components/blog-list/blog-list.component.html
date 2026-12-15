@@ -1,0 +1,35 @@
+<section class="blog-list" aria-label="Artículos del blog">
+  @if (loading()) {
+    <ul class="blog-list__grid" aria-busy="true" aria-label="Cargando artículos">
+      @for (placeholder of skeletonCards; track placeholder) {
+        <li class="blog-list__item blog-list__item--skeleton">
+          <app-skeleton shape="rectangle" height="7.2rem" />
+          <app-skeleton width="90%" height="1.5rem" />
+          <app-skeleton width="55%" height="0.7rem" />
+          <app-skeleton height="2rem" />
+          <app-skeleton width="30%" height="0.7rem" />
+        </li>
+      }
+    </ul>
+  } @else if (errorMessage()) {
+    <div class="blog-list__error">
+      <app-error-message [message]="errorMessage()" />
+      <app-button
+        label="Reintentar"
+        size="small"
+        variant="outline"
+        (click)="loadArticles()"
+      />
+    </div>
+  } @else if (articles().length === 0) {
+    <p class="blog-list__empty" role="status">Aún no hay artículos publicados.</p>
+  } @else {
+    <ul class="blog-list__grid">
+      @for (article of articles(); track article.id) {
+        <li class="blog-list__item">
+          <app-blog-card [article]="article" />
+        </li>
+      }
+    </ul>
+  }
+</section>

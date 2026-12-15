@@ -29,12 +29,8 @@ import type {
   MetodoPagoCheckout,
   PedidoCheckoutCreado,
 } from '../modelos/checkout.models';
+import { OpcionMetodoPago } from '../modelos/checkout.models';
 import { CheckoutService } from '../services/checkout.service';
-
-interface OpcionMetodoPago {
-  label: string;
-  value: MetodoPagoCheckout;
-}
 
 @Component({
   selector: 'app-checkout-page',
@@ -103,12 +99,21 @@ export class CheckoutPage implements OnInit {
         nonNullable: true,
         validators: [Validators.required, Validators.maxLength(255)],
       }),
-      complemento: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(255)] }),
+      complemento: new FormControl('', {
+        nonNullable: true,
+        validators: [Validators.maxLength(255)],
+      }),
       departamento: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
       ciudad: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-      codigoPostal: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(20)] }),
+      codigoPostal: new FormControl('', {
+        nonNullable: true,
+        validators: [Validators.maxLength(20)],
+      }),
     }),
-    aceptaPoliticas: new FormControl(false, { nonNullable: true, validators: [Validators.requiredTrue] }),
+    aceptaPoliticas: new FormControl(false, {
+      nonNullable: true,
+      validators: [Validators.requiredTrue],
+    }),
   });
 
   protected readonly formularioPago = new FormGroup({
@@ -119,8 +124,9 @@ export class CheckoutPage implements OnInit {
     referencia: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(120)] }),
   });
 
-  protected readonly requiereEnvio = computed(() =>
-    this.pedido()?.requires_shipping ??
+  protected readonly requiereEnvio = computed(
+    () =>
+      this.pedido()?.requires_shipping ??
       this.carrito.items().some((item) => item.producto.tipoEntrega === 'fisico'),
   );
   protected readonly lineasResumen = computed<ArticuloResumenCheckout[]>(() => {
@@ -139,7 +145,8 @@ export class CheckoutPage implements OnInit {
     return this.carrito.lineas().map((linea) => ({
       id: linea.producto.id * 1000 + (linea.variante?.id ?? 0),
       nombre: linea.producto.nombre,
-      detalle: linea.variante?.nombre ?? linea.producto.descripcionCorta ?? linea.producto.sku ?? null,
+      detalle:
+        linea.variante?.nombre ?? linea.producto.descripcionCorta ?? linea.producto.sku ?? null,
       tipoEntrega: linea.producto.tipoEntrega,
       cantidad: linea.cantidad,
       subtotal: linea.subtotal,
@@ -231,7 +238,8 @@ export class CheckoutPage implements OnInit {
         error: (error: unknown) =>
           this.errorTarifas.set(
             this.mensajeError.obtener(error, {
-              conexion: 'No se pudieron cargar los destinos. Verifica tu conexiÃ³n e intÃ©ntalo nuevamente.',
+              conexion:
+                'No se pudieron cargar los destinos. Verifica tu conexiÃ³n e intÃ©ntalo nuevamente.',
               servidor: 'No se pudieron cargar los destinos. IntÃ©ntalo mÃ¡s tarde.',
               generico: 'No se pudieron cargar los destinos. IntÃ©ntalo nuevamente.',
             }),
@@ -279,7 +287,10 @@ export class CheckoutPage implements OnInit {
 
     const tiposPermitidos = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
     const extensionPermitida = /\.(pdf|jpe?g|png|webp)$/i.test(file.name);
-    if ((!tiposPermitidos.includes(file.type) && !extensionPermitida) || file.size > 5 * 1024 * 1024) {
+    if (
+      (!tiposPermitidos.includes(file.type) && !extensionPermitida) ||
+      file.size > 5 * 1024 * 1024
+    ) {
       this.comprobante.set(null);
       input.value = '';
       this.errorComprobante.set('Adjunta un PDF, JPG, PNG o WebP de mÃ¡ximo 5 MB.');
@@ -302,27 +313,36 @@ export class CheckoutPage implements OnInit {
     }
 
     this.isSubmitting.set(true);
-    this.checkout.finalizarCheckout(this.crearPayloadPedido(), {
-      method: this.formularioPago.controls.metodo.value,
-      transaction_reference: this.formularioPago.controls.referencia.value.trim() || null,
-      receipt: comprobante,
-    }).pipe(
-      finalize(() => this.isSubmitting.set(false)),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe({
-      next: (pedido) => {
-        this.pedido.set(pedido);
-        this.reporteRecibido.set(pedido.payment_status === 'reportado');
-        this.estadoPago.set(pedido.payment_status);
-        this.carrito.vaciar();
-        this.paso.set(3);
-      },
-      error: (error: unknown) => this.errorCheckout.set(this.mensajeError.obtener(error, {
-        conexion: 'No se pudo completar el pedido o guardar el comprobante. No se generó el pedido; revisa tu conexión e inténtalo nuevamente.',
-        servidor: 'No se pudo completar el pedido o guardar el comprobante. No se generó el pedido; inténtalo nuevamente más tarde.',
-        generico: 'No se pudo completar el pedido o guardar el comprobante. No se generó el pedido; inténtalo nuevamente.',
-      })),
-    });
+    this.checkout
+      .finalizarCheckout(this.crearPayloadPedido(), {
+        method: this.formularioPago.controls.metodo.value,
+        transaction_reference: this.formularioPago.controls.referencia.value.trim() || null,
+        receipt: comprobante,
+      })
+      .pipe(
+        finalize(() => this.isSubmitting.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (pedido) => {
+          this.pedido.set(pedido);
+          this.reporteRecibido.set(pedido.payment_status === 'reportado');
+          this.estadoPago.set(pedido.payment_status);
+          this.carrito.vaciar();
+          this.paso.set(3);
+        },
+        error: (error: unknown) =>
+          this.errorCheckout.set(
+            this.mensajeError.obtener(error, {
+              conexion:
+                'No se pudo completar el pedido o guardar el comprobante. No se generó el pedido; revisa tu conexión e inténtalo nuevamente.',
+              servidor:
+                'No se pudo completar el pedido o guardar el comprobante. No se generó el pedido; inténtalo nuevamente más tarde.',
+              generico:
+                'No se pudo completar el pedido o guardar el comprobante. No se generó el pedido; inténtalo nuevamente.',
+            }),
+          ),
+      });
   }
   protected obtenerError(control: AbstractControl | null): string | null {
     if (!control?.touched || control.valid) return null;
@@ -338,7 +358,9 @@ export class CheckoutPage implements OnInit {
   private crearPayloadPedido(): CrearPedidoCheckoutInput {
     const contacto = this.formulario.controls.contacto.getRawValue();
     const envio = this.formulario.controls.envio.getRawValue();
-    const nombreCompleto = [contacto.nombre.trim(), contacto.apellido.trim()].filter(Boolean).join(' ');
+    const nombreCompleto = [contacto.nombre.trim(), contacto.apellido.trim()]
+      .filter(Boolean)
+      .join(' ');
 
     return {
       customer: {

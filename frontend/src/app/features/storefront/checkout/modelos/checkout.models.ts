@@ -67,6 +67,11 @@ export interface PedidoCheckoutFinalizado extends PedidoCheckoutCreado {
   scheduled_delivery_date: null;
 }
 
+export interface OpcionMetodoPago {
+  label: string;
+  value: MetodoPagoCheckout;
+}
+
 export interface ReportePagoCheckout {
   order_reference: string;
   email: string;

@@ -5,5 +5,90 @@
       title="Creamos el lienzo tú escribes la historia"
       description="Design lila es una tienda virtual 100% dedicada a la papelería creativa y productos personalizados. Realizamos envíos a toda Colombia, brindando productos únicos, creativos y de alta calidad que ayudan a fortalecer la imagen de marca de nuestros clientes y a crear regalos especiales y personalizados. "
     />
+    <div class="button-card">
+      <app-button (click)="contactWhatsApp()" icon="phone" label="Cotiza por whatsapp"></app-button>
+    </div>
+  </div>
+
+  <div class="body">
+    <div class="body-info">
+      <div class="izq">
+        <div class="izq-header">
+          <app-page-header
+            eyebrow="Nuestra historia"
+            title="Empezamos con una agenda y un nombre"
+            description="Design Lila abrió con una idea simple: que un cuaderno, una taza o una caja puedan llevar el nombre de alguien. Ese detalle es el que se recuerda. Hoy trabajamos con clientes en toda Colombia y con empresas que regalan a su equipo de trabajo."
+          />
+        </div>
+        <div class="izq-button">
+          <app-button (click)="abrirtienda()" label="Ver tienda" />
+        </div>
+      </div>
+      <div class="der">
+        <img
+          src="https://res.cloudinary.com/mmmlbu8v/image/upload/v1797349141/agenda_personalizada.png"
+          alt=""
+        />
+      </div>
+    </div>
+  </div>
+
+  <div class="body">
+    <div class="body-info">
+      <div class="izq-imagen">
+        <img
+          src="https://res.cloudinary.com/mmmlbu8v/image/upload/v1797351502/agenda_prenatal.png"
+          alt=""
+        />
+      </div>
+      <div class="der-text">
+        <div class="der-header">
+          <app-page-header
+            eyebrow="Personalización"
+            title="Tú pones el detalle, nosotros lo hacemos posible"
+            description="No trabajamos con diseños genericos. Recibimos tu idea por WhatsApp —un nombre, una fecha, una paleta de colores o tu logo— y preparamos una propuesta. Solo cuando la apruebas empieza la producción."
+          />
+        </div>
+        <div class="der-footer">
+          <div class="items">
+            <span>
+              <app-icon name="eye" />
+              Ves una propuesta del diseño antes de que empecemos a producir.
+            </span>
+            <span>
+              <app-icon name="palette" />
+              Papelería fina, impresión y armado a mano en nuestro taller.
+            </span>
+            <span>
+              <app-icon name="message-square" />
+              Todo los detalles de personalización se coordina por WhatsApp, con una persona
+              respondiendo.
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="pasoapaso">
+  <div class="storefront-container contenedor-body">
+    <div class="header-paso">
+      <app-page-header
+        eyebrow="CÓMO COMPRAR"
+        title="Así funciona un pedido personalizado"
+        description="Tres pasos y un solo canal: WhatsApp. Los tiempos dependen del producto y de la cantidad."
+      />
+    </div>
+    <div class="paso-body"><app-storefront-process-steps /></div>
+  </div>
+</div>
+
+<div class="storefront-container blogs">
+  <div class="header-blogs">
+    <app-page-header title="Nuestros Blogs" />
+  </div>
+  <div class="body-blogs">
+    <app-blog-card [article]="articulo" />
   </div>
 </div>

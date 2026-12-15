@@ -1,0 +1,15 @@
+<ol class="process-steps" aria-label="Cómo funciona tu pedido">
+  @for (step of steps(); track $index; let index = $index; let last = $last) {
+    <li class="process-steps__item">
+      <div class="process-steps__marker-row" aria-hidden="true">
+        <span class="process-steps__number">{{ (index + 1).toString().padStart(2, '0') }}</span>
+        @if (!last) {
+          <span class="process-steps__line"></span>
+        }
+      </div>
+
+      <h2 class="process-steps__title">{{ step.title }}</h2>
+      <p class="process-steps__description">{{ step.description }}</p>
+    </li>
+  }
+</ol>

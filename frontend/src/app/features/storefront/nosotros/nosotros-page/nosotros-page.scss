@@ -1,4 +1,107 @@
 :host {
   display: block;
+  margin-block: 12rem;
+}
+
+.card {
+  padding-block: 3rem;
+  padding-inline: 3rem;
+  background-color: var(--color-brand-lilac);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  align-items: center;
+
+  app-page-header {
+    width: 100%;
+    display: flex;
+    text-align: center;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+.body-info {
+  display: flex;
+  gap: 4rem;
+}
+.body {
+  display: flex;
+  flex-direction: column;
   margin-block: 10rem;
+}
+
+.izq {
+  width: 50%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2rem;
+}
+
+.der {
+  width: 50%;
+  img {
+    width: 100%;
+    object-fit: contain;
+  }
+}
+
+.izq-imagen {
+  width: 50%;
+  img {
+    width: 100%;
+    object-fit: contain;
+  }
+}
+
+.der-text {
+  width: 50%;
+  flex-direction: column;
+  display: flex;
+  justify-content: center;
+}
+
+.items {
+  margin-block: 1.5rem;
+  display: flex;
+  gap: 2rem;
+  flex-direction: column;
+  app-icon {
+    color: var(--color-brand-purple);
+  }
+  span {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    color: var(--color-muted);
+  }
+}
+
+.pasoapaso {
+  background-color: var(--color-fondo);
+  padding-block: 5rem;
+}
+.contenedor-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+}
+
+.header-paso {
+  width: 43%;
+  display: flex;
+}
+
+.blogs {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  padding-block: 5rem;
+}
+
+.body-blogs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }

@@ -1,1 +1,17 @@
-<p>blog-page works!</p>
+<main class="blog-page storefront-container">
+  <header class="blog-page__header">
+    <p class="blog-page__eyebrow">Ideas, inspiración y detalles</p>
+    <h1>Blog Design Lila</h1>
+    <p class="blog-page__description">
+      Encuentra ideas para regalar, crear y personalizar momentos especiales.
+    </p>
+  </header>
+
+  <ul class="blog-page__grid" aria-label="Artículos del blog">
+    @for (articulo of articulos; track articulo.id) {
+      <li class="blog-page__item">
+        <app-blog-card [article]="articulo" />
+      </li>
+    }
+  </ul>
+</main>
