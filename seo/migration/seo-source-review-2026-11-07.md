@@ -4,11 +4,11 @@ Fecha de análisis: 7 de noviembre de 2026. Fuente canónica observada: `https:/
 
 ## Dominio de pruebas y dominio final
 
-El frontend se probará en `https://devi.designlila.com/` y, al migrar, se servirá en el dominio SEO existente `https://www.designlila.com/`. `devi` es un subdominio distinto del host principal, aunque ambos pertenecen al dominio registrable `designlila.com`; no se deben tratar como la misma URL ni publicar el staging como sitio indexable.
+El frontend se probará en `https://dev.designlila.com/` y, al migrar, se servirá en el dominio SEO existente `https://www.designlila.com/`. `dev` es un subdominio distinto del host principal, aunque ambos pertenecen al dominio registrable `designlila.com`; no se deben tratar como la misma URL ni publicar el staging como sitio indexable.
 
-- Configurar el host/base URL por entorno, sin codificar `devi` en rutas, canonicales, sitemap ni datos persistidos. El entorno de producción debe emitir URLs absolutas de `https://www.designlila.com/`.
+- Configurar el host/base URL por entorno, sin codificar `dev` en rutas, canonicales, sitemap ni datos persistidos. El entorno de producción debe emitir URLs absolutas de `https://www.designlila.com/`.
 - Proteger el staging con autenticación. Mientras esté en pruebas, añadir `noindex` global (idealmente también `X-Robots-Tag`) y no incluirlo en sitemaps públicos. No depender solo de `robots.txt`, porque bloquear el rastreo impide que Google vea el `noindex`.
-- En QA, comprobar que al desplegar en producción las canonicales, enlaces absolutos, sitemap, Open Graph y datos estructurados usan el dominio principal. No redirigir `devi` al dominio principal hasta que el corte esté aprobado.
+- En QA, comprobar que al desplegar en producción las canonicales, enlaces absolutos, sitemap, Open Graph y datos estructurados usan el dominio principal. No redirigir `dev` al dominio principal hasta que el corte esté aprobado.
 - El lanzamiento final conserva el dominio principal actual y migra la aplicación detrás de él; por tanto, se deben preservar primero las rutas y slugs históricos. El cambio de host en staging no sustituye el mapa de URLs ni la auditoría de las redirecciones de WordPress.
 
 ## Conclusión ejecutiva
@@ -97,7 +97,7 @@ La matriz [legacy-url-inventory.csv](./legacy-url-inventory.csv) contiene 225 UR
 
 1. Respaldar WordPress, base de datos, archivos y reglas vigentes; mantener WordPress disponible como rollback.
 2. Completar inventario y clasificar cada URL en conservar, redirigir a equivalente, noindex/retirar con cuidado, o 404/410 cuando el contenido realmente desaparezca y no tenga equivalente.
-3. Cargar muestras y contenido en `devi.designlila.com`, con autenticación y `noindex`. Verificar las URLs prioritarias, y probar explícitamente la configuración de producción para que canonicales, enlaces absolutos y sitemap usen `www.designlila.com`; evitar cadenas/loops y canonicales inconsistentes.
+3. Cargar muestras y contenido en `dev.designlila.com`, con autenticación y `noindex`. Verificar las URLs prioritarias, y probar explícitamente la configuración de producción para que canonicales, enlaces absolutos y sitemap usen `www.designlila.com`; evitar cadenas/loops y canonicales inconsistentes.
 4. Revisar HTML de respuesta inicial, metadatos, imágenes, JSON-LD, breadcrumbs, sitemap, robots, enlaces internos y páginas de paginación.
 5. Ejecutar un crawl comparativo de todas las URLs antiguas y destinos, aprobar el mapa 1:1 y la política de páginas noindex antes del lanzamiento.
 6. Desplegar con rollback listo, enviar el nuevo sitemap y monitorear Search Console, logs 404, URLs excluidas, consultas y conversiones. Mantener las redirecciones mientras las URLs antiguas sigan recibiendo enlaces o tráfico.
