@@ -49,6 +49,7 @@ if (is_file($autoload)) {
 
 try {
     Env::load(dirname(__DIR__) . '/.env');
+    date_default_timezone_set(Env::get('APP_TIMEZONE', 'America/Bogota') ?? 'America/Bogota');
 
     $router = new Router();
     $router->get('/api/v1/health', static function (): never {

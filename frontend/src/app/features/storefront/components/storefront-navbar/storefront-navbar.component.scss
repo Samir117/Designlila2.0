@@ -21,6 +21,10 @@
   display: contents;
 }
 
+.navbar-menu__header {
+  display: none;
+}
+
 .navbar-toggle {
   display: none;
 }
@@ -426,6 +430,7 @@
   }
 
   .cart-link {
+    width: 2.5rem;
     justify-content: flex-start;
   }
 

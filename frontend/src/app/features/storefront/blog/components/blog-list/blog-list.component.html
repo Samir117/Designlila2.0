@@ -14,20 +14,15 @@
   } @else if (errorMessage()) {
     <div class="blog-list__error">
       <app-error-message [message]="errorMessage()" />
-      <app-button
-        label="Reintentar"
-        size="small"
-        variant="outline"
-        (click)="loadArticles()"
-      />
+      <app-button label="Reintentar" size="small" variant="outline" (click)="loadArticles()" />
     </div>
   } @else if (articles().length === 0) {
     <p class="blog-list__empty" role="status">Aún no hay artículos publicados.</p>
   } @else {
     <ul class="blog-list__grid">
-      @for (article of articles(); track article.id; let esDestacado = $first) {
-        <li class="blog-list__item" [class.blog-list__item--featured]="esDestacado">
-          <app-blog-card [article]="article" [featured]="esDestacado" />
+      @for (article of articles(); track article.id) {
+        <li class="blog-list__item">
+          <app-blog-card [article]="article" />
         </li>
       }
     </ul>

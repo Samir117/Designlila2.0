@@ -246,9 +246,9 @@ export class CheckoutPage implements OnInit {
           this.errorTarifas.set(
             this.mensajeError.obtener(error, {
               conexion:
-                'No se pudieron cargar los destinos. Verifica tu conexiÃ³n e intÃ©ntalo nuevamente.',
-              servidor: 'No se pudieron cargar los destinos. IntÃ©ntalo mÃ¡s tarde.',
-              generico: 'No se pudieron cargar los destinos. IntÃ©ntalo nuevamente.',
+                'No se pudieron cargar los destinos. Verifica tu conexión e inténtalo nuevamente.',
+              servidor: 'No se pudieron cargar los destinos. Inténtalo más tarde.',
+              generico: 'No se pudieron cargar los destinos. Inténtalo nuevamente.',
             }),
           ),
       });
@@ -300,7 +300,7 @@ export class CheckoutPage implements OnInit {
     ) {
       this.comprobante.set(null);
       input.value = '';
-      this.errorComprobante.set('Adjunta un PDF, JPG, PNG o WebP de mÃ¡ximo 5 MB.');
+      this.errorComprobante.set('Adjunta un PDF, JPG, PNG o WebP de máximo 5 MB.');
       return;
     }
 
@@ -354,7 +354,7 @@ export class CheckoutPage implements OnInit {
   protected obtenerError(control: AbstractControl | null): string | null {
     if (!control?.touched || control.valid) return null;
     if (control.hasError('required')) return 'Este campo es obligatorio.';
-    if (control.hasError('email')) return 'Escribe un correo electrÃ³nico vÃ¡lido.';
+    if (control.hasError('email')) return 'Escribe un correo electrónico válido.';
     return 'Revisa el valor ingresado.';
   }
 

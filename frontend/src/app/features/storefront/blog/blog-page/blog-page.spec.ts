@@ -13,7 +13,22 @@ describe('BlogPage', () => {
   };
 
   beforeEach(async () => {
-    blogService.listarPublicados.mockReset().mockReturnValue(of([]));
+    blogService.listarPublicados.mockReset().mockReturnValue(
+      of([
+        {
+          id: 12,
+          title: 'Ideas recién publicadas',
+          slug: 'ideas-recien-publicadas',
+          excerpt: 'Inspiración desde el taller.',
+          category: 'Inspiración',
+          tags: ['ideas'],
+          cover_image: null,
+          cover_image_alt: null,
+          published_at: null,
+          author: 'Design Lila',
+        },
+      ]),
+    );
 
     await TestBed.configureTestingModule({
       imports: [BlogPage],
@@ -34,11 +49,15 @@ describe('BlogPage', () => {
     expect(component).toBeTruthy();
   });
 
-  it('muestra la portada editorial y conecta el listado publicado', () => {
+  it('muestra los artículos publicados en una cuadrícula regular', () => {
     const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    const featuredCard = (fixture.nativeElement as HTMLElement).querySelector(
+      '.blog-card--featured',
+    );
 
     expect(texto).toContain('Ideas para regalar con intención.');
-    expect(texto).toContain('Aún no hay artículos publicados.');
+    expect(texto).toContain('Ideas recién publicadas');
+    expect(featuredCard).toBeNull();
     expect(blogService.listarPublicados).toHaveBeenCalledOnce();
   });
 });

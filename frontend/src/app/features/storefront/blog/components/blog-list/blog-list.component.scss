@@ -9,18 +9,16 @@
 .blog-list__grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+
   gap: 1.25rem;
   margin: 0;
+  margin-inline: auto;
   padding: 0;
   list-style: none;
 }
 
 .blog-list__item {
   min-width: 0;
-}
-
-.blog-list__item--featured {
-  grid-column: 1 / -1;
 }
 
 .blog-list__item--skeleton {

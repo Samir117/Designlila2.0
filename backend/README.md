@@ -13,6 +13,7 @@ Para desarrollo local con MySQL de XAMPP, configura `backend/.env` con `DB_HOST=
 
 ```text
 APP_DEBUG=false
+APP_TIMEZONE=America/Bogota
 APP_SETUP_TOKEN=
 SESSION_COOKIE_SECURE=false
 APP_BASE_URL=https://example.com
@@ -40,6 +41,8 @@ DB_CHARSET=utf8mb4
 ```
 
 No agregues `.env`, archivos de clientes, credenciales ni el volcado SQL a Git. Ejecuta `composer install --no-dev` desde `backend`; el despliegue cPanel también instala las dependencias. El `DOWNLOAD_TOKEN_SECRET` debe tener al menos 32 caracteres aleatorios y mantenerse estable para poder reenviar enlaces ya emitidos; cambiarlo no invalida los enlaces enviados, pero impedirá reconstruirlos para un reenvío. Configura SMTP y los secretos directamente en el `.env` del servidor, nunca en el repositorio ni en el chat. La tienda/API deben usar HTTPS para que los enlaces de descarga solo viajen cifrados.
+
+`APP_TIMEZONE` define la zona horaria usada por PHP al programar publicaciones y otros eventos. Para Design Lila se recomienda `America/Bogota`. Antes de desplegar, confirma que la zona horaria de la sesión MySQL/MariaDB también coincide; una diferencia entre PHP y la base de datos puede adelantar o retrasar la publicación programada.
 
 ### Configurar Cloudinary para imágenes
 
