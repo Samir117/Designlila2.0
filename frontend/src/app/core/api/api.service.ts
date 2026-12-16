@@ -1,5 +1,6 @@
+import { DOCUMENT } from '@angular/common';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { InjectionToken, Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 
 type ApiSuccess<T> = {
@@ -17,10 +18,18 @@ type ApiFailure = {
 
 type ApiEnvelope<T> = ApiSuccess<T> | ApiFailure;
 
+export const API_BASE_URL = new InjectionToken<string>('API_BASE_URL', {
+  providedIn: 'root',
+  factory: () => {
+    const origin = inject(DOCUMENT).location?.origin;
+    return origin ? new URL('/api/v1', origin).href : '/api/v1';
+  },
+});
+
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private readonly http = inject(HttpClient);
-  private readonly apiPrefix = '/api/v1';
+  private readonly apiPrefix = inject(API_BASE_URL);
 
   get<TResponse>(path: string): Observable<TResponse> {
     return this.http
@@ -88,11 +97,7 @@ export class ApiService {
       .pipe(map((response) => this.unwrap(response)));
   }
 
-  put<TRequest, TResponse>(
-    path: string,
-    body: TRequest,
-    csrfToken: string,
-  ): Observable<TResponse> {
+  put<TRequest, TResponse>(path: string, body: TRequest, csrfToken: string): Observable<TResponse> {
     return this.http
       .put<ApiEnvelope<TResponse>>(`${this.apiPrefix}${path}`, body, {
         headers: new HttpHeaders({ 'X-CSRF-Token': csrfToken }),

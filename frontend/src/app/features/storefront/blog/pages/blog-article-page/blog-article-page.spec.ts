@@ -55,6 +55,8 @@ describe('BlogArticlePage', () => {
 
   it('carga el artículo y aplica sus metadatos SEO', () => {
     const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    const schemaScript = document.getElementById('page-structured-data');
+    const schema = JSON.parse(schemaScript?.textContent ?? '{}');
 
     expect(blogService.obtenerPorSlug).toHaveBeenCalledWith(articulo.slug);
     expect(texto).toContain(articulo.title);
@@ -64,8 +66,14 @@ describe('BlogArticlePage', () => {
     expect(TestBed.inject(Meta).getTag('name="description"')?.content).toBe(
       articulo.meta_description,
     );
-    expect(TestBed.inject(Meta).getTag('property="og:image"')?.content).toBe(
-      articulo.cover_image,
+    expect(TestBed.inject(Meta).getTag('property="og:image"')?.content).toBe(articulo.cover_image);
+    expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
+      `https://www.designlila.com/blog/${articulo.slug}`,
     );
+    expect(schema['@type']).toBe('BlogPosting');
+    expect(schema.headline).toBe(articulo.title);
+    expect(schema.mainEntityOfPage['@id']).toBe(`https://www.designlila.com/blog/${articulo.slug}`);
+    expect(schema.datePublished).toBe('2026-12-10T15:00:00.000Z');
+    expect(schema.publisher['@id']).toBe('https://www.designlila.com/#organization');
   });
 });

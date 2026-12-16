@@ -1,4 +1,4 @@
-import { isPlatformBrowser } from '@angular/common';
+import { isPlatformServer } from '@angular/common';
 import {
   Component,
   DestroyRef,
@@ -11,10 +11,27 @@ import {
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
-import { catchError, distinctUntilChanged, finalize, map, of, switchMap } from 'rxjs';
+import { Meta, Title } from '@angular/platform-browser';
+import {
+  catchError,
+  distinctUntilChanged,
+  finalize,
+  map,
+  of,
+  switchMap,
+  tap,
+  throwError,
+} from 'rxjs';
 import type { ImagenProductoPublico, ProductoDetallePublico } from '../modelos/productos.models';
 import { CatalogoProductosService } from '../servicios/catalogo-productos.service';
 import { MensajeErrorService } from '../../../../core/api/mensaje-error.service';
+import { SeoDocumentService } from '../../../../core/seo/seo-document.service';
+import {
+  absoluteSeoUrl,
+  canonicalSiteUrl,
+  CANONICAL_SITE_ORIGIN,
+  ORGANIZATION_SCHEMA_ID,
+} from '../../../../core/seo/site-seo';
 import { AppPageHeaderComponent } from '../../../../shared/components/organisms/app-page-header/app-page-header.component';
 import { AppBadgeComponent } from '../../../../shared/components/atoms/app-badge/app-badge.component';
 import {
@@ -68,6 +85,7 @@ export class ProductosPage implements OnInit {
         : [{ texto: 'Producto' }]),
     ];
   });
+  protected readonly origenCanonico = CANONICAL_SITE_ORIGIN;
   protected readonly imagenSeleccionada = signal<ImagenProductoPublico | null>(null);
   protected readonly cargando = signal(true);
   protected readonly error = signal<string | null>(null);
@@ -107,7 +125,12 @@ export class ProductosPage implements OnInit {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
   private readonly catalogoProductos = inject(CatalogoProductosService);
+  private readonly title = inject(Title);
+  private readonly meta = inject(Meta);
+  private readonly seoDocument = inject(SeoDocumentService);
   ngOnInit(): void {
+    this.destroyRef.onDestroy(() => this.seoDocument.clearPageMetadata());
+
     this.varianteControl.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((value) => {
@@ -116,12 +139,14 @@ export class ProductosPage implements OnInit {
         this.ajustarCantidadAlStock();
       });
 
-    if (!isPlatformBrowser(this.platformId)) return;
-
     this.route.paramMap
       .pipe(
         map((params) => params.get('slug')),
         distinctUntilChanged(),
+        tap(() => {
+          this.seoDocument.clearPageMetadata();
+          this.actualizarMetadatosBase();
+        }),
         switchMap((slug) => {
           this.producto.set(null);
           this.imagenSeleccionada.set(null);
@@ -138,8 +163,9 @@ export class ProductosPage implements OnInit {
           this.cargando.set(true);
 
           return this.catalogoProductos.obtenerPorSlug(slug).pipe(
-            catchError(() => {
+            catchError((error: unknown) => {
               this.error.set('No se pudo cargar el producto.');
+              if (isPlatformServer(this.platformId)) return throwError(() => error);
               return of(null);
             }),
             finalize(() => this.cargando.set(false)),
@@ -149,6 +175,7 @@ export class ProductosPage implements OnInit {
       )
       .subscribe((producto) => {
         this.producto.set(producto);
+        if (producto) this.actualizarMetadatosProducto(producto);
 
         const imagenPrincipal =
           producto?.images.find((imagen) => imagen.es_principal === 1) ??
@@ -157,6 +184,109 @@ export class ProductosPage implements OnInit {
 
         this.imagenSeleccionada.set(imagenPrincipal);
       });
+  }
+
+  private actualizarMetadatosBase(): void {
+    const title = 'Producto | Tienda Design Lila';
+    const description = 'Descubre productos personalizados en la tienda virtual de Design Lila.';
+
+    this.title.setTitle(title);
+    this.meta.updateTag({ name: 'description', content: description });
+    this.meta.updateTag({ property: 'og:type', content: 'product' });
+    this.meta.updateTag({ property: 'og:title', content: title });
+    this.meta.updateTag({ property: 'og:description', content: description });
+    this.meta.removeTag('property="og:url"');
+    this.meta.removeTag('property="og:image"');
+    this.meta.removeTag('name="twitter:image"');
+  }
+
+  private actualizarMetadatosProducto(producto: ProductoDetallePublico): void {
+    const title = producto.meta_title?.trim() || `${producto.nombre} | Design Lila`;
+    const description =
+      producto.meta_description?.trim() ||
+      producto.descripcion_corta?.trim() ||
+      producto.descripcion?.replace(/\s+/g, ' ').trim().slice(0, 160) ||
+      'Descubre productos personalizados en la tienda virtual de Design Lila.';
+    const url = canonicalSiteUrl(`/productos/${encodeURIComponent(producto.slug)}`);
+    const images = producto.images
+      .map((image) => absoluteSeoUrl(image.ruta))
+      .filter((image): image is string => image !== null);
+    const variants = producto.modo_inventario === 'variantes' ? producto.variants : [];
+    const offers =
+      variants.length > 0
+        ? variants.map((variant) =>
+            this.crearOferta(variant.precio, variant.in_stock, variant.sku, variant.nombre, url),
+          )
+        : [
+            this.crearOferta(
+              producto.precio_oferta?.trim() || producto.precio,
+              producto.in_stock,
+              producto.sku,
+              producto.nombre,
+              url,
+            ),
+          ];
+
+    this.title.setTitle(title);
+    this.meta.updateTag({ name: 'description', content: description });
+    this.meta.updateTag({ property: 'og:type', content: 'product' });
+    this.meta.updateTag({ property: 'og:title', content: title });
+    this.meta.updateTag({ property: 'og:description', content: description });
+    this.meta.updateTag({ property: 'og:url', content: url });
+    this.meta.updateTag({
+      name: 'twitter:card',
+      content: images.length > 0 ? 'summary_large_image' : 'summary',
+    });
+    this.meta.updateTag({ name: 'twitter:title', content: title });
+    this.meta.updateTag({ name: 'twitter:description', content: description });
+    if (images.length > 0) {
+      this.meta.updateTag({ property: 'og:image', content: images[0] });
+      this.meta.updateTag({ name: 'twitter:image', content: images[0] });
+    }
+
+    this.seoDocument.setCanonicalUrl(url);
+    this.seoDocument.setStructuredData({
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      '@id': `${url}#product`,
+      name: producto.nombre,
+      ...(description ? { description } : {}),
+      ...(images.length > 0 ? { image: images } : {}),
+      ...(producto.sku.trim() ? { sku: producto.sku.trim() } : {}),
+      brand: { '@type': 'Brand', name: 'Design Lila' },
+      ...(producto.categoria?.trim() ? { category: producto.categoria.trim() } : {}),
+      url,
+      offers: offers.length === 1 ? offers[0] : offers,
+    });
+  }
+
+  private crearOferta(
+    price: string,
+    inStock: number,
+    sku: string,
+    name: string,
+    url: string,
+  ): Record<string, unknown> {
+    const normalizedPrice = price.trim();
+    if (
+      !normalizedPrice ||
+      !Number.isFinite(Number(normalizedPrice)) ||
+      Number(normalizedPrice) < 0
+    ) {
+      throw new Error(`El producto "${name}" no tiene un precio válido para su schema SEO.`);
+    }
+
+    return {
+      '@type': 'Offer',
+      url,
+      priceCurrency: 'COP',
+      price: normalizedPrice,
+      availability: `https://schema.org/${Number(inStock) === 1 ? 'InStock' : 'OutOfStock'}`,
+      itemCondition: 'https://schema.org/NewCondition',
+      ...(sku.trim() ? { sku: sku.trim() } : {}),
+      ...(name.trim() ? { name: name.trim() } : {}),
+      seller: { '@id': ORGANIZATION_SCHEMA_ID },
+    };
   }
 
   protected seleccionarImagen(imagen: ImagenProductoPublico): void {

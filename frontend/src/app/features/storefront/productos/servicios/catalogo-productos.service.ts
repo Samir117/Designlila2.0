@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import type { Observable } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../../../core/api/api.service';
 import type {
   ConsultaProductosPublicos,
@@ -27,5 +28,35 @@ export class CatalogoProductosService {
 
   obtenerPorSlug(slug: string): Observable<ProductoDetallePublico> {
     return this.api.get<ProductoDetallePublico>(`/products/${encodeURIComponent(slug)}`);
+  }
+
+  async listarSlugsPublicos(): Promise<string[]> {
+    const perPage = 100;
+    const primeraPagina = await firstValueFrom(this.listar({ page: 1, perPage, sort: 'newest' }));
+    const { total, per_page: paginasPorPagina } = primeraPagina.pagination;
+    if (
+      !Number.isSafeInteger(total) ||
+      total < 0 ||
+      !Number.isSafeInteger(paginasPorPagina) ||
+      paginasPorPagina < 1
+    ) {
+      throw new Error(
+        'La API devolvió datos de paginación inválidos para los productos publicados.',
+      );
+    }
+
+    const paginas = [primeraPagina];
+    const totalPaginas = Math.ceil(total / paginasPorPagina);
+    for (let pagina = 2; pagina <= totalPaginas; pagina += 1) {
+      paginas.push(await firstValueFrom(this.listar({ page: pagina, perPage, sort: 'newest' })));
+    }
+
+    return [
+      ...new Set(
+        paginas.flatMap((pagina) =>
+          pagina.items.map((producto) => producto.slug.trim()).filter(Boolean),
+        ),
+      ),
+    ];
   }
 }

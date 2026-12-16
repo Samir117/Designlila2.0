@@ -1,11 +1,27 @@
-import { DatePipe, DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { DatePipe, isPlatformBrowser, isPlatformServer } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, PLATFORM_ID, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { catchError, distinctUntilChanged, finalize, map, of, switchMap, tap } from 'rxjs';
+import {
+  catchError,
+  distinctUntilChanged,
+  finalize,
+  map,
+  of,
+  switchMap,
+  tap,
+  throwError,
+} from 'rxjs';
 import { MensajeErrorService } from '../../../../../core/api/mensaje-error.service';
+import { SeoDocumentService } from '../../../../../core/seo/seo-document.service';
+import {
+  absoluteSeoUrl,
+  canonicalSiteUrl,
+  ORGANIZATION_SCHEMA_ID,
+  schemaDateTime,
+} from '../../../../../core/seo/site-seo';
 import { AppButtonComponent } from '../../../../../shared/components/atoms/app-button/app-button.component';
 import { AppErrorMessageComponent } from '../../../../../shared/components/molecules/app-error-message/app-error-message.component';
 import { AppSkeletonComponent } from '../../../../../shared/components/atoms/app-skeleton/app-skeleton.component';
@@ -17,7 +33,13 @@ const DESCRIPCION_BLOG = 'Ideas, guías e inspiración desde el taller de Design
 @Component({
   selector: 'app-blog-article-page',
   standalone: true,
-  imports: [RouterLink, DatePipe, AppButtonComponent, AppErrorMessageComponent, AppSkeletonComponent],
+  imports: [
+    RouterLink,
+    DatePipe,
+    AppButtonComponent,
+    AppErrorMessageComponent,
+    AppSkeletonComponent,
+  ],
   templateUrl: './blog-article-page.html',
   styleUrl: './blog-article-page.scss',
 })
@@ -31,11 +53,13 @@ export class BlogArticlePage implements OnInit {
   private readonly errorService = inject(MensajeErrorService);
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
-  private readonly document = inject(DOCUMENT);
+  private readonly seoDocument = inject(SeoDocumentService);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
 
   ngOnInit(): void {
+    this.destroyRef.onDestroy(() => this.seoDocument.clearPageMetadata());
+
     this.route.paramMap
       .pipe(
         map((params) => params.get('slug')),
@@ -43,10 +67,11 @@ export class BlogArticlePage implements OnInit {
         tap(() => {
           this.articulo.set(null);
           this.error.set(null);
+          this.seoDocument.clearPageMetadata();
           this.actualizarMetadatosBase();
         }),
         switchMap((slug) => {
-          if (!slug || !isPlatformBrowser(this.platformId)) {
+          if (!slug) {
             this.cargando.set(false);
             return of(null);
           }
@@ -55,6 +80,7 @@ export class BlogArticlePage implements OnInit {
           return this.blogService.obtenerPorSlug(slug).pipe(
             catchError((error: unknown) => {
               this.error.set(this.mensajeDeCarga(error));
+              if (isPlatformServer(this.platformId)) return throwError(() => error);
               return of(null);
             }),
             finalize(() => this.cargando.set(false)),
@@ -101,17 +127,22 @@ export class BlogArticlePage implements OnInit {
     this.meta.updateTag({ name: 'twitter:title', content: 'Blog | Design Lila' });
     this.meta.updateTag({ name: 'twitter:description', content: DESCRIPCION_BLOG });
     this.meta.removeTag('property="og:image"');
+    this.meta.removeTag('property="og:url"');
     this.meta.removeTag('property="article:published_time"');
     this.meta.removeTag('name="keywords"');
+    this.meta.removeTag('name="twitter:image"');
   }
 
   private actualizarMetadatosArticulo(articulo: BlogArticuloPublico): void {
-    const titulo =
-      articulo.meta_title?.trim() || `${articulo.title} | Blog Design Lila`;
+    const titulo = articulo.meta_title?.trim() || `${articulo.title} | Blog Design Lila`;
     const descripcion =
       articulo.meta_description?.trim() ||
       articulo.excerpt?.trim() ||
       articulo.content.replace(/\s+/g, ' ').trim().slice(0, 160);
+    const url = canonicalSiteUrl(`/blog/${encodeURIComponent(articulo.slug)}`);
+    const imagen = absoluteSeoUrl(articulo.cover_image);
+    const fechaPublicacion = schemaDateTime(articulo.published_at);
+    const fechaModificacion = schemaDateTime(articulo.updated_at);
 
     this.title.setTitle(titulo);
     this.meta.updateTag({ name: 'description', content: descripcion });
@@ -119,39 +150,51 @@ export class BlogArticlePage implements OnInit {
     this.meta.updateTag({ property: 'og:type', content: 'article' });
     this.meta.updateTag({ property: 'og:title', content: titulo });
     this.meta.updateTag({ property: 'og:description', content: descripcion });
+    this.meta.updateTag({ property: 'og:url', content: url });
     this.meta.updateTag({ name: 'twitter:title', content: titulo });
     this.meta.updateTag({ name: 'twitter:description', content: descripcion });
     this.meta.updateTag({
       name: 'twitter:card',
-      content: articulo.cover_image ? 'summary_large_image' : 'summary',
+      content: imagen ? 'summary_large_image' : 'summary',
     });
 
-    if (articulo.cover_image) {
+    if (imagen) {
       this.meta.updateTag({
         property: 'og:image',
-        content: this.urlImagenAbsoluta(articulo.cover_image),
+        content: imagen,
       });
+      this.meta.updateTag({ name: 'twitter:image', content: imagen });
     }
-    if (articulo.published_at) {
+    if (fechaPublicacion) {
       this.meta.updateTag({
         property: 'article:published_time',
-        content: articulo.published_at,
+        content: fechaPublicacion,
       });
     }
     if (articulo.tags.length > 0) {
       this.meta.updateTag({ name: 'keywords', content: articulo.tags.join(', ') });
     }
-  }
 
-  private urlImagenAbsoluta(imagen: string): string {
-    const origen = this.document.location?.origin;
-    if (!origen) return imagen;
-
-    try {
-      return new URL(imagen, origen).href;
-    } catch {
-      return imagen;
-    }
+    this.seoDocument.setCanonicalUrl(url);
+    this.seoDocument.setStructuredData({
+      '@context': 'https://schema.org',
+      '@type': 'BlogPosting',
+      '@id': `${url}#blogposting`,
+      url,
+      mainEntityOfPage: { '@type': 'WebPage', '@id': url },
+      headline: articulo.title,
+      ...(descripcion ? { description: descripcion } : {}),
+      ...(imagen ? { image: [imagen] } : {}),
+      ...(articulo.author.trim()
+        ? { author: { '@type': 'Person', name: articulo.author.trim() } }
+        : {}),
+      publisher: { '@id': ORGANIZATION_SCHEMA_ID },
+      inLanguage: 'es-CO',
+      ...(articulo.category?.trim() ? { articleSection: articulo.category.trim() } : {}),
+      ...(articulo.tags.length > 0 ? { keywords: articulo.tags } : {}),
+      ...(fechaPublicacion ? { datePublished: fechaPublicacion } : {}),
+      ...(fechaModificacion ? { dateModified: fechaModificacion } : {}),
+    });
   }
 
   private mensajeDeCarga(error: unknown): string {

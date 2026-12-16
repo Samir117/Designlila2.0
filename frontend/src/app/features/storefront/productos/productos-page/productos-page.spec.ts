@@ -54,6 +54,19 @@ describe('ProductosPage', () => {
     expect(existencia.textContent).toContain('4');
   });
 
+  it('incluye Product con precio y disponibilidad en JSON-LD', () => {
+    const schemaScript = document.getElementById('page-structured-data');
+    const schema = JSON.parse(schemaScript?.textContent ?? '{}');
+    const canonical = document.querySelector('link[rel="canonical"]');
+
+    expect(schema['@type']).toBe('Product');
+    expect(schema.name).toBe('Producto de prueba');
+    expect(schema.offers.priceCurrency).toBe('COP');
+    expect(schema.offers.price).toBe('10000.00');
+    expect(schema.offers.availability).toBe('https://schema.org/InStock');
+    expect(canonical?.getAttribute('href')).toBe('https://www.designlila.com/productos/producto');
+  });
+
   it('oculta la nota de imagen en la categoría Insumos y materiales', () => {
     producto = crearProducto('Insumos y materiales');
     parametrosRuta.next(convertToParamMap({ slug: 'otro-producto' }));

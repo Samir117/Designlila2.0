@@ -1,1 +1,0 @@
-import{a as t}from"./chunk-P724P3FB.js";import{I as e,N as r}from"./chunk-LT25RBTP.js";var i=class a{api=r(t);listarActivas(){return this.api.get("/categories")}static \u0275fac=function(o){return new(o||a)};static \u0275prov=e({token:a,factory:a.\u0275fac,providedIn:"root"})};export{i as a};

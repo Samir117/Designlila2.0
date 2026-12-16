@@ -6,7 +6,7 @@
   } @else if (producto(); as producto) {
 
   <div class="izq">
-    <app-migajas-de-pan [migajas]="migajas()" />
+    <app-migajas-de-pan [migajas]="migajas()" [origenSitio]="origenCanonico" />
     <div class="contenedor-imagen_principal">
       @if(imagenSeleccionada(); as imagen){
       <img [src]="imagen.ruta" class="producto-galeria__principal" [alt]="producto.nombre" />

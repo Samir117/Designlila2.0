@@ -346,7 +346,7 @@ La migración `backend/database/migrations/20261126_create_blog.sql` ya se aplic
 
 El cuerpo de `POST /api/v1/admin/blog` y `PUT /api/v1/admin/blog/{id}` usa `title`, `slug`, `excerpt`, `content`, `category`, `tags` (lista de textos), `cover_image`, `cover_image_alt`, `meta_title`, `meta_description`, `status` (`borrador`, `publicado` o `programado`) y `published_at` en formato `YYYY-MM-DDTHH:mm` para programación. El título y el slug son obligatorios; publicar requiere contenido; el slug debe ser único.
 
-Las rutas públicas Angular `/blog` y `/blog/{slug}` están conectadas a estos endpoints y permanecen en `noindex` hasta completar la revisión SEO del sitio. Las páginas estáticas de producción y el sitemap no se actualizan automáticamente al publicar un artículo; debe resolverse ese flujo antes de habilitar indexación.
+Las rutas públicas Angular `/blog` y `/blog/{slug}` están conectadas a estos endpoints y permanecen en `noindex` hasta completar la revisión SEO del sitio. El build prerenderiza cada artículo publicado con sus metadatos y `BlogPosting`, usando `DESIGNLILA_API_ORIGIN`; después de publicar o editar contenido hay que volver a compilar y desplegar. La generación/sincronización del sitemap y la activación de indexación en producción siguen pendientes.
 
 ### Productos y pedidos digitales
 
@@ -465,8 +465,8 @@ El push por sí solo no despliega los cambios: el paso de despliegue se inicia d
 ## Tareas pendientes antes de migrar el SEO
 
 - Recopilar y conservar las URLs actualmente indexadas, sus títulos y descripciones, `sitemap.xml`, `robots.txt`, canonicales, datos estructurados y reglas de redirección. No modificar slugs existentes durante este inventario.
-- El frontend Angular ya genera metadatos dinámicos para páginas públicas y artículos del blog. Falta servir metadatos de artículo en el HTML inicial mediante SSG/SSR y sincronizar el sitemap; los campos de la API por sí solos no reemplazan ese trabajo ni la configuración de `robots.txt`.
-- Integrar y probar el uso de la tabla existente `redirecciones_seo` para responder con redirecciones permanentes 301, preservando las reglas actuales. La API aún no sirve esas redirecciones.
+- El frontend Angular prerenderiza fichas de producto y artículos publicados con schemas `Product`/`BlogPosting` y canonicales, usando `DESIGNLILA_API_ORIGIN` durante el build. Falta validar el HTML HTTP en staging, automatizar la actualización del sitemap, conciliar canonicales/redirecciones y retirar `noindex` únicamente antes de la publicación aprobada en el dominio principal.
+- La base de datos actual no contiene una tabla `redirecciones_seo`. Antes de implementar redirecciones, identificar y exportar las reglas del mecanismo existente (plugin, `.htaccess`, cPanel u otro); no asumir ni crear esa tabla como parte de esta tarea.
 - Comparar las rutas antiguas y nuevas, probar sitemap/redirecciones y revisar una exportación de Search Console antes de publicar la migración.
 
 El frontend Angular ya está en el repositorio. Para continuar, hacen falta las exportaciones sin credenciales de las URLs y redirecciones actuales, `sitemap.xml`, `robots.txt`, la configuración del plugin y los metadatos individuales de Yoast; contrástalas con las rutas actuales antes de aprobar el mapa. No incluyas `.env`, credenciales, tokens ni accesos a Search Console. No desplegar la migración ni cambiar slugs hasta completar este inventario y validar el plan de redirecciones.

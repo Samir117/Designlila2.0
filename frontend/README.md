@@ -54,6 +54,21 @@ npm run build
 
 El build de verificación se genera en `dist/frontend/browser`, ignorado por Git. Solo cuando prepares un despliegue a staging ejecuta `npm run build:deploy`; ese comando genera `deploy/browser`, que consume cPanel. El sitio conserva `noindex, nofollow`; no se debe habilitar indexación ni desplegar a producción.
 
+El prerender de las fichas públicas necesita consultar los endpoints públicos de productos y blog. Configura el origen de la API antes de cualquier build:
+
+```powershell
+# Verificación local con la API local:
+$env:DESIGNLILA_API_ORIGIN = "http://127.0.0.1:8000"
+npm run build
+
+# Artefacto estático para staging:
+$env:DESIGNLILA_API_ORIGIN = "https://dev.designlila.com"
+npm run build:deploy
+Remove-Item Env:DESIGNLILA_API_ORIGIN
+```
+
+La variable solo se usa durante el build; en el navegador la aplicación consulta la API del mismo host. El HTML de cada producto publicado y artículo publicado se genera en ese momento; los cambios hechos desde el panel requieren volver a compilar y desplegar para actualizar las fichas estáticas. El build aún no genera ni sincroniza automáticamente `sitemap.xml`.
+
 ## Arquitectura
 
 Consulta [ARCHITECTURE.md](./ARCHITECTURE.md) para conocer las responsabilidades y fases de implementación.

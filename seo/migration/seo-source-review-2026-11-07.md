@@ -29,6 +29,24 @@ No ejecutar un cambio de dominio, ruta o slug en producción hasta completar el 
 - El ZIP `https___www.designlila.com_-Https-2026-11-07.zip` contiene un gráfico de estado HTTPS de 90 días. En la última fecha, 2026-11-06, reporta 37 URLs HTTPS y 0 URLs HTTP; `Tabla.csv` solo trae encabezados. Esto no es un inventario de las 207 URLs ni certifica que cada URL redirija correctamente.
 - El ZIP `https___www.designlila.com_-Performance-on-Search-2026-11-07 (1).zip` contiene siete CSV de Search Console: gráfico, consultas, páginas, países, dispositivos, apariencia y filtros. El filtro declarado es búsqueda web y últimos 16 meses. El gráfico incluido tiene datos del 2026-03-18 al 2026-11-05 (233 días).
 
+## Evidencia adicional recibida (2026-12-16)
+
+Estos archivos amplían el inventario, pero los CSV nuevos no incluyen el rango de fechas ni los filtros aplicados. Por eso sus valores se registran aparte y no reemplazan ni se comparan directamente con el informe anterior, cuyo gráfico cubre del 2026-03-18 al 2026-11-05.
+
+| Archivo | Datos visibles | Lectura para la migración |
+|---|---|---|
+| `Consultas.csv` | 626 filas; suma visible de 352 clics y 12.780 impresiones. «carpeta prenatal»: 216 clics, 6.749 impresiones, posición media 8,18. | La intención de búsqueda principal corresponde al producto de carpeta prenatal. La suma de consultas puede omitir consultas anonimizadas; no se debe interpretar como el total del sitio. |
+| `Páginas.csv` | 200 filas; suma visible de 721 clics y 22.024 impresiones. `/product/carpeta-prenatal-personalizada/`: 400 clics, 12.491 impresiones, posición 8,36; `/`: 106 clics, 661 impresiones, posición 3,10; `/shop/`: 13 clics, 158 impresiones, posición 2,89. | Priorizar la conservación del producto principal, la portada y la ruta de tienda en el mapa. La URL de producto usa el patrón histórico `/product/{slug}/`; no sustituirla por la ruta de la aplicación nueva sin una equivalencia y una 301 aprobadas. |
+| `Problemas críticos.csv` | 56 rastreadas actualmente sin indexar; 18 descubiertas actualmente sin indexar; 141 excluidas por `noindex`; 10 404; 10 bloqueadas por `robots.txt`; 5 con redirección; 1 otro 4xx; 1 alternativa con canonical; 0 Soft 404. | El archivo contiene conteos, no las URLs afectadas. No se puede clasificar ni redirigir una URL a partir de estos totales. No retirar `noindex` en bloque: primero identificar las páginas y confirmar cuáles deben indexarse. |
+
+La diferencia entre las sumas visibles de consultas (352 clics) y páginas (721 clics) puede deberse a consultas anonimizadas no incluidas, además de que el rango/filtros no están confirmados. No tratarla como un error del sitio ni comparar estos totales con el informe anterior hasta confirmar el rango.
+
+La captura del índice de sitemap muestra `https://designlila.com/sitemap_index.xml` (sin `www`) y nueve sitemaps hijos bajo `https://www.designlila.com/`: `post`, `page`, `product`, `elementor-hf`, `category`, `product_brand`, `product_cat`, `product_tag` y `author`. Esta diferencia de host debe verificarse y resolverse para que índice, hijos, canonicales y host final usen una sola forma.
+
+El `.htaccess` aportado contiene reglas de LiteSpeed y el rewrite estándar de WordPress a `index.php`, pero no reglas explícitas `Redirect`, `RedirectMatch` ni `R=301`. No explica por sí solo la redirección 301 de `/shop/` observada anteriormente; falta identificar si la gestiona un plugin, cPanel, el servidor u otra capa. La usuaria confirmó que la base de datos actual no tiene una tabla `redirecciones_seo`; no solicitar ni consultar filas de esa tabla como si existiera.
+
+No se recibió una exportación de metadatos individuales de Yoast ni una lista de URLs para los estados de cobertura. `WP All Import` está orientado a importar contenido y no sustituye una exportación de metadatos SEO; no usar su ausencia de resultados como evidencia de que no existan datos de Yoast.
+
 ## Hallazgos de Search Console
 
 `Páginas.csv` reporta 184 URLs, con una suma por filas de 613 clics y 18.763 impresiones. Las páginas de mayor relevancia incluyen:
@@ -78,20 +96,20 @@ Las rutas de artículos en la raíz y las páginas estáticas pueden compartir e
 - Recuperar el estado individual `index/noindex`, canonical, títulos, descripciones, imágenes sociales y tipo de schema de cada contenido.
 - El sitemap nuevo debe listar solo URLs canonicales con respuesta 200 y habilitadas para indexación. Corregir la entrada duplicada de tienda; excluir plantillas de Elementor, archivos funcionales/noindex y páginas de resultados internos según una política validada.
 - El sitemap entregado contiene carrito, checkout, `store-manager`, autor y plantillas de header/footer. No decidir su destino solamente por presencia en el sitemap: revisar estado/canonical, URLs de Search Console, enlaces y función. Normalmente carrito, checkout y administración no deben indexarse ni aparecer en el sitemap; su funcionalidad no se elimina por eso.
-- Revalidar la configuración de marca: la exportación dice `website_name = "Designlila"`, `company_name = "Desing Lila"` y `company_alternate_name = "DSL"`. En HTML hay una descripción/logo de organización. Confirmar con la propietaria el nombre legal y comercial correcto antes de unificar el schema para no propagar el error tipográfico.
+- La propietaria confirmó que el nombre comercial público correcto es «Design Lila». La exportación histórica de Yoast conserva `website_name = "Designlila"`, `company_name = "Desing Lila"` y `company_alternate_name = "DSL"`; corregir y verificar esos valores en Yoast antes de la migración, sin asumir que «DSL» es un nombre alternativo oficial.
 - Adaptar `robots.txt`, conservar el sitemap final y no bloquear por `robots.txt` URLs que Google aún necesita rastrear para ver una redirección o una etiqueta `noindex`.
 
 ## Faltantes antes del mapa final
 
-1. Exportar de Search Console las URLs específicas de Soft 404, “Rastreada: actualmente sin indexar” y “Descubierta: actualmente sin indexar”, junto con inspección/estado de URL y rango de fechas. Exportar también páginas y consultas de nuevo con fechas y filtros iguales para reconciliar el gráfico con el CSV.
+1. Confirmar el rango de fechas y filtros de `Consultas.csv` y `Páginas.csv` recibidos el 2026-12-16. Si es posible, obtener/copiar las URLs específicas de 404, redirección, «Rastreada: actualmente sin indexar», «Descubierta: actualmente sin indexar» y `noindex`; el CSV actual solo contiene conteos. No hace falta volver a descargar los archivos que no se pudieron obtener: también sirven capturas o una lista copiada de Search Console.
 2. Obtener exportación de páginas, publicaciones, productos y términos con los metadatos SEO individuales de Yoast: slug/permalink, título, descripción, canonical, `index/noindex`, Open Graph y tipo de schema. El dump de opciones globales que se recibió no basta.
-3. Identificar qué plugin o mecanismo gestiona las redirecciones existentes. Exportar sus reglas actuales, `.htaccess` pertinente y las filas actuales de `redirecciones_seo` (origen, destino, código y estado). No enviar credenciales ni un dump completo de la base.
+3. Identificar qué plugin o mecanismo gestiona las redirecciones existentes y exportar sus reglas (origen, destino, código y estado). El `.htaccess` recibido no contiene reglas 301 explícitas y la base actual no tiene tabla `redirecciones_seo`; no asumir que la redirección observada de `/shop/` proviene de ese archivo.
 4. Confirmar disponibilidad y equivalentes actuales de las URLs de rendimiento omitidas del sitemap, especialmente `/shop/` y los productos que reciben impresiones.
-5. El frontend Angular ya está en el repositorio y tiene rutas públicas, metadatos dinámicos y sitemap del build. Falta servir el HTML inicial de cada artículo con sus metadatos y sincronizar las rutas indexables/sitemap a partir del contenido real; validar la estrategia SSG/SSR en staging antes de activar indexación.
+5. El frontend Angular ahora prerenderiza fichas HTML de productos y artículos publicados con metadatos, canonical y schemas `Product`/`BlogPosting`, consultando la API en el build. Falta validar las respuestas HTML en staging, regenerarlas después de cambios del panel y generar/sincronizar `sitemap.xml` desde las URLs canonicales indexables. Mantener `noindex` hasta completar esas comprobaciones y aprobar el mapa de migración.
 
 ## Matriz de URLs
 
-La matriz [legacy-url-inventory.csv](./legacy-url-inventory.csv) contiene 225 URLs: 207 URLs únicas de sitemaps, enriquecidas con métricas de Search Console cuando coinciden, y 18 URLs adicionales vistas en el informe de rendimiento. `performance_data_status = not_in_page_performance_export` solo significa que no hay una fila en ese CSV; **no significa que la URL esté desindexada**. Las propuestas son provisionales y deben cerrarse tras los faltantes anteriores.
+La matriz [legacy-url-inventory.csv](./legacy-url-inventory.csv) contiene 225 URLs: 207 URLs únicas de sitemaps, enriquecidas con métricas del informe anterior cuando coinciden, y 18 URLs adicionales vistas en el informe de rendimiento anterior. No se mezclaron los nuevos totales del 2026-12-16 porque su período es desconocido. `performance_data_status = not_in_page_performance_export` solo significa que no hay una fila en ese CSV; **no significa que la URL esté desindexada**. Las propuestas son provisionales y deben cerrarse tras los faltantes anteriores.
 
 ## Secuencia segura de migración
 
