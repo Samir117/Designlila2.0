@@ -30,7 +30,7 @@
       </nav>
     </div>
     <div class="nav-actions">
-      <div class="navbar-search">
+      <div class="navbar-search" (click)="abrirBusqueda()">
         <app-input
           type="search"
           placeholder="Buscar en la tienda"
@@ -44,7 +44,7 @@
           (keydown.escape)="cerrarBusqueda()"
         />
 
-        @if (terminoBusqueda().length >= 2) {
+        @if (resultadosAbiertos() && terminoBusqueda().length >= 2) {
           <div class="navbar-search__results" aria-label="Resultados de búsqueda">
             @if (buscando()) {
               <p class="navbar-search__status" role="status">Buscando productos...</p>

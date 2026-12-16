@@ -30,7 +30,7 @@
   } @else {
     <div class="category-grid__viewport">
       <ul class="category-grid__list category-grid__list--carousel">
-        @for (categoria of categoriasVisibles(); track categoria.id) {
+        @for (categoria of categoriasVisibles(); track $index) {
           <li>
             <a
               class="category-card__link"

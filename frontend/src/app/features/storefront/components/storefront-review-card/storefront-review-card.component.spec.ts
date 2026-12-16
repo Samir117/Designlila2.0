@@ -16,6 +16,7 @@ describe('StorefrontReviewCardComponent', () => {
     fixture.componentRef.setInput('review', 'Quedé encantada con mi termo.');
     fixture.componentRef.setInput('author', 'Valentina');
     fixture.componentRef.setInput('customerType', 'Cliente');
+    fixture.componentRef.setInput('image', 'https://example.com/resena.jpg');
     fixture.detectChanges();
 
     const element = fixture.nativeElement as HTMLElement;
@@ -25,7 +26,12 @@ describe('StorefrontReviewCardComponent', () => {
     );
     expect(element.textContent).toContain('Valentina');
     expect(element.textContent).toContain('Cliente');
-    expect(element.querySelectorAll('app-icon')).toHaveLength(5);
+    expect(element.querySelectorAll('.storefront-review__star')).toHaveLength(5);
+    expect(
+      Array.from(element.querySelectorAll('.storefront-review__star'), (star) =>
+        star.textContent?.trim(),
+      ),
+    ).toEqual(['★', '★', '★', '★', '☆']);
     expect(element.querySelector('[role="img"]')?.getAttribute('aria-label')).toBe(
       'Calificación: 4 de 5 estrellas',
     );

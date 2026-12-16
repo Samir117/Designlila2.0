@@ -8,13 +8,13 @@
     [attr.aria-label]="'Calificación: ' + normalizedRating() + ' de 5 estrellas'"
   >
     @for (star of stars; track star) {
-      <app-icon
+      <span
+        class="storefront-review__star"
         [class.storefront-review__star--active]="star <= normalizedRating()"
-        name="star"
-        [size]="18"
-        fill="currectColor"
         aria-hidden="true"
-      />
+      >
+        {{ star <= normalizedRating() ? '★' : '☆' }}
+      </span>
     }
   </div>
 

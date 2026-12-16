@@ -50,6 +50,25 @@ describe('CategoryGridComponent', () => {
     );
   });
 
+  it('repite las categorías disponibles hasta completar los espacios visibles', () => {
+    const categorias = [
+      categoria,
+      { ...categoria, id: 2, nombre: 'Cuadernos', slug: 'cuadernos' },
+    ];
+    categoriasPublicas.listarActivas.mockReturnValueOnce(of(categorias));
+    fixture = TestBed.createComponent(CategoryGridComponent);
+    fixture.detectChanges();
+
+    const elementos = fixture.nativeElement.querySelectorAll('.category-card__link');
+
+    expect(elementos).toHaveLength(6);
+    expect(
+      Array.from(elementos, (elemento: Element) =>
+        elemento.querySelector('.category-card__title')?.textContent?.trim(),
+      ),
+    ).toEqual(['Agendas', 'Cuadernos', 'Agendas', 'Cuadernos', 'Agendas', 'Cuadernos']);
+  });
+
   it('muestra el estado vacío cuando no hay categorías activas', () => {
     categoriasPublicas.listarActivas.mockReturnValueOnce(of([]));
     fixture = TestBed.createComponent(CategoryGridComponent);

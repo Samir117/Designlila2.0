@@ -40,9 +40,18 @@ export class CategoryGridComponent implements OnInit, OnDestroy {
 
   private temporizador?: ReturnType<typeof setInterval>;
 
-  protected readonly categoriasVisibles = computed(() =>
-    this.categorias().slice(this.indiceInicio(), this.indiceInicio() + this.cantidadVisible),
-  );
+  protected readonly categoriasVisibles = computed(() => {
+    const categorias = this.categorias();
+
+    if (categorias.length === 0) {
+      return [];
+    }
+
+    return Array.from({ length: this.cantidadVisible }, (_, offset) => {
+      const indice = (this.indiceInicio() + offset) % categorias.length;
+      return categorias[indice];
+    });
+  });
   private iniciarCarrusel(): void {
     if (this.temporizador) {
       clearInterval(this.temporizador);
@@ -56,7 +65,7 @@ export class CategoryGridComponent implements OnInit, OnDestroy {
         const siguiente = indice + this.cantidadVisible;
         return siguiente >= this.categorias().length ? 0 : siguiente;
       });
-    }, 5000);
+    }, 15000);
   }
 
   ngOnInit(): void {

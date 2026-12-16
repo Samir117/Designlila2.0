@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Meta, Title } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { MensajeErrorService } from '../../../../core/api/mensaje-error.service';
@@ -61,5 +62,23 @@ describe('HomePage', () => {
     button.click();
 
     expect(navigate).toHaveBeenCalledWith(['/productos', producto.slug]);
+  });
+
+  it('aplica metadatos SEO y sociales para la portada', () => {
+    const page = TestBed.runInInjectionContext(() => new HomePage());
+    page.ngOnInit();
+
+    expect(TestBed.inject(Title).getTitle()).toBe(
+      'Regalos personalizados y papelería creativa | Design Lila',
+    );
+    expect(TestBed.inject(Meta).getTag('name="description"')?.content).toContain(
+      'enviamos a toda Colombia',
+    );
+    expect(TestBed.inject(Meta).getTag('property="og:image"')?.content).toContain(
+      'res.cloudinary.com',
+    );
+    expect(TestBed.inject(Meta).getTag('name="twitter:card"')?.content).toBe(
+      'summary_large_image',
+    );
   });
 });

@@ -1,4 +1,12 @@
-import { Component, DestroyRef, PLATFORM_ID, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  HostListener,
+  PLATFORM_ID,
+  inject,
+  signal,
+} from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -36,6 +44,8 @@ export class StorefrontNavbarComponent {
   protected readonly buscando = signal(false);
   protected readonly errorBusqueda = signal(false);
   protected readonly terminoBusqueda = signal('');
+  protected readonly resultadosAbiertos = signal(false);
+  private readonly elementRef = inject(ElementRef<HTMLElement>);
 
   constructor() {
     if (!isPlatformBrowser(this.platformId)) {
@@ -52,8 +62,11 @@ export class StorefrontNavbarComponent {
           this.errorBusqueda.set(false);
 
           if (termino.length < 2) {
+            this.resultadosAbiertos.set(false);
             this.resultadosBusqueda.set([]);
             this.buscando.set(false);
+          } else {
+            this.resultadosAbiertos.set(true);
           }
         }),
         switchMap((value) => {
@@ -84,7 +97,22 @@ export class StorefrontNavbarComponent {
   protected cerrarBusqueda(): void {
     this.searchControl.setValue('', { emitEvent: false });
     this.terminoBusqueda.set('');
+    this.resultadosAbiertos.set(false);
     this.resultadosBusqueda.set([]);
     this.errorBusqueda.set(false);
+  }
+
+  protected abrirBusqueda(): void {
+    if (this.searchControl.value.trim().length >= 2) {
+      this.resultadosAbiertos.set(true);
+    }
+  }
+
+  @HostListener('document:click', ['$event'])
+  protected cerrarResultadosAlHacerClickFuera(event: MouseEvent): void {
+    const target = event.target;
+    if (!(target instanceof Node) || !this.elementRef.nativeElement.contains(target)) {
+      this.resultadosAbiertos.set(false);
+    }
   }
 }

@@ -1,12 +1,10 @@
 import { Component, computed, input, numberAttribute } from '@angular/core';
-import { AppIconComponent } from '../../../../shared/components/atoms/app-icon/app-icon.component';
 
 const REVIEW_STARS = [1, 2, 3, 4, 5];
 
 @Component({
   selector: 'app-storefront-review-card',
   standalone: true,
-  imports: [AppIconComponent],
   templateUrl: './storefront-review-card.component.html',
   styleUrl: './storefront-review-card.component.scss',
 })

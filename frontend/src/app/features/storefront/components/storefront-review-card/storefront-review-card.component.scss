@@ -23,12 +23,16 @@
   display: flex;
   justify-content: center;
   gap: 0.3rem;
-  color: var(--palette-purple-light);
+}
+
+.storefront-review__star {
+  color: var(--palette-neutral);
+  font-size: 1.125rem;
+  line-height: 1;
 }
 
 .storefront-review__star--active {
   color: var(--palette-purple-light);
-  fill: currentColor;
 }
 
 .storefront-review__text {

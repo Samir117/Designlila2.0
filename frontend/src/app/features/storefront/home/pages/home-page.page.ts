@@ -1,4 +1,5 @@
-import { Component, inject } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { Meta, Title } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { AppPageHeaderComponent } from '../../../../shared/components/organisms/app-page-header/app-page-header.component';
 import { AppButtonComponent } from '../../../../shared/components/atoms/app-button/app-button.component';
@@ -13,6 +14,12 @@ import {
 import { StorefrontProductGalleryComponent } from '../../components/storefront-product-gallery/storefront-product-gallery.component';
 import type { ProductoPublico } from '../../products/modelos/producto-publico.models';
 import { WhatsAppContactService } from '../../services/whatsapp-contact.service';
+
+const HOME_TITLE = 'Regalos personalizados y papelería creativa | Design Lila';
+const HOME_DESCRIPTION =
+  'Encuentra agendas, papelería creativa, mugs, toppers y regalos personalizados para cada ocasión. Diseñamos a tu medida y enviamos a toda Colombia.';
+const HOME_IMAGE =
+  'https://res.cloudinary.com/mmmlbu8v/image/upload/v1797046159/Papeler%C3%ADa_creativa_en_tonos_lavanda.png';
 
 @Component({
   selector: 'app-home-page',
@@ -30,9 +37,32 @@ import { WhatsAppContactService } from '../../services/whatsapp-contact.service'
     StorefrontProductGalleryComponent,
   ],
 })
-export class HomePage {
+export class HomePage implements OnInit {
   private readonly router = inject(Router);
   private readonly whatsappContact = inject(WhatsAppContactService);
+  private readonly title = inject(Title);
+  private readonly meta = inject(Meta);
+
+  ngOnInit(): void {
+    this.title.setTitle(HOME_TITLE);
+    this.meta.updateTag({ name: 'description', content: HOME_DESCRIPTION });
+    this.meta.updateTag({ name: 'author', content: 'Design Lila' });
+    this.meta.updateTag({ property: 'og:type', content: 'website' });
+    this.meta.updateTag({ property: 'og:title', content: HOME_TITLE });
+    this.meta.updateTag({ property: 'og:description', content: HOME_DESCRIPTION });
+    this.meta.updateTag({ property: 'og:image', content: HOME_IMAGE });
+    this.meta.updateTag({
+      property: 'og:image:alt',
+      content: 'Papelería creativa y personalizada de Design Lila',
+    });
+    this.meta.updateTag({ property: 'og:locale', content: 'es_CO' });
+    this.meta.updateTag({ name: 'twitter:card', content: 'summary_large_image' });
+    this.meta.updateTag({ name: 'twitter:title', content: HOME_TITLE });
+    this.meta.updateTag({ name: 'twitter:description', content: HOME_DESCRIPTION });
+    this.meta.updateTag({ name: 'twitter:image', content: HOME_IMAGE });
+    this.meta.removeTag('property="article:published_time"');
+    this.meta.removeTag('name="keywords"');
+  }
 
   protected readonly faqs: readonly StorefrontFaqItem[] = [
     {
