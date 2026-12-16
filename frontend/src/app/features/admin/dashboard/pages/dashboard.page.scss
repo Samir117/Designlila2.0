@@ -18,16 +18,16 @@
 .contenedor-padre {
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
+  gap: var(--space-6);
   min-height: 100%;
-  margin-bottom: var(--space-8);
+  margin-bottom: var(--space-4);
 }
 
 .contenedor-hijo {
   display: flex;
   flex-direction: row;
   align-items: stretch;
-  gap: var(--space-8);
+  gap: var(--space-4);
   min-height: 100%;
 }
 
@@ -54,7 +54,7 @@
 }
 
 .contenedor-der {
-  width: 80%;
+  width: 100%;
   display: flex;
   flex-direction: column;
   min-height: 100%;

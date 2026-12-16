@@ -10,8 +10,18 @@
         }
       </tr>
     </thead>
-    <tbody>
+    <tbody #tableBody>
       <ng-content></ng-content>
     </tbody>
   </table>
 </div>
+@if (totalPages() > 1) {
+  <div class="app-table__pagination">
+    <app-pagination
+      [currentPage]="currentPage()"
+      [totalPages]="totalPages()"
+      ariaLabel="Paginación de la tabla"
+      (pageChange)="cambiarPagina($event)"
+    />
+  </div>
+}

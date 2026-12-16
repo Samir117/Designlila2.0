@@ -68,7 +68,6 @@ export class ProductsManagementComponent {
     'Nombre',
     'Categoria',
     'Precio',
-    'Sku',
     'Tipo',
     'Tipo Producto',
     'Estado',

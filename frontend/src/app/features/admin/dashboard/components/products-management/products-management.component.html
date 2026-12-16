@@ -63,11 +63,10 @@
         }
         @for (producto of productos(); track producto.id) {
           <tr>
-            <td>{{ producto.id }}</td>
+            <td>{{ producto.sku }}</td>
             <td>{{ producto.nombre }}</td>
             <td>{{ producto.categoria }}</td>
             <td>{{ producto.precio | moneda }}</td>
-            <td>{{ producto.sku }}</td>
             <td>{{ producto.modo_inventario }}</td>
             <td>
               <app-badge
