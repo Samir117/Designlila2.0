@@ -1,0 +1,40 @@
+.storefront-container {
+  padding-block: 10rem;
+}
+
+.storefront-container h1,
+.storefront-container h2 {
+  margin-top: 3rem;
+  color: var(--color-brand-purple);
+}
+
+.storefront-container > .terminos-condiciones__title {
+  margin-top: 0;
+}
+
+.terminos-condiciones__updated {
+  font-size: 0.75rem;
+}
+
+.terminos-condiciones section {
+  margin-top: 2rem;
+}
+
+.terminos-condiciones section h2 {
+  margin-top: 0;
+  font-size: 1.25rem;
+  font-weight: 400;
+}
+
+.terminos-condiciones p,
+.terminos-condiciones li {
+  line-height: 1.6;
+}
+
+.terminos-condiciones ul {
+  padding-left: 1.25rem;
+}
+
+.terminos-condiciones a {
+  color: var(--color-brand-purple);
+}

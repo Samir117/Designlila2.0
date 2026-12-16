@@ -43,6 +43,25 @@ export const storefrontRoutes: Routes = [
           import('./nosotros/nosotros-page/nosotros-page').then((module) => module.NosotrosPage),
       },
       {
+        path: 'terminosycondiciones',
+        loadComponent: () =>
+          import('./terminos-condiciones/terminos-condiciones').then(
+            (module) => module.TerminosCondiciones,
+          ),
+      },
+      {
+        path: 'politicas-privacidad',
+        loadComponent: () =>
+          import('./politicas-privacidad/politicas-privacidad').then(
+            (module) => module.PoliticasPrivacidad,
+          ),
+      },
+      {
+        path: 'contacto',
+        loadComponent: () =>
+          import('./contacto/contacto-page/contacto-page').then((module) => module.ContactoPage),
+      },
+      {
         path: 'contacto',
         loadComponent: () =>
           import('./contacto/contacto-page/contacto-page').then((module) => module.ContactoPage),

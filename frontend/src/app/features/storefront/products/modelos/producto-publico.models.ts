@@ -24,6 +24,7 @@ export interface ConsultaCatalogoProductos {
   perPage: number;
   sort: OrdenProductosPublicos;
   category?: string;
+  search?: string;
 }
 
 export interface ProductosPublicosPaginados<TProducto extends ProductoPublico = ProductoPublico> {

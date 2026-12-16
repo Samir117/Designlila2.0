@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 
 @Component({
   selector: 'app-table',
@@ -9,4 +9,5 @@ import { Component, input } from '@angular/core';
 export class AppTableComponent {
   readonly columns = input.required<readonly string[]>();
   readonly withCount = input(false);
+  readonly pageChange = output<number>();
 }

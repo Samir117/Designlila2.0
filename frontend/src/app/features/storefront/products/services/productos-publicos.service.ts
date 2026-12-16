@@ -31,12 +31,28 @@ export class ProductosPublicosService {
   listarCatalogo(
     consulta: ConsultaCatalogoProductos,
   ): Observable<ProductosPublicosPaginados<ProductoCatalogoPublico>> {
-    const categoryQuery = consulta.category
-      ? `&category=${encodeURIComponent(consulta.category)}`
-      : '';
+    const params = new URLSearchParams({
+      page: String(consulta.page),
+      per_page: String(consulta.perPage),
+      sort: consulta.sort,
+    });
+
+    if (consulta.category) {
+      params.set('category', consulta.category);
+    }
+
+    if (consulta.search) {
+      params.set('search', consulta.search);
+    }
 
     return this.api.get<ProductosPublicosPaginados<ProductoCatalogoPublico>>(
-      `/products?page=${consulta.page}&per_page=${consulta.perPage}&sort=${consulta.sort}${categoryQuery}`,
+      `/products?${params.toString()}`,
+    );
+  }
+
+  buscarProductos(search: string, perPage = 5): Observable<ProductoCatalogoPublico[]> {
+    return this.listarCatalogo({ page: 1, perPage, sort: 'newest', search }).pipe(
+      map((respuesta) => respuesta.items),
     );
   }
 }

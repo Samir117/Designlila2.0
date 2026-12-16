@@ -1,0 +1,36 @@
+.storefront-container {
+  padding-block: 10rem;
+}
+
+.storefront-container h1,
+.storefront-container h2 {
+  margin-top: 3rem;
+  color: var(--color-brand-purple);
+}
+
+.storefront-container > .politicas-privacidad__title {
+  margin-top: 0;
+}
+
+.politicas-privacidad section {
+  margin-top: 2rem;
+}
+
+.politicas-privacidad section h2 {
+  margin-top: 0;
+  font-size: 1.25rem;
+  font-weight: 400;
+}
+
+.politicas-privacidad p,
+.politicas-privacidad li {
+  line-height: 1.6;
+}
+
+.politicas-privacidad ul {
+  padding-left: 1.25rem;
+}
+
+.politicas-privacidad a {
+  color: var(--color-brand-purple);
+}

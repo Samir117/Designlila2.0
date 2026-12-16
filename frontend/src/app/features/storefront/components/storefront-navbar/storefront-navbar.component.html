@@ -30,14 +30,60 @@
       </nav>
     </div>
     <div class="nav-actions">
-      <app-input
-        placeholder="Buscar en la tienda"
-        size="small"
-        icon="search"
-        [labelHidden]="true"
-        id="search"
-        label="s"
-      ></app-input>
+      <div class="navbar-search">
+        <app-input
+          type="search"
+          placeholder="Buscar en la tienda"
+          size="small"
+          icon="search"
+          [labelHidden]="true"
+          id="search"
+          label="Buscar productos"
+          [formControl]="searchControl"
+          autocomplete="off"
+          (keydown.escape)="cerrarBusqueda()"
+        />
+
+        @if (terminoBusqueda().length >= 2) {
+          <div class="navbar-search__results" aria-label="Resultados de búsqueda">
+            @if (buscando()) {
+              <p class="navbar-search__status" role="status">Buscando productos...</p>
+            } @else if (errorBusqueda()) {
+              <p class="navbar-search__status" role="status">
+                No se pudieron cargar los resultados. Inténtalo nuevamente.
+              </p>
+            } @else if (resultadosBusqueda().length === 0) {
+              <p class="navbar-search__status" role="status">
+                No encontramos productos para “{{ terminoBusqueda() }}”.
+              </p>
+            } @else {
+              <ul class="navbar-search__list">
+                @for (producto of resultadosBusqueda(); track producto.id) {
+                  <li>
+                    <a
+                      class="navbar-search__result"
+                      [routerLink]="['/productos', producto.slug]"
+                      (click)="cerrarBusqueda()"
+                    >
+                      @if (producto.imagen) {
+                        <img [src]="producto.imagen" [alt]="" loading="lazy" decoding="async" />
+                      } @else {
+                        <span class="navbar-search__image-placeholder" aria-hidden="true"></span>
+                      }
+                      <span class="navbar-search__product-info">
+                        <span class="navbar-search__product-name">{{ producto.nombre }}</span>
+                        <span class="navbar-search__product-price">
+                          {{ producto.precio_oferta || producto.precio | moneda }}
+                        </span>
+                      </span>
+                    </a>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        }
+      </div>
       <app-button
         (click)="abrirConsulta()"
         size="small"

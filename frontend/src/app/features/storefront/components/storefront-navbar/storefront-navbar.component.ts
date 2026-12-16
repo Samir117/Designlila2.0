@@ -1,21 +1,90 @@
-import { Component, inject } from '@angular/core';
+import { Component, DestroyRef, PLATFORM_ID, inject, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { AppInputComponent } from '../../../../shared/components/atoms/app-input/app-input.component';
 import { AppButtonComponent } from '../../../../shared/components/atoms/app-button/app-button.component';
 import { RouterLink, Router } from '@angular/router';
 import { CarritoService } from '../../carrito/services/carrito.service';
 import { AppIconComponent } from '../../../../shared/components/atoms/app-icon/app-icon.component';
+import { ProductosPublicosService } from '../../products/services/productos-publicos.service';
+import type { ProductoCatalogoPublico } from '../../products/modelos/producto-publico.models';
+import { MonedaPipe } from '../../../../shared/pipes/moneda.pipe';
+import { catchError, debounceTime, distinctUntilChanged, of, switchMap, tap } from 'rxjs';
 @Component({
   selector: 'app-storefront-navbar',
   standalone: true,
   templateUrl: './storefront-navbar.component.html',
   styleUrl: './storefront-navbar.component.scss',
-  imports: [AppInputComponent, AppButtonComponent, RouterLink, AppIconComponent],
+  imports: [
+    AppInputComponent,
+    AppButtonComponent,
+    RouterLink,
+    AppIconComponent,
+    ReactiveFormsModule,
+    MonedaPipe,
+  ],
 })
 export class StorefrontNavbarComponent {
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly productosService = inject(ProductosPublicosService);
   protected readonly carrito = inject(CarritoService);
+  protected readonly searchControl = new FormControl('', { nonNullable: true });
+  protected readonly resultadosBusqueda = signal<ProductoCatalogoPublico[]>([]);
+  protected readonly buscando = signal(false);
+  protected readonly errorBusqueda = signal(false);
+  protected readonly terminoBusqueda = signal('');
+
+  constructor() {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    this.searchControl.valueChanges
+      .pipe(
+        debounceTime(250),
+        distinctUntilChanged(),
+        tap((value) => {
+          const termino = value.trim();
+          this.terminoBusqueda.set(termino);
+          this.errorBusqueda.set(false);
+
+          if (termino.length < 2) {
+            this.resultadosBusqueda.set([]);
+            this.buscando.set(false);
+          }
+        }),
+        switchMap((value) => {
+          const termino = value.trim();
+          if (termino.length < 2) {
+            return of([] as ProductoCatalogoPublico[]);
+          }
+
+          this.buscando.set(true);
+          return this.productosService.buscarProductos(termino).pipe(
+            tap(() => this.errorBusqueda.set(false)),
+            catchError(() => {
+              this.errorBusqueda.set(true);
+              return of([] as ProductoCatalogoPublico[]);
+            }),
+            tap(() => this.buscando.set(false)),
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((productos) => this.resultadosBusqueda.set(productos));
+  }
 
   protected abrirConsulta(): void {
     void this.router.navigate(['/consulta-pedido']);
+  }
+
+  protected cerrarBusqueda(): void {
+    this.searchControl.setValue('', { emitEvent: false });
+    this.terminoBusqueda.set('');
+    this.resultadosBusqueda.set([]);
+    this.errorBusqueda.set(false);
   }
 }
