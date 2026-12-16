@@ -34,6 +34,13 @@ export const storefrontRoutes: Routes = [
           import('./checkout/pages/checkout.page').then((module) => module.CheckoutPage),
       },
       {
+        path: 'blog/:slug',
+        loadComponent: () =>
+          import('./blog/pages/blog-article-page/blog-article-page').then(
+            (module) => module.BlogArticlePage,
+          ),
+      },
+      {
         path: 'blog',
         loadComponent: () => import('./blog/blog-page/blog-page').then((module) => module.BlogPage),
       },

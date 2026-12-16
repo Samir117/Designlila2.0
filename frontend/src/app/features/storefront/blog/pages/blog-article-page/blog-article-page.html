@@ -1,0 +1,67 @@
+<main class="blog-article-page storefront-container">
+  @if (cargando()) {
+  <div class="blog-article-loading" role="status" aria-label="Cargando artículo">
+    <app-skeleton shape="rectangle" height="2rem" width="70%" />
+    <app-skeleton shape="rectangle" height="1rem" width="35%" />
+    <app-skeleton shape="rectangle" height="24rem" />
+    <app-skeleton height="1rem" />
+    <app-skeleton height="1rem" width="85%" />
+  </div>
+  } @else if (error()) {
+  <div class="blog-article-error">
+    <app-error-message [message]="error()" />
+    <app-button label="Reintentar" size="small" variant="outline" (click)="reintentar()" />
+    <a routerLink="/blog">Volver al blog</a>
+  </div>
+  } @else if (articulo(); as articulo) {
+  <article class="blog-article">
+    <a class="blog-article__back" routerLink="/blog">
+      <span aria-hidden="true">←</span>
+      Todas las historias
+    </a>
+
+    <header class="blog-article__header">
+      @if (articulo.category) {
+      <p class="blog-article__category">{{ articulo.category }}</p>
+      }
+      <h1>{{ articulo.title }}</h1>
+      @if (articulo.excerpt) {
+      <p class="blog-article__excerpt">{{ articulo.excerpt }}</p>
+      }
+      <div class="blog-article__byline">
+        @if (articulo.published_at) {
+        <time [attr.datetime]="articulo.published_at">
+          {{ articulo.published_at | date: 'd/M/y' }}
+        </time>
+        }
+        <span>Por {{ articulo.author }}</span>
+      </div>
+    </header>
+
+    @if (articulo.cover_image) {
+    <figure class="blog-article__cover">
+      <img
+        [src]="articulo.cover_image"
+        [alt]="articulo.cover_image_alt || articulo.title"
+        fetchpriority="high"
+      />
+    </figure>
+    }
+
+    <div class="blog-article__content">{{ articulo.content }}</div>
+
+    @if (articulo.tags.length > 0) {
+    <ul class="blog-article__tags" aria-label="Temas del artículo">
+      @for (etiqueta of articulo.tags; track etiqueta) {
+      <li>{{ etiqueta }}</li>
+      }
+    </ul>
+    }
+
+    <footer class="blog-article__footer">
+      <p>¿Te inspiró esta historia? Encuentra un detalle para hacerla tuya.</p>
+      <a routerLink="/tienda">Ver productos</a>
+    </footer>
+  </article>
+  }
+</main>

@@ -1,22 +1,91 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, type ParamMap } from '@angular/router';
+import { Subject, of } from 'rxjs';
 
 import { ProductosPage } from './productos-page';
+import { CatalogoProductosService } from '../servicios/catalogo-productos.service';
+import type { ProductoDetallePublico } from '../modelos/productos.models';
 
 describe('ProductosPage', () => {
   let component: ProductosPage;
   let fixture: ComponentFixture<ProductosPage>;
+  let producto: ProductoDetallePublico;
+  let parametrosRuta: Subject<ParamMap>;
 
   beforeEach(async () => {
+    producto = crearProducto('Agendas');
+    parametrosRuta = new Subject<ParamMap>();
+
     await TestBed.configureTestingModule({
       imports: [ProductosPage],
+      providers: [
+        { provide: ActivatedRoute, useValue: { paramMap: parametrosRuta.asObservable() } },
+        {
+          provide: CatalogoProductosService,
+          useValue: { obtenerPorSlug: () => of(producto) },
+        },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ProductosPage);
     component = fixture.componentInstance;
+    fixture.detectChanges();
+    parametrosRuta.next(convertToParamMap({ slug: 'producto' }));
     await fixture.whenStable();
+    fixture.detectChanges();
   });
 
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('muestra las unidades que quedan y las actualiza al cambiar la cantidad', () => {
+    expect(fixture.nativeElement.textContent).toContain('Imagenes de referencia');
+
+    const existencia = fixture.nativeElement.querySelector('.stock-restante') as HTMLElement;
+    expect(existencia.textContent).toContain('5');
+
+    const aumentar = fixture.nativeElement.querySelector(
+      '[aria-label="Aumentar cantidad"]',
+    ) as HTMLButtonElement;
+    aumentar.click();
+    fixture.detectChanges();
+
+    expect(existencia.textContent).toContain('4');
+  });
+
+  it('oculta la nota de imagen en la categoría Insumos y materiales', () => {
+    producto = crearProducto('Insumos y materiales');
+    parametrosRuta.next(convertToParamMap({ slug: 'otro-producto' }));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).not.toContain('Imagenes de referencia');
+  });
 });
+
+function crearProducto(categoria: string): ProductoDetallePublico {
+  return {
+    id: 1,
+    categoria_id: 1,
+    categoria,
+    sku: 'SKU-1',
+    nombre: 'Producto de prueba',
+    slug: 'producto',
+    descripcion: null,
+    descripcion_corta: null,
+    precio: '10000.00',
+    precio_oferta: null,
+    controlar_stock: 1,
+    peso: null,
+    meta_title: null,
+    meta_description: null,
+    destacado: 0,
+    modo_inventario: 'simple',
+    tipo_entrega: 'fisico',
+    created_at: '2026-01-01',
+    stock: 6,
+    in_stock: 1,
+    images: [],
+    variants: [],
+  };
+}

@@ -1,6 +1,6 @@
 # Frontend Design Lila
 
-Frontend Angular 21 con componentes standalone, TypeScript estricto, SCSS y rutas diferidas. El panel incluye el inicio de sesión con sesión/CSRF del backend y el Dashboard está en desarrollo; las demás páginas de la tienda y del panel siguen siendo marcadores.
+Frontend Angular 21 con componentes standalone, TypeScript estricto, SCSS y rutas diferidas. La tienda incluye catálogo, detalle de producto, carrito, checkout y blog público. El panel incluye inicio de sesión con sesión/CSRF, métricas del dashboard, gestión de productos/categorías/tarifas, pedidos y artículos del blog. La pantalla de gestión de productos digitales sigue siendo un marcador; las validaciones integradas y los pendientes SEO están registrados en [`../CONTEXTO_PROYECTO.md`](../CONTEXTO_PROYECTO.md).
 
 ## Desarrollo
 

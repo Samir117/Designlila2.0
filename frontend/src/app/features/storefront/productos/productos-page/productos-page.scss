@@ -113,6 +113,19 @@
   overflow: hidden;
 }
 
+.selector-stock {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.stock-restante {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
 .selector-cantidad button {
   width: 2.75rem;
   height: 2.75rem;

@@ -462,8 +462,8 @@ El push por sí solo no despliega los cambios: el paso de despliegue se inicia d
 ## Tareas pendientes antes de migrar el SEO
 
 - Recopilar y conservar las URLs actualmente indexadas, sus títulos y descripciones, `sitemap.xml`, `robots.txt`, canonicales, datos estructurados y reglas de redirección. No modificar slugs existentes durante este inventario.
-- Recibir el frontend Angular y replicar ahí la generación de metadatos por página; los campos que devuelve esta API no publican por sí solos etiquetas SEO ni reemplazan sitemap o robots.
+- El frontend Angular ya genera metadatos dinámicos para páginas públicas y artículos del blog. Falta servir metadatos de artículo en el HTML inicial mediante SSG/SSR y sincronizar el sitemap; los campos de la API por sí solos no reemplazan ese trabajo ni la configuración de `robots.txt`.
 - Integrar y probar el uso de la tabla existente `redirecciones_seo` para responder con redirecciones permanentes 301, preservando las reglas actuales. La API aún no sirve esas redirecciones.
 - Comparar las rutas antiguas y nuevas, probar sitemap/redirecciones y revisar una exportación de Search Console antes de publicar la migración.
 
-Para empezar, comparte un ZIP o exportación sin credenciales que incluya las URLs y redirecciones actuales, sitemap, robots, configuración del plugin SEO y el código/rutas Angular relacionadas con SEO. No incluyas `.env`, credenciales, tokens ni accesos a Search Console. No desplegar la migración ni cambiar slugs hasta completar este inventario y validar el plan de redirecciones.
+El frontend Angular ya está en el repositorio. Para continuar, hacen falta las exportaciones sin credenciales de las URLs y redirecciones actuales, `sitemap.xml`, `robots.txt`, la configuración del plugin y los metadatos individuales de Yoast; contrástalas con las rutas actuales antes de aprobar el mapa. No incluyas `.env`, credenciales, tokens ni accesos a Search Console. No desplegar la migración ni cambiar slugs hasta completar este inventario y validar el plan de redirecciones.

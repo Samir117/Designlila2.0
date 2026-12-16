@@ -17,6 +17,13 @@ export interface BlogPublicoPaginado {
     page: number;
     per_page: number;
     total: number;
-    total_pages: number;
   };
+}
+
+export interface BlogArticuloPublico extends BlogResumenPublico {
+  content: string;
+  meta_title: string | null;
+  meta_description: string | null;
+  created_at: string;
+  updated_at: string;
 }

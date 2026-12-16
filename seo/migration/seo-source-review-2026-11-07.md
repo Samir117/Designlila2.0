@@ -87,7 +87,7 @@ Las rutas de artículos en la raíz y las páginas estáticas pueden compartir e
 2. Obtener exportación de páginas, publicaciones, productos y términos con los metadatos SEO individuales de Yoast: slug/permalink, título, descripción, canonical, `index/noindex`, Open Graph y tipo de schema. El dump de opciones globales que se recibió no basta.
 3. Identificar qué plugin o mecanismo gestiona las redirecciones existentes. Exportar sus reglas actuales, `.htaccess` pertinente y las filas actuales de `redirecciones_seo` (origen, destino, código y estado). No enviar credenciales ni un dump completo de la base.
 4. Confirmar disponibilidad y equivalentes actuales de las URLs de rendimiento omitidas del sitemap, especialmente `/shop/` y los productos que reciben impresiones.
-5. Recibir el frontend Angular para acordar e implementar rutas, SSR/prerender, metadatos y sitemap con contenido y datos del API.
+5. El frontend Angular ya está en el repositorio y tiene rutas públicas, metadatos dinámicos y sitemap del build. Falta servir el HTML inicial de cada artículo con sus metadatos y sincronizar las rutas indexables/sitemap a partir del contenido real; validar la estrategia SSG/SSR en staging antes de activar indexación.
 
 ## Matriz de URLs
 

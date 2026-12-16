@@ -22,8 +22,10 @@ import { AppAlertService } from '../../../../../shared/services/app-alert.servic
 import { AppInputComponent } from '../../../../../shared/components/atoms/app-input/app-input.component';
 import { AppSkeletonComponent } from '../../../../../shared/components/atoms/app-skeleton/app-skeleton.component';
 import { ProductosService } from '../../services/productos.service';
+import { MetricasService } from '../../services/metricas.service';
 import { MensajeErrorService } from '../../../../../core/api/mensaje-error.service';
-import type { MetricasProductos, ProductoAdminListado } from '../../modelos/producto.models';
+import type { MetricasDashboard } from '../../modelos/metricas.models';
+import type { ProductoAdminListado } from '../../modelos/producto.models';
 import { AppBadgeComponent } from '../../../../../shared/components/atoms/app-badge/app-badge.component';
 import { ProductEditModal } from '../product-edit-modal/product-edit-modal';
 import { MonedaPipe } from '../../../../../shared/pipes/moneda.pipe';
@@ -52,7 +54,7 @@ export class ProductsManagementComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly alerts = inject(AppAlertService);
   protected readonly productos = signal<ProductoAdminListado[]>([]);
-  protected readonly metricas = signal<MetricasProductos | null>(null);
+  protected readonly metricas = signal<MetricasDashboard | null>(null);
   protected readonly productoEnEdicion = signal<ProductoAdminListado | null>(null);
   protected readonly editando = signal(false);
   protected readonly errorProductos = signal<string | null>(null);
@@ -61,6 +63,7 @@ export class ProductsManagementComponent {
   protected readonly errorMetricas = signal<string | null>(null);
   protected readonly searchControl = new FormControl('', { nonNullable: true });
   protected readonly productosApi = inject(ProductosService);
+  private readonly metricasApi = inject(MetricasService);
   private readonly mensajeError = inject(MensajeErrorService);
   private readonly reloadProducts$ = new Subject<void>();
 
@@ -143,8 +146,8 @@ export class ProductsManagementComponent {
   private cargarMetricas(): void {
     this.errorMetricas.set(null);
     this.cargandoMetricas.set(true);
-    this.productosApi
-      .getMetricas()
+    this.metricasApi
+      .getResumen()
       .pipe(finalize(() => this.cargandoMetricas.set(false)))
       .subscribe({
         next: (metricas) => this.metricas.set(metricas),

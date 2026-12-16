@@ -44,6 +44,20 @@ import type { MigajaDePan } from '../../../../shared/modelos/migajas-de-pan.mode
 })
 export class ProductosPage implements OnInit {
   protected readonly producto = signal<ProductoDetallePublico | null>(null);
+  protected readonly mostrarAvisoImagen = computed(
+    () => normalizarCategoria(this.producto()?.categoria ?? null) !== 'insumos y materiales',
+  );
+  protected readonly stockRestante = computed(() => {
+    const producto = this.producto();
+    if (!producto || (producto.modo_inventario === 'variantes' && !this.varianteSeleccionada())) {
+      return null;
+    }
+
+    const stock = this.stockDisponible();
+    if (stock === null) return null;
+
+    return Math.max(0, stock - this.cantidad());
+  });
   protected readonly migajas = computed<readonly MigajaDePan[]>(() => {
     const producto = this.producto();
     return [
@@ -170,7 +184,10 @@ export class ProductosPage implements OnInit {
   protected readonly stockDisponible = computed<number | null>(() => {
     const producto = this.producto();
     if (!producto) return 1;
-    if (producto.modo_inventario === 'variantes') return this.varianteSeleccionada()?.stock ?? 0;
+    if (producto.modo_inventario === 'variantes') {
+      const variante = this.varianteSeleccionada();
+      return variante ? variante.stock : 0;
+    }
     return producto.stock;
   });
   protected readonly puedeAgregar = computed(() => {
@@ -191,4 +208,13 @@ export class ProductosPage implements OnInit {
       this.cantidad.set(1);
     }
   }
+}
+
+function normalizarCategoria(categoria: string | null): string {
+  return (categoria ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ');
 }

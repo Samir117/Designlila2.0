@@ -1,1 +1,499 @@
-<h1>AQUI LA GESTION DE BLOGS</h1>
+<section class="blogs-management" aria-labelledby="blogs-title">
+  <header class="blogs-header">
+    <div>
+      <p class="blogs-header__eyebrow">Contenido y posicionamiento</p>
+      <h2 id="blogs-title">Blog Design Lila</h2>
+      <p class="blogs-header__description">
+        Publica historias, organiza tus artículos y prepara sus datos para buscadores.
+      </p>
+    </div>
+    <app-button
+      label="Nuevo artículo"
+      icon="plus"
+      size="small"
+      [disabled]="editorAbierto() || guardando() || subiendoPortada()"
+      (click)="abrirNuevoArticulo()"
+    />
+  </header>
+
+  @if (editorAbierto()) {
+    <section class="blog-editor" aria-labelledby="blog-editor-title">
+      <div class="blog-editor__heading">
+        <div>
+          <p class="blogs-header__eyebrow">
+            {{ articuloSeleccionado() ? 'Edición' : 'Nuevo contenido' }}
+          </p>
+          <h3 id="blog-editor-title">
+            {{ articuloSeleccionado() ? 'Editar artículo' : 'Escribir un artículo' }}
+          </h3>
+        </div>
+        <app-button
+          label="Cerrar editor"
+          variant="outline"
+          size="small"
+          [disabled]="guardando() || subiendoPortada()"
+          (click)="cerrarEditor()"
+        />
+      </div>
+
+      @if (cargandoDetalle()) {
+        <p class="blog-editor__loading" role="status">Cargando el artículo para editar…</p>
+      } @else {
+        <form [formGroup]="formulario" (ngSubmit)="guardarArticulo()">
+          <div class="blog-editor__layout">
+            <div class="blog-editor__main">
+              <fieldset class="blog-editor__section">
+                <legend>Contenido</legend>
+
+                <label class="blog-field" for="blog-title">
+                  <span>
+                    Título del artículo
+                    <span aria-hidden="true">*</span>
+                  </span>
+                  <input
+                    id="blog-title"
+                    type="text"
+                    formControlName="title"
+                    maxlength="200"
+                    autocomplete="off"
+                    placeholder="Ej. Cómo elegir un regalo personalizado"
+                  />
+                  @if (
+                    formulario.controls.title.touched &&
+                    formulario.controls.title.hasError('required')
+                  ) {
+                    <small class="blog-field__error">Escribe el título del artículo.</small>
+                  } @else if (formulario.controls.title.hasError('maxlength')) {
+                    <small class="blog-field__error">El título admite hasta 200 caracteres.</small>
+                  }
+                </label>
+
+                <label class="blog-field" for="blog-slug">
+                  <span>
+                    Dirección del artículo (slug)
+                    <span aria-hidden="true">*</span>
+                  </span>
+                  <div class="blog-field__url">
+                    <span aria-hidden="true">/blog/</span>
+                    <input
+                      id="blog-slug"
+                      type="text"
+                      formControlName="slug"
+                      maxlength="220"
+                      autocomplete="off"
+                      spellcheck="false"
+                      placeholder="regalos-personalizados"
+                    />
+                  </div>
+                  <small>
+                    Minúsculas, números y guiones. Se propone automáticamente a partir del título.
+                  </small>
+                  @if (
+                    formulario.controls.slug.touched &&
+                    formulario.controls.slug.hasError('required')
+                  ) {
+                    <small class="blog-field__error">La dirección es obligatoria.</small>
+                  } @else if (formulario.controls.slug.hasError('pattern')) {
+                    <small class="blog-field__error">
+                      Usa minúsculas, números y guiones entre palabras.
+                    </small>
+                  } @else if (formulario.controls.slug.hasError('maxlength')) {
+                    <small class="blog-field__error">
+                      La dirección admite hasta 220 caracteres.
+                    </small>
+                  }
+                </label>
+
+                <label class="blog-field" for="blog-excerpt">
+                  <span>Resumen para las tarjetas del blog</span>
+                  <textarea
+                    id="blog-excerpt"
+                    formControlName="excerpt"
+                    maxlength="500"
+                    rows="3"
+                    placeholder="Cuenta en pocas líneas qué encontrará la persona al leer."
+                  ></textarea>
+                  <small>{{ formulario.controls.excerpt.value.length }} / 500 caracteres</small>
+                  @if (formulario.controls.excerpt.hasError('maxlength')) {
+                    <small class="blog-field__error">El resumen admite hasta 500 caracteres.</small>
+                  }
+                </label>
+
+                <label class="blog-field" for="blog-content">
+                  <span>
+                    Texto del artículo
+                    <span aria-hidden="true">*</span>
+                  </span>
+                  <textarea
+                    id="blog-content"
+                    class="blog-field__content"
+                    formControlName="content"
+                    maxlength="1000000"
+                    rows="14"
+                    placeholder="Escribe el artículo. Se conserva el texto y los saltos de línea."
+                  ></textarea>
+                  <small>
+                    Editor de texto plano; los saltos de línea se conservan al publicar.
+                  </small>
+                  @if (
+                    formulario.hasError('contenidoRequerido') && formulario.controls.content.touched
+                  ) {
+                    <small class="blog-field__error">
+                      Añade el texto antes de publicar o programar.
+                    </small>
+                  } @else if (formulario.controls.content.hasError('maxlength')) {
+                    <small class="blog-field__error">El artículo supera el máximo permitido.</small>
+                  }
+                </label>
+
+                <div class="blog-fields-row">
+                  <label class="blog-field" for="blog-category">
+                    <span>Categoría</span>
+                    <input
+                      id="blog-category"
+                      type="text"
+                      formControlName="category"
+                      maxlength="120"
+                      placeholder="Ideas de regalos"
+                    />
+                  </label>
+                  <label class="blog-field" for="blog-tags">
+                    <span>Etiquetas</span>
+                    <input
+                      id="blog-tags"
+                      type="text"
+                      formControlName="tags"
+                      placeholder="regalos, personalización, agendas"
+                    />
+                    <small>Separa las etiquetas con comas; máximo 20 de hasta 50 caracteres.</small>
+                    @if (formulario.controls.tags.hasError('maxEtiquetas')) {
+                      <small class="blog-field__error">Puedes agregar hasta 20 etiquetas.</small>
+                    } @else if (formulario.controls.tags.hasError('etiquetaLarga')) {
+                      <small class="blog-field__error">
+                        Cada etiqueta admite hasta 50 caracteres.
+                      </small>
+                    }
+                  </label>
+                </div>
+              </fieldset>
+
+              <fieldset class="blog-editor__section">
+                <legend>Publicación</legend>
+                <label class="blog-field" for="blog-status">
+                  <span>Estado del artículo</span>
+                  <select id="blog-status" formControlName="status">
+                    <option value="borrador">Guardar como borrador</option>
+                    <option value="publicado">Publicar ahora</option>
+                    <option value="programado">Programar publicación</option>
+                  </select>
+                </label>
+                @if (formulario.controls.status.value === 'programado') {
+                  <label class="blog-field" for="blog-published-at">
+                    <span>Fecha y hora de publicación</span>
+                    <input
+                      id="blog-published-at"
+                      type="datetime-local"
+                      formControlName="published_at"
+                      [min]="fechaMinimaProgramacion"
+                    />
+                    <small>Selecciona una fecha futura según la hora local del sitio.</small>
+                  </label>
+                }
+                @if (formulario.hasError('fechaProgramadaRequerida')) {
+                  <p class="blog-field__error">Selecciona cuándo se publicará el artículo.</p>
+                } @else if (formulario.hasError('fechaProgramadaFutura')) {
+                  <p class="blog-field__error">
+                    La fecha programada debe ser posterior a la hora actual.
+                  </p>
+                }
+                <p class="blog-editor__notice">
+                  El nombre de la persona autora se toma de la sesión administrativa.
+                </p>
+              </fieldset>
+            </div>
+
+            <aside class="blog-editor__aside" aria-label="Portada y SEO">
+              <section class="blog-editor__section">
+                <h4>Imagen de portada</h4>
+                <app-image-upload
+                  id="blog-cover"
+                  title="Portada del artículo"
+                  loadedMessage="La portada está lista para el artículo"
+                  emptyMessage="Usa una imagen que represente el contenido"
+                  [maxFiles]="1"
+                  [showUploadedImages]="false"
+                  (imagesUploaded)="guardarPortada($event)"
+                  (uploadingChange)="cambiarEstadoSubida($event)"
+                />
+                @if (formulario.controls.cover_image.value; as portada) {
+                  <figure class="blog-cover-preview">
+                    <img
+                      [src]="portada"
+                      [alt]="formulario.controls.cover_image_alt.value || 'Vista previa de portada'"
+                    />
+                    <button type="button" (click)="quitarPortada()">Quitar portada</button>
+                  </figure>
+                }
+                <label class="blog-field" for="blog-cover-alt">
+                  <span>Texto alternativo de la portada</span>
+                  <input
+                    id="blog-cover-alt"
+                    type="text"
+                    formControlName="cover_image_alt"
+                    maxlength="255"
+                    placeholder="Describe brevemente lo que aparece en la imagen"
+                  />
+                  <small>Escribe una descripción útil; no repitas “imagen de”.</small>
+                  @if (formulario.hasError('altPortadaRequerido')) {
+                    <small class="blog-field__error">
+                      Añade el texto alternativo para la portada.
+                    </small>
+                  }
+                  @if (formulario.controls.cover_image_alt.hasError('maxlength')) {
+                    <small class="blog-field__error">
+                      El texto alternativo admite hasta 255 caracteres.
+                    </small>
+                  }
+                </label>
+              </section>
+
+              <section class="blog-editor__section blog-seo" aria-labelledby="blog-seo-title">
+                <div class="blog-seo__heading">
+                  <h4 id="blog-seo-title">Vista previa SEO</h4>
+                  <p>Estos campos se usan en los metadatos de la página del artículo.</p>
+                </div>
+                <label class="blog-field" for="blog-meta-title">
+                  <span>
+                    Título SEO
+                    <span aria-hidden="true">*</span>
+                  </span>
+                  <input
+                    id="blog-meta-title"
+                    type="text"
+                    formControlName="meta_title"
+                    maxlength="255"
+                    placeholder="Título que verán en buscadores"
+                  />
+                  <small [class.blog-field__hint--recommended]="longitudMetaTitulo() <= 60">
+                    {{ longitudMetaTitulo() }} / 60 recomendado · máximo 255
+                  </small>
+                  @if (
+                    formulario.controls.meta_title.touched &&
+                    formulario.controls.meta_title.hasError('required')
+                  ) {
+                    <small class="blog-field__error">Completa el título SEO.</small>
+                  } @else if (formulario.controls.meta_title.hasError('maxlength')) {
+                    <small class="blog-field__error">
+                      El título SEO admite hasta 255 caracteres.
+                    </small>
+                  }
+                </label>
+
+                <label class="blog-field" for="blog-meta-description">
+                  <span>
+                    Descripción SEO
+                    <span aria-hidden="true">*</span>
+                  </span>
+                  <textarea
+                    id="blog-meta-description"
+                    formControlName="meta_description"
+                    maxlength="320"
+                    rows="4"
+                    placeholder="Resume el valor del artículo para quien lo encuentre."
+                  ></textarea>
+                  <small [class.blog-field__hint--recommended]="longitudMetaDescripcion() <= 160">
+                    {{ longitudMetaDescripcion() }} / 160 recomendado · máximo 320
+                  </small>
+                  @if (
+                    formulario.controls.meta_description.touched &&
+                    formulario.controls.meta_description.hasError('required')
+                  ) {
+                    <small class="blog-field__error">Completa la descripción SEO.</small>
+                  } @else if (formulario.controls.meta_description.hasError('maxlength')) {
+                    <small class="blog-field__error">
+                      La descripción SEO admite hasta 320 caracteres.
+                    </small>
+                  }
+                </label>
+
+                <div class="blog-search-preview" aria-label="Ejemplo de resultado en buscadores">
+                  <span class="blog-search-preview__url">
+                    /blog/{{ formulario.controls.slug.value || 'tu-articulo' }}
+                  </span>
+                  <strong>
+                    {{
+                      formulario.controls.meta_title.value ||
+                        formulario.controls.title.value ||
+                        'Título del artículo'
+                    }}
+                  </strong>
+                  <p>
+                    {{
+                      formulario.controls.meta_description.value ||
+                        formulario.controls.excerpt.value ||
+                        'Aquí aparecerá la descripción del artículo.'
+                    }}
+                  </p>
+                </div>
+              </section>
+            </aside>
+          </div>
+
+          @if (errorEditor()) {
+            <app-error-message [message]="errorEditor()" />
+          }
+          <div class="blog-editor__actions">
+            <app-button
+              label="Cancelar"
+              type="button"
+              size="small"
+              variant="outline"
+              [disabled]="guardando() || subiendoPortada()"
+              (click)="cerrarEditor()"
+            />
+            <app-button
+              [label]="articuloSeleccionado() ? 'Guardar cambios' : 'Guardar artículo'"
+              type="submit"
+              size="small"
+              [disabled]="guardando() || subiendoPortada()"
+              [loading]="guardando()"
+            />
+          </div>
+        </form>
+      }
+    </section>
+  }
+
+  <section class="blog-articles" aria-labelledby="blog-articles-title">
+    <div class="blog-articles__heading">
+      <div>
+        <p class="blogs-header__eyebrow">Biblioteca editorial</p>
+        <h3 id="blog-articles-title">Tus artículos</h3>
+      </div>
+      <span class="blog-articles__total">{{ totalArticulos() }} en total</span>
+    </div>
+
+    <div class="blog-filters">
+      <label class="blog-field" for="blog-search">
+        <span>Buscar por título, resumen o categoría</span>
+        <input
+          id="blog-search"
+          type="search"
+          [formControl]="busqueda"
+          maxlength="100"
+          placeholder="Buscar artículos…"
+        />
+      </label>
+      <label class="blog-field" for="blog-filter-status">
+        <span>Filtrar por estado</span>
+        <select id="blog-filter-status" [formControl]="filtroEstado">
+          @for (estado of estadosOpciones; track estado.value) {
+            <option [value]="estado.value">{{ estado.label }}</option>
+          }
+        </select>
+      </label>
+    </div>
+
+    @if (cargandoArticulos()) {
+      <p class="blog-list-state" role="status">Cargando artículos…</p>
+    } @else if (errorArticulos()) {
+      <div class="blog-list-state blog-list-state--error">
+        <app-error-message [message]="errorArticulos()" />
+        <app-button label="Reintentar" size="small" variant="outline" (click)="cargarArticulos()" />
+      </div>
+    } @else if (articulos().length === 0) {
+      <div class="blog-empty" role="status">
+        <span class="blog-empty__mark" aria-hidden="true">DL</span>
+        @if (busqueda.value || filtroEstado.value) {
+          <h4>No encontramos artículos con esos filtros</h4>
+          <p>Prueba con otro término o cambia el estado seleccionado.</p>
+        } @else {
+          <h4>Tu primera historia empieza aquí</h4>
+          <p>Crea un artículo para compartir ideas, productos y momentos especiales.</p>
+          <app-button label="Crear primer artículo" size="small" (click)="abrirNuevoArticulo()" />
+        }
+      </div>
+    } @else {
+      <ul class="blog-article-list">
+        @for (articulo of articulos(); track articulo.id) {
+          <li>
+            <article class="blog-admin-card">
+              @if (articulo.cover_image) {
+                <img
+                  class="blog-admin-card__image"
+                  [src]="articulo.cover_image"
+                  [alt]="articulo.cover_image_alt || articulo.title"
+                  loading="lazy"
+                />
+              } @else {
+                <div class="blog-admin-card__placeholder" aria-hidden="true">DL</div>
+              }
+              <div class="blog-admin-card__content">
+                <div class="blog-admin-card__meta">
+                  <span
+                    class="blog-status"
+                    [class.blog-status--draft]="articulo.status === 'borrador'"
+                    [class.blog-status--published]="articulo.status === 'publicado'"
+                    [class.blog-status--scheduled]="articulo.status === 'programado'"
+                  >
+                    {{ estadoLegible(articulo.status) }}
+                  </span>
+                  @if (articulo.category) {
+                    <span>{{ articulo.category }}</span>
+                  }
+                  @if (articulo.published_at) {
+                    <time [attr.datetime]="articulo.published_at">
+                      {{ articulo.published_at | date: 'd/M/y' }}
+                    </time>
+                  }
+                </div>
+                <h4>{{ articulo.title }}</h4>
+                <p class="blog-admin-card__slug">/blog/{{ articulo.slug }}</p>
+                @if (articulo.excerpt) {
+                  <p class="blog-admin-card__excerpt">{{ articulo.excerpt }}</p>
+                }
+                <p class="blog-admin-card__author">Por {{ articulo.author }}</p>
+              </div>
+              <div class="blog-admin-card__actions">
+                @if (articulo.status === 'publicado') {
+                  <a [routerLink]="['/blog', articulo.slug]" target="_blank" rel="noopener">
+                    Ver artículo
+                  </a>
+                }
+                <app-button
+                  label="Editar"
+                  size="small"
+                  variant="outline"
+                  [disabled]="
+                    guardando() || subiendoPortada() || (editorAbierto() && formulario.dirty)
+                  "
+                  (click)="editarArticulo(articulo)"
+                />
+              </div>
+            </article>
+          </li>
+        }
+      </ul>
+
+      @if (totalPaginas() > 1) {
+        <nav class="blog-pagination" aria-label="Paginación de artículos">
+          <app-button
+            label="Anterior"
+            size="small"
+            variant="outline"
+            [disabled]="pagina() <= 1 || cargandoArticulos()"
+            (click)="cambiarPagina(-1)"
+          />
+          <span>Página {{ pagina() }} de {{ totalPaginas() }}</span>
+          <app-button
+            label="Siguiente"
+            size="small"
+            variant="outline"
+            [disabled]="pagina() >= totalPaginas() || cargandoArticulos()"
+            (click)="cambiarPagina(1)"
+          />
+        </nav>
+      }
+    }
+  </section>
+</section>

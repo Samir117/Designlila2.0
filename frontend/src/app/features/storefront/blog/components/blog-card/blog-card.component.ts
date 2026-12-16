@@ -12,4 +12,5 @@ import type { BlogResumenPublico } from '../../modelos/blog-publico.models';
 })
 export class BlogCardComponent {
   readonly article = input.required<BlogResumenPublico>();
+  readonly featured = input(false);
 }

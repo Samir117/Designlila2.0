@@ -78,6 +78,20 @@ describe('ProductCatalogComponent', () => {
     );
   });
 
+  it('abre el producto al presionar su imagen', () => {
+    fixture = TestBed.createComponent(ProductCatalogComponent);
+    const selected = vi.fn();
+    fixture.componentInstance.productSelected.subscribe(selected);
+    fixture.detectChanges();
+
+    const imageButton = fixture.nativeElement.querySelector(
+      '.product-card__image-trigger',
+    ) as HTMLButtonElement;
+    imageButton.click();
+
+    expect(selected).toHaveBeenCalledWith(producto);
+  });
+
   it('carga más solo al hacer clic y reinicia el listado al cambiar el orden', () => {
     fixture = TestBed.createComponent(ProductCatalogComponent);
     const selected = vi.fn();

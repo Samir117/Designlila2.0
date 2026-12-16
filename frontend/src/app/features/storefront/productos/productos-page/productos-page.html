@@ -12,13 +12,14 @@
       <img [src]="imagen.ruta" class="producto-galeria__principal" [alt]="producto.nombre" />
       }@else{
       <p class="imagen-sin-contenido">Este producto no tiene imágenes.</p>
-      }
+      } @if (mostrarAvisoImagen()) {
       <div class="pie-imagen">
         <app-page-header
           title=""
           description="Imagenes de referencia · Personalización según el diseño elegido."
         />
       </div>
+      }
     </div>
 
     @if(producto.images.length>1){
@@ -72,24 +73,33 @@
     }
 
     <div class="producto-compra">
-      <div class="selector-cantidad" aria-label="Cantidad de productos">
-        <button
-          type="button"
-          aria-label="Disminuir cantidad"
-          [disabled]="cantidad() <= 1"
-          (click)="cambiarCantidad(-1)"
-        >
-          −
-        </button>
-        <output aria-live="polite">{{ cantidad() }}</output>
-        <button
-          type="button"
-          aria-label="Aumentar cantidad"
-          [disabled]="stockDisponible() !== null && cantidad() >= (stockDisponible() ?? 0)"
-          (click)="cambiarCantidad(1)"
-        >
-          +
-        </button>
+      <div class="selector-stock">
+        <div class="selector-cantidad" aria-label="Cantidad de productos">
+          <button
+            type="button"
+            aria-label="Disminuir cantidad"
+            [disabled]="cantidad() <= 1"
+            (click)="cambiarCantidad(-1)"
+          >
+            −
+          </button>
+          <output aria-live="polite">{{ cantidad() }}</output>
+          <button
+            type="button"
+            aria-label="Aumentar cantidad"
+            [disabled]="stockDisponible() !== null && cantidad() >= (stockDisponible() ?? 0)"
+            (click)="cambiarCantidad(1)"
+          >
+            +
+          </button>
+        </div>
+        @if (stockRestante() !== null) {
+        <p class="stock-restante" aria-live="polite">
+          Disponibles después de esta selección:
+          <strong>{{ stockRestante() }}</strong>
+          {{ stockRestante() === 1 ? 'unidad' : 'unidades' }}
+        </p>
+        }
       </div>
       <div class="info">
         <span>Costo de envío según ciudad y departamento</span>

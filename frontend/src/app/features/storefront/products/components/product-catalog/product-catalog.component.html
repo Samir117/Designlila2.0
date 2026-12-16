@@ -60,17 +60,24 @@
         <li class="product-catalog__item">
           <article class="product-card">
             <div class="product-card__image-frame">
-              @if (producto.imagen) {
-                <img
-                  class="product-card__image"
-                  [src]="producto.imagen"
-                  [alt]="producto.nombre"
-                  loading="lazy"
-                  decoding="async"
-                />
-              } @else {
-                <div class="product-card__image-placeholder" aria-hidden="true"></div>
-              }
+              <button
+                class="product-card__image-trigger"
+                type="button"
+                [attr.aria-label]="'Ver producto ' + producto.nombre"
+                (click)="productSelected.emit(producto)"
+              >
+                @if (producto.imagen) {
+                  <img
+                    class="product-card__image"
+                    [src]="producto.imagen"
+                    [alt]="producto.nombre"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                } @else {
+                  <span class="product-card__image-placeholder" aria-hidden="true"></span>
+                }
+              </button>
               <span class="product-card__delivery">
                 {{ producto.tipo_entrega === 'digital' ? 'Descargable' : 'Físico' }}
               </span>

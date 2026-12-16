@@ -1,54 +1,34 @@
-import { Component } from '@angular/core';
-import { BlogCardComponent } from '../components/blog-card/blog-card.component';
-import type { BlogResumenPublico } from '../modelos/blog-publico.models';
+import { Component, OnInit, inject } from '@angular/core';
+import { Meta, Title } from '@angular/platform-browser';
+import { RouterLink } from '@angular/router';
+import { BlogListComponent } from '../components/blog-list/blog-list.component';
+
+const BLOG_TITLE = 'Ideas para regalar y crear | Blog Design Lila';
+const BLOG_DESCRIPTION =
+  'Ideas, guías e inspiración para elegir regalos personalizados y crear detalles que cuentan historias.';
 
 @Component({
   selector: 'app-blog-page',
   standalone: true,
-  imports: [BlogCardComponent],
+  imports: [BlogListComponent, RouterLink],
   templateUrl: './blog-page.html',
   styleUrl: './blog-page.scss',
 })
-export class BlogPage {
-  protected readonly articulos: BlogResumenPublico[] = [
-    {
-      id: 1,
-      title: 'Ideas de regalos personalizados',
-      slug: 'ideas-de-regalos-personalizados',
-      excerpt:
-        '¿Buscas regalos personalizados en Barranquilla? En Design Lila diseñamos tazas, agendas y papelería creativa para hacer tus momentos inolvidables.',
-      category: 'Ideas de regalos',
-      tags: ['regalos', 'personalizados'],
-      cover_image: null,
-      cover_image_alt: 'Ideas de regalos personalizados de Design Lila',
-      published_at: '2026-07-13T10:00:00-05:00',
-      author: 'Design Lila',
-    },
-    {
-      id: 2,
-      title: 'Ideas de regalos personalizados',
-      slug: 'regalos-personalizados-para-toda-ocasion',
-      excerpt:
-        '¿Buscas regalos personalizados en Barranquilla? En Design Lila diseñamos tazas, agendas y papelería creativa para hacer tus momentos inolvidables.',
-      category: 'Ideas de regalos',
-      tags: ['regalos', 'papelería'],
-      cover_image: null,
-      cover_image_alt: 'Regalos personalizados de Design Lila',
-      published_at: '2026-07-13T10:00:00-05:00',
-      author: 'Design Lila',
-    },
-    {
-      id: 3,
-      title: 'Ideas de regalos personalizados',
-      slug: 'detalles-personalizados-para-sorprender',
-      excerpt:
-        '¿Buscas regalos personalizados en Barranquilla? En Design Lila diseñamos tazas, agendas y papelería creativa para hacer tus momentos inolvidables.',
-      category: 'Ideas de regalos',
-      tags: ['regalos', 'inspiración'],
-      cover_image: null,
-      cover_image_alt: 'Detalles personalizados de Design Lila',
-      published_at: '2026-07-13T10:00:00-05:00',
-      author: 'Design Lila',
-    },
-  ];
+export class BlogPage implements OnInit {
+  private readonly title = inject(Title);
+  private readonly meta = inject(Meta);
+
+  ngOnInit(): void {
+    this.title.setTitle(BLOG_TITLE);
+    this.meta.updateTag({ name: 'description', content: BLOG_DESCRIPTION });
+    this.meta.updateTag({ property: 'og:type', content: 'website' });
+    this.meta.updateTag({ property: 'og:title', content: BLOG_TITLE });
+    this.meta.updateTag({ property: 'og:description', content: BLOG_DESCRIPTION });
+    this.meta.updateTag({ name: 'twitter:card', content: 'summary' });
+    this.meta.updateTag({ name: 'twitter:title', content: BLOG_TITLE });
+    this.meta.updateTag({ name: 'twitter:description', content: BLOG_DESCRIPTION });
+    this.meta.updateTag({ name: 'author', content: 'Design Lila' });
+    this.meta.removeTag('property="og:image"');
+    this.meta.removeTag('property="article:published_time"');
+  }
 }

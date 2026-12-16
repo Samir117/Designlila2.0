@@ -1,17 +1,32 @@
 <main class="blog-page storefront-container">
-  <header class="blog-page__header">
-    <p class="blog-page__eyebrow">Ideas, inspiración y detalles</p>
-    <h1>Blog Design Lila</h1>
-    <p class="blog-page__description">
-      Encuentra ideas para regalar, crear y personalizar momentos especiales.
-    </p>
+  <header class="blog-hero">
+    <div class="blog-hero__copy">
+      <p class="blog-hero__eyebrow">El cuaderno de Design Lila</p>
+      <h1>Ideas para regalar con <span>intención.</span></h1>
+      <p class="blog-hero__description">
+        Inspiración, consejos y pequeñas historias para convertir un detalle en algo muy tuyo.
+      </p>
+      <a class="blog-hero__link" routerLink="/tienda">
+        Explorar la tienda <span aria-hidden="true">↗</span>
+      </a>
+    </div>
+    <div class="blog-hero__note" aria-label="Inspiración para crear y regalar">
+      <span class="blog-hero__note-label">Notas del taller</span>
+      <p>Un detalle hecho para alguien siempre cuenta una historia.</p>
+      <span class="blog-hero__monogram" aria-hidden="true">DL</span>
+    </div>
   </header>
 
-  <ul class="blog-page__grid" aria-label="Artículos del blog">
-    @for (articulo of articulos; track articulo.id) {
-      <li class="blog-page__item">
-        <app-blog-card [article]="articulo" />
-      </li>
-    }
-  </ul>
+  <section class="blog-feed" aria-labelledby="blog-feed-title">
+    <div class="blog-feed__heading">
+      <div>
+        <p class="blog-feed__eyebrow">Lee, guarda, inspírate</p>
+        <h2 id="blog-feed-title">Historias para llevar contigo</h2>
+      </div>
+      <p class="blog-feed__intro">
+        Ideas de regalos, personalización y momentos especiales desde nuestro taller.
+      </p>
+    </div>
+    <app-blog-list />
+  </section>
 </main>

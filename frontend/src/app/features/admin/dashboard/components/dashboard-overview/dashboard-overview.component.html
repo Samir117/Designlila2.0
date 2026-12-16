@@ -1,45 +1,141 @@
-<app-card>
-  <div class="header">
-    <app-page-header title="Dashboard" />
-  </div>
+<div class="dashboard-overview">
+  <app-page-header
+    eyebrow="Resumen de operación"
+    title="Dashboard"
+    description="Una vista general de tus pagos, pedidos, clientes y catálogo."
+  />
 
-  <div class="summary-cards">
-    <app-card>
-      <div class="card-header">
-        <app-page-header title="" eyebrow="Ventas confirmadas" />
-        <app-icon name="shopping-cart" size="18" />
+  <section class="summary-section" aria-label="Métricas principales">
+    @if (cargandoMetricas()) {
+      <div class="metrics-grid" aria-busy="true" aria-label="Cargando métricas">
+        @for (marcador of marcadoresCarga; track marcador) {
+          <app-card class="metric-card" variant="elevated" padding="medium">
+            <app-skeleton shape="rectangle" height="1rem" width="65%" />
+            <app-skeleton shape="rectangle" height="2rem" width="45%" />
+            <app-skeleton shape="rectangle" height="0.8rem" width="58%" />
+          </app-card>
+        }
       </div>
-      <div class="card-body">
-        <app-page-header title="10" eyebrow="" />
+    } @else if (errorMetricas()) {
+      <div class="panel-error">
+        <app-error-message [message]="errorMetricas()" />
+        <app-button label="Reintentar" size="small" variant="outline" (click)="cargarMetricas()" />
       </div>
-    </app-card>
-    <app-card>
-      <div class="card-header">
-        <app-page-header title="" eyebrow="Pedidos pendientes de pago" />
-        <app-icon name="package" size="18" />
+    } @else if (metricas()) {
+      <div class="metrics-grid">
+        @for (tarjeta of tarjetasResumen(); track tarjeta.label) {
+          <app-card class="metric-card" variant="elevated" padding="medium">
+            <div class="metric-card__heading">
+              <span>{{ tarjeta.label }}</span>
+              <app-icon [name]="tarjeta.icon" size="18" />
+            </div>
+            <strong class="metric-card__value">
+              @if (tarjeta.format === 'currency') {
+                {{ tarjeta.value | moneda }}
+              } @else {
+                {{ tarjeta.value | number }}
+              }
+            </strong>
+            <span class="metric-card__detail">{{ tarjeta.detail }}</span>
+          </app-card>
+        }
       </div>
-      <div class="card-body">
-        <app-page-header title="20" eyebrow="" />
-      </div>
-    </app-card>
-    <app-card>
-      <div class="card-header">
-        <app-page-header title="" eyebrow="Productos activos" />
-        <app-icon name="receipt" size="18" />
-      </div>
-      <div class="card-body">
-        <app-page-header title="320" eyebrow="" />
-      </div>
-    </app-card>
-  </div>
-</app-card>
-<div class="contenido">
-  <app-card>
-    <div class="pedidos-recientes">
-      <div class="pedidos-recientes-header">
-        <app-page-header title="Productos Más Vendidos"></app-page-header>
-      </div>
-      <section class="orders-section" aria-label="Productos mas Vendidos"></section>
+    }
+  </section>
+
+  @if (metricas(); as resumen) {
+    <div class="details-grid">
+      <app-card class="dashboard-panel" variant="outlined" padding="large">
+        <div class="panel-heading">
+          <div>
+            <h2>Estado de pedidos</h2>
+            <p>Pedidos agrupados según el estado actual.</p>
+          </div>
+          <app-icon name="list-checks" size="20" />
+        </div>
+        <dl class="order-status-list">
+          @for (estado of estadosPedido(); track estado.label) {
+            <div class="order-status">
+              <dt>{{ estado.label }}</dt>
+              <dd>{{ estado.total | number }}</dd>
+            </div>
+          }
+        </dl>
+      </app-card>
+
+      <app-card class="dashboard-panel" variant="outlined" padding="large">
+        <div class="panel-heading">
+          <div>
+            <h2>Productos más vendidos</h2>
+            <p>Ventas asociadas a pedidos con pago confirmado.</p>
+          </div>
+          <app-icon name="chart-no-axes-column-increasing" size="20" />
+        </div>
+
+        @if (cargandoProductos()) {
+          <div class="ranking-loading" aria-busy="true" aria-label="Cargando productos más vendidos">
+            @for (marcador of [1, 2, 3]; track marcador) {
+              <app-skeleton shape="rectangle" height="2.5rem" />
+            }
+          </div>
+        } @else if (errorProductos()) {
+          <div class="panel-error">
+            <app-error-message [message]="errorProductos()" />
+            <app-button
+              label="Reintentar"
+              size="small"
+              variant="outline"
+              (click)="cargarProductosMasVendidos()"
+            />
+          </div>
+        } @else if (productosMasVendidos().length === 0) {
+          <p class="panel-empty" role="status">
+            Aún no hay ventas confirmadas para generar este ranking.
+          </p>
+        } @else {
+          <ol class="ranking-list">
+            @for (producto of productosMasVendidos(); track producto.product_name; let posicion = $index) {
+              <li class="ranking-item">
+                <span class="ranking-item__position" aria-hidden="true">{{ posicion + 1 }}</span>
+                <div class="ranking-item__product">
+                  <strong>{{ producto.product_name }}</strong>
+                  <span>{{ producto.units_sold | number }} unidades vendidas</span>
+                </div>
+                <span class="ranking-item__total">{{ producto.total_sold | moneda }}</span>
+              </li>
+            }
+          </ol>
+        }
+      </app-card>
+
+      <app-card class="dashboard-panel catalog-panel" variant="outlined" padding="large">
+        <div class="panel-heading">
+          <div>
+            <h2>Catálogo</h2>
+            <p>Productos por tipo de entrega.</p>
+          </div>
+          <app-icon name="boxes" size="20" />
+        </div>
+        <dl class="catalog-stats">
+          <div>
+            <dt>Productos activos</dt>
+            <dd>{{ resumen.active_products | number }}</dd>
+          </div>
+          <div>
+            <dt>Total de productos</dt>
+            <dd>{{ resumen.total_products | number }}</dd>
+          </div>
+          <div>
+            <dt>Físicos</dt>
+            <dd>{{ resumen.physical_products | number }}</dd>
+          </div>
+          <div>
+            <dt>Digitales</dt>
+            <dd>{{ resumen.digital_products | number }}</dd>
+          </div>
+        </dl>
+        <p class="panel-note">Los conteos de productos físicos y digitales incluyen activos e inactivos.</p>
+      </app-card>
     </div>
-  </app-card>
+  }
 </div>
