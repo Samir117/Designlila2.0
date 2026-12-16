@@ -1,0 +1,10 @@
+{
+  "routes": {
+    "/": {},
+    "/checkout": {},
+    "/consulta-pedido": {},
+    "/politicas-privacidad": {},
+    "/terminosycondiciones": {},
+    "/tienda": {}
+  }
+}
