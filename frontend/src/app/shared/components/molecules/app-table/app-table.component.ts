@@ -29,7 +29,7 @@ interface CeldaExpandible {
   styleUrl: './app-table.component.scss',
 })
 export class AppTableComponent implements AfterViewInit, OnDestroy {
-  private readonly maxCaracteresCelda = 21;
+  private readonly maxCaracteresCelda = 50;
   private readonly platformId = inject(PLATFORM_ID);
   private readonly tableBody = viewChild.required<ElementRef<HTMLTableSectionElement>>('tableBody');
   private observer?: MutationObserver;
