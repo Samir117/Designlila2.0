@@ -98,3 +98,49 @@
 .header {
   width: 40%;
 }
+
+@media (max-width: 760px) {
+  .hero-banner {
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+    aspect-ratio: auto;
+    padding-top: 0;
+  }
+
+  .hero-banner__art {
+    position: relative;
+    inset: auto;
+    order: 1;
+    height: 220px;
+    object-position: 72% center;
+  }
+
+  .hero-banner__content {
+    position: relative;
+    inset: auto;
+    order: 2;
+    width: 100%;
+    max-width: none;
+    padding: 1.5rem 1.25rem 2rem;
+    background: var(--color-lilac-wash);
+  }
+
+  .body {
+    flex-direction: column;
+    gap: 2rem;
+    padding-block: 2rem;
+  }
+
+  .izq,
+  .der,
+  .header {
+    width: 100%;
+  }
+
+  .contact {
+    gap: 1.5rem;
+    margin-block: 2.5rem;
+    padding: 2rem 1.25rem;
+  }
+}

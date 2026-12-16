@@ -71,4 +71,30 @@
   .store-page {
     padding-top: 1.5rem;
   }
+
+  .store-banner {
+    gap: 1.25rem;
+    margin-block: 1.5rem;
+    padding: 1.5rem 1rem;
+  }
+
+  .store-banner app-page-header {
+    width: 100%;
+  }
+
+  .contendor-productos {
+    gap: 2.5rem;
+    margin-block-end: 4rem;
+  }
+
+  .contenedor-pasos {
+    gap: 1.5rem;
+    margin-block: 3rem;
+    padding: 2rem 1.25rem;
+  }
+
+  .contenedor-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
 }

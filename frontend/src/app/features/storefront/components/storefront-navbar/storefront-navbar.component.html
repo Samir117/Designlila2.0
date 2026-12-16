@@ -1,95 +1,139 @@
 <div class="contenedor storefront-container">
   <div class="navbar">
-    <div class="logo">
-      <img
-        src="https://res.cloudinary.com/mmmlbu8v/image/upload/v1797044260/Tarjetas_-_Design_Lila.png"
-        alt="Logo de Design Lila"
-        class="logo__image"
-      />
-    </div>
-    <div class="nav-links">
-      <nav aria-label="Navegación principal">
-        <ul>
-          <li><a routerLink="/">Inicio</a></li>
-          <li><a routerLink="/tienda">Tienda</a></li>
-          <li><a routerLink="/blog">Blog</a></li>
-          <li><a routerLink="/nosotros">Nosotros</a></li>
-          <li><a routerLink="/contacto">Contacto</a></li>
-          <li class="cart-nav-item">
-            <a
-              class="cart-link"
-              routerLink="/carrito"
-              [attr.aria-label]="'Carrito, ' + carrito.cantidadTotal() + ' productos'"
-              title="Ver carrito"
-            >
-              <app-icon name="shopping-cart" [size]="22" />
-              <span class="cart-badge" aria-live="polite">{{ carrito.cantidadTotal() }}</span>
-            </a>
-          </li>
-        </ul>
-      </nav>
-    </div>
-    <div class="nav-actions">
-      <div class="navbar-search" (click)="abrirBusqueda()">
-        <app-input
-          type="search"
-          placeholder="Buscar en la tienda"
-          size="small"
-          icon="search"
-          [labelHidden]="true"
-          id="search"
-          label="Buscar productos"
-          [formControl]="searchControl"
-          autocomplete="off"
-          (keydown.escape)="cerrarBusqueda()"
+    <div class="navbar-header">
+      <div class="logo">
+        <img
+          src="https://res.cloudinary.com/mmmlbu8v/image/upload/v1797044260/Tarjetas_-_Design_Lila.png"
+          alt="Logo de Design Lila"
+          class="logo__image"
         />
+      </div>
+      <button
+        class="navbar-toggle"
+        type="button"
+        [attr.aria-expanded]="menuAbierto()"
+        [attr.aria-label]="menuAbierto() ? 'Cerrar menú' : 'Abrir menú'"
+        aria-controls="storefront-menu"
+        (click)="alternarMenu()"
+      >
+        <span aria-hidden="true"></span>
+        <span aria-hidden="true"></span>
+        <span aria-hidden="true"></span>
+      </button>
+    </div>
+    <div
+      id="storefront-menu"
+      class="navbar-menu"
+      [class.navbar-menu--open]="menuAbierto()"
+      (click)="cerrarMenuConFoco()"
+    >
+      <div
+        class="navbar-menu__panel"
+        [attr.role]="menuAbierto() ? 'dialog' : null"
+        [attr.aria-modal]="menuAbierto() ? 'true' : null"
+        aria-labelledby="navbar-menu-title"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="navbar-menu__header">
+          <h2 id="navbar-menu-title">Menú</h2>
+          <button
+            class="navbar-menu__close"
+            type="button"
+            aria-label="Cerrar menú"
+            (click)="cerrarMenuConFoco()"
+          >
+            <span aria-hidden="true">×</span>
+          </button>
+        </div>
+        <div class="nav-links">
+          <nav id="storefront-navigation" aria-label="Navegación principal">
+            <ul>
+              <li><a routerLink="/" (click)="cerrarMenuConFoco()">Inicio</a></li>
+              <li><a routerLink="/tienda" (click)="cerrarMenuConFoco()">Tienda</a></li>
+              <li><a routerLink="/blog" (click)="cerrarMenuConFoco()">Blog</a></li>
+              <li><a routerLink="/nosotros" (click)="cerrarMenuConFoco()">Nosotros</a></li>
+              <li><a routerLink="/contacto" (click)="cerrarMenuConFoco()">Contacto</a></li>
+              <li class="cart-nav-item">
+                <a
+                  class="cart-link"
+                  routerLink="/carrito"
+                  [attr.aria-label]="'Carrito, ' + carrito.cantidadTotal() + ' productos'"
+                  title="Ver carrito"
+                  (click)="cerrarMenuConFoco()"
+                >
+                  <app-icon name="shopping-cart" [size]="22" />
+                  <span class="cart-badge" aria-live="polite">{{ carrito.cantidadTotal() }}</span>
+                </a>
+              </li>
+            </ul>
+          </nav>
+        </div>
+        <div class="nav-actions">
+          <div class="navbar-search" (click)="abrirBusqueda()">
+            <app-input
+              type="search"
+              placeholder="Buscar en la tienda"
+              size="small"
+              icon="search"
+              [labelHidden]="true"
+              id="search"
+              label="Buscar productos"
+              [formControl]="searchControl"
+              autocomplete="off"
+              (keydown.escape)="cerrarBusqueda()"
+            />
 
-        @if (resultadosAbiertos() && terminoBusqueda().length >= 2) {
-          <div class="navbar-search__results" aria-label="Resultados de búsqueda">
-            @if (buscando()) {
-              <p class="navbar-search__status" role="status">Buscando productos...</p>
-            } @else if (errorBusqueda()) {
-              <p class="navbar-search__status" role="status">
-                No se pudieron cargar los resultados. Inténtalo nuevamente.
-              </p>
-            } @else if (resultadosBusqueda().length === 0) {
-              <p class="navbar-search__status" role="status">
-                No encontramos productos para “{{ terminoBusqueda() }}”.
-              </p>
-            } @else {
-              <ul class="navbar-search__list">
-                @for (producto of resultadosBusqueda(); track producto.id) {
-                  <li>
-                    <a
-                      class="navbar-search__result"
-                      [routerLink]="['/productos', producto.slug]"
-                      (click)="cerrarBusqueda()"
-                    >
-                      @if (producto.imagen) {
-                        <img [src]="producto.imagen" [alt]="" loading="lazy" decoding="async" />
-                      } @else {
-                        <span class="navbar-search__image-placeholder" aria-hidden="true"></span>
-                      }
-                      <span class="navbar-search__product-info">
-                        <span class="navbar-search__product-name">{{ producto.nombre }}</span>
-                        <span class="navbar-search__product-price">
-                          {{ producto.precio_oferta || producto.precio | moneda }}
-                        </span>
-                      </span>
-                    </a>
-                  </li>
+            @if (resultadosAbiertos() && terminoBusqueda().length >= 2) {
+              <div class="navbar-search__results" aria-label="Resultados de búsqueda">
+                @if (buscando()) {
+                  <p class="navbar-search__status" role="status">Buscando productos...</p>
+                } @else if (errorBusqueda()) {
+                  <p class="navbar-search__status" role="status">
+                    No se pudieron cargar los resultados. Inténtalo nuevamente.
+                  </p>
+                } @else if (resultadosBusqueda().length === 0) {
+                  <p class="navbar-search__status" role="status">
+                    No encontramos productos para “{{ terminoBusqueda() }}”.
+                  </p>
+                } @else {
+                  <ul class="navbar-search__list">
+                    @for (producto of resultadosBusqueda(); track producto.id) {
+                      <li>
+                        <a
+                          class="navbar-search__result"
+                          [routerLink]="['/productos', producto.slug]"
+                          (click)="cerrarBusqueda(); cerrarMenuConFoco()"
+                        >
+                          @if (producto.imagen) {
+                            <img [src]="producto.imagen" [alt]="" loading="lazy" decoding="async" />
+                          } @else {
+                            <span
+                              class="navbar-search__image-placeholder"
+                              aria-hidden="true"
+                            ></span>
+                          }
+                          <span class="navbar-search__product-info">
+                            <span class="navbar-search__product-name">{{ producto.nombre }}</span>
+                            <span class="navbar-search__product-price">
+                              {{ producto.precio_oferta || producto.precio | moneda }}
+                            </span>
+                          </span>
+                        </a>
+                      </li>
+                    }
+                  </ul>
                 }
-              </ul>
+              </div>
             }
           </div>
-        }
+          <app-button
+            (click)="abrirConsulta()"
+            size="small"
+            label="Consultar pedido"
+            variant="outline"
+          ></app-button>
+        </div>
       </div>
-      <app-button
-        (click)="abrirConsulta()"
-        size="small"
-        label="Consultar pedido"
-        variant="outline"
-      ></app-button>
     </div>
   </div>
 </div>

@@ -168,11 +168,17 @@
   .contenedor-padre {
     margin-block: 2rem;
     flex-direction: column;
+    gap: 1.5rem;
   }
 
   .izq,
   .der {
     width: 100%;
+  }
+
+  .productos-relacionaos {
+    gap: 1.25rem;
+    margin-block: 2rem;
   }
 }
 

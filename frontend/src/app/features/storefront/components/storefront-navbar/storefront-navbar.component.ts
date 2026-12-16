@@ -45,6 +45,7 @@ export class StorefrontNavbarComponent {
   protected readonly errorBusqueda = signal(false);
   protected readonly terminoBusqueda = signal('');
   protected readonly resultadosAbiertos = signal(false);
+  protected readonly menuAbierto = signal(false);
   private readonly elementRef = inject(ElementRef<HTMLElement>);
 
   constructor() {
@@ -91,7 +92,63 @@ export class StorefrontNavbarComponent {
   }
 
   protected abrirConsulta(): void {
+    this.cerrarMenuConFoco();
     void this.router.navigate(['/consulta-pedido']);
+  }
+
+  protected alternarMenu(): void {
+    this.menuAbierto.update((abierto) => !abierto);
+  }
+
+  protected cerrarMenu(): void {
+    this.menuAbierto.set(false);
+  }
+
+  protected cerrarMenuConFoco(): void {
+    const menuToggle = this.elementRef.nativeElement.querySelector(
+      '.navbar-toggle',
+    ) as HTMLButtonElement | null;
+    menuToggle?.focus();
+    this.cerrarMenu();
+  }
+
+  @HostListener('document:keydown.escape')
+  protected cerrarMenuConEscape(): void {
+    if (!this.menuAbierto()) {
+      return;
+    }
+
+    this.cerrarMenuConFoco();
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  protected mantenerFocoEnMenu(event: KeyboardEvent): void {
+    if (!this.menuAbierto() || event.key !== 'Tab') {
+      return;
+    }
+
+    const panel = this.elementRef.nativeElement.querySelector(
+      '.navbar-menu__panel',
+    ) as HTMLElement | null;
+    const elementosEnfocables = panel?.querySelectorAll(
+      'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    ) as NodeListOf<HTMLElement> | undefined;
+
+    if (!panel || !elementosEnfocables?.length) {
+      return;
+    }
+
+    const primero = elementosEnfocables[0];
+    const ultimo = elementosEnfocables[elementosEnfocables.length - 1];
+    const focoActual = document.activeElement;
+
+    if (event.shiftKey && (focoActual === primero || !panel.contains(focoActual))) {
+      event.preventDefault();
+      ultimo.focus();
+    } else if (!event.shiftKey && focoActual === ultimo) {
+      event.preventDefault();
+      primero.focus();
+    }
   }
 
   protected cerrarBusqueda(): void {
@@ -113,6 +170,7 @@ export class StorefrontNavbarComponent {
     const target = event.target;
     if (!(target instanceof Node) || !this.elementRef.nativeElement.contains(target)) {
       this.resultadosAbiertos.set(false);
+      this.cerrarMenu();
     }
   }
 }

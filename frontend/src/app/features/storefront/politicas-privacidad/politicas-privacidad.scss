@@ -34,3 +34,18 @@
 .politicas-privacidad a {
   color: var(--color-brand-purple);
 }
+
+@media (max-width: 760px) {
+  .storefront-container {
+    padding-block: 1.5rem 3rem;
+  }
+
+  .storefront-container h1,
+  .storefront-container h2 {
+    margin-top: 1.5rem;
+  }
+
+  .storefront-container > .politicas-privacidad__title {
+    margin-top: 0;
+  }
+}

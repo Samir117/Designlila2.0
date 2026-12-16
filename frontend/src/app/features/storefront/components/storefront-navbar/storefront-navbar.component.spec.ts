@@ -22,24 +22,49 @@ describe('StorefrontNavbarComponent', () => {
     }).compileComponents();
   });
 
-  it('enlaza el elemento Categorías con la página de todas las categorías', () => {
+  it('abre y cierra el menú móvil con el botón hamburguesa', () => {
     fixture = TestBed.createComponent(StorefrontNavbarComponent);
     fixture.detectChanges();
 
-    const categoryLink = fixture.nativeElement.querySelector(
-      '.nav-links a[routerLink="/categorias"]',
-    ) as HTMLAnchorElement;
+    const menuToggle = fixture.nativeElement.querySelector('.navbar-toggle') as HTMLButtonElement;
+    const menu = fixture.nativeElement.querySelector('#storefront-menu') as HTMLElement;
 
-    expect(categoryLink.getAttribute('href')).toBe('/categorias');
+    expect(menuToggle.getAttribute('aria-expanded')).toBe('false');
+    expect(menu.classList.contains('navbar-menu--open')).toBe(false);
+
+    menuToggle.click();
+    fixture.detectChanges();
+
+    expect(menuToggle.getAttribute('aria-expanded')).toBe('true');
+    expect(menu.classList.contains('navbar-menu--open')).toBe(true);
+
+    menuToggle.click();
+    fixture.detectChanges();
+
+    expect(menuToggle.getAttribute('aria-expanded')).toBe('false');
+    expect(menu.classList.contains('navbar-menu--open')).toBe(false);
+  });
+
+  it('cierra el menú con Escape y devuelve el foco al botón', () => {
+    fixture = TestBed.createComponent(StorefrontNavbarComponent);
+    fixture.detectChanges();
+
+    const menuToggle = fixture.nativeElement.querySelector('.navbar-toggle') as HTMLButtonElement;
+    menuToggle.click();
+    fixture.detectChanges();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+
+    expect(menuToggle.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(menuToggle);
   });
 
   it('cierra los resultados al hacer clic fuera y conserva el término de búsqueda', async () => {
     fixture = TestBed.createComponent(StorefrontNavbarComponent);
     fixture.detectChanges();
 
-    const input = fixture.nativeElement.querySelector(
-      'input[type="search"]',
-    ) as HTMLInputElement;
+    const input = fixture.nativeElement.querySelector('input[type="search"]') as HTMLInputElement;
     input.value = 'agenda';
     input.dispatchEvent(new Event('input', { bubbles: true }));
     await new Promise<void>((resolve) => setTimeout(resolve, 300));

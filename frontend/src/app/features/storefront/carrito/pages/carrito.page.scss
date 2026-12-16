@@ -355,6 +355,12 @@
   text-decoration: none;
 }
 
+@media (max-width: 760px) {
+  .carrito-page {
+    padding-block: 1.5rem 3rem;
+  }
+}
+
 @media (max-width: 800px) {
   .carrito-page__layout {
     grid-template-columns: minmax(0, 1fr);

@@ -20,3 +20,10 @@
 .storefront-layout__content {
   flex: 1 0 auto;
 }
+
+@media (max-width: 900px) {
+  .storefront-layout__navbar {
+    position: sticky;
+    top: 0;
+  }
+}

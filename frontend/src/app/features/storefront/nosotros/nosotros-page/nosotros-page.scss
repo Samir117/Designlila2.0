@@ -105,3 +105,59 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
+
+@media (max-width: 760px) {
+  :host {
+    margin-block: 2rem;
+  }
+
+  .card {
+    gap: 1.5rem;
+    padding: 2rem 1.25rem;
+  }
+
+  .body {
+    margin-block: 3rem;
+  }
+
+  .body-info {
+    flex-direction: column;
+    gap: 2rem;
+  }
+
+  .izq,
+  .der,
+  .izq-imagen,
+  .der-text {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .der img,
+  .izq-imagen img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .pasoapaso {
+    padding-block: 3rem;
+  }
+
+  .header-paso {
+    width: 100%;
+  }
+
+  .contenedor-body {
+    gap: 2rem;
+  }
+
+  .blogs {
+    gap: 1.5rem;
+    padding-block: 3rem;
+  }
+
+  .body-blogs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
