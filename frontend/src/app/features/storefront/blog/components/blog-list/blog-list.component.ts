@@ -1,9 +1,7 @@
-import { isPlatformBrowser } from '@angular/common';
 import {
   Component,
   DestroyRef,
   OnInit,
-  PLATFORM_ID,
   inject,
   signal,
 } from '@angular/core';
@@ -30,15 +28,12 @@ export class BlogListComponent implements OnInit {
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly skeletonCards = [1, 2, 3];
 
-  private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
   private readonly blogService = inject(BlogPublicoService);
   private readonly errorService = inject(MensajeErrorService);
 
   ngOnInit(): void {
-    if (isPlatformBrowser(this.platformId)) {
-      this.loadArticles();
-    }
+    this.loadArticles();
   }
 
   protected loadArticles(): void {

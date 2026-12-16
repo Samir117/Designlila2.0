@@ -17,6 +17,9 @@ export const routes: Routes = [
   },
   {
     path: '**',
-    redirectTo: '',
+    loadComponent: () =>
+      import('./features/storefront/not-found/not-found-page.component').then(
+        (module) => module.NotFoundPageComponent,
+      ),
   },
 ];

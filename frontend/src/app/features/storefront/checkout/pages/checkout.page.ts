@@ -14,6 +14,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { MensajeErrorService } from '../../../../core/api/mensaje-error.service';
+import { SeoDocumentService } from '../../../../core/seo/seo-document.service';
 import { AppButtonComponent } from '../../../../shared/components/atoms/app-button/app-button.component';
 import { AppErrorMessageComponent } from '../../../../shared/components/molecules/app-error-message/app-error-message.component';
 import { MigajasDePanComponent } from '../../../../shared/components/molecules/migajas-de-pan/migajas-de-pan.component';
@@ -209,8 +210,10 @@ export class CheckoutPage implements OnInit {
   private readonly checkout = inject(CheckoutService);
   private readonly tarifasEnvio = inject(TarifasEnvioPublicasService);
   private readonly mensajeError = inject(MensajeErrorService);
+  private readonly seoDocument = inject(SeoDocumentService);
 
   ngOnInit(): void {
+    this.seoDocument.setPageNoIndex();
     this.formulario.controls.envio.controls.departamento.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((departamento) => {

@@ -1,7 +1,4 @@
-import { inject } from '@angular/core';
-import { PrerenderFallback, RenderMode, ServerRoute } from '@angular/ssr';
-import { BlogPublicoService } from './features/storefront/blog/services/blog-publico.service';
-import { CatalogoProductosService } from './features/storefront/productos/servicios/catalogo-productos.service';
+import { RenderMode, ServerRoute } from '@angular/ssr';
 
 export const serverRoutes: ServerRoute[] = [
   {
@@ -18,38 +15,22 @@ export const serverRoutes: ServerRoute[] = [
   },
   {
     path: 'blog/:slug',
-    renderMode: RenderMode.Prerender,
-    async getPrerenderParams() {
-      const blogService = inject(BlogPublicoService);
-      const slugs = await blogService.listarSlugsPublicados();
-      return slugs.map((slug) => ({ slug }));
-    },
-    fallback: PrerenderFallback.Client,
+    renderMode: RenderMode.Client,
+  },
+  {
+    path: 'tienda',
+    renderMode: RenderMode.Client,
   },
   {
     path: 'nosotros',
-    renderMode: RenderMode.Client,
+    renderMode: RenderMode.Prerender,
   },
   {
     path: 'contacto',
-    renderMode: RenderMode.Client,
+    renderMode: RenderMode.Prerender,
   },
   {
     path: 'categorias/:slug',
-    renderMode: RenderMode.Client,
-  },
-  {
-    path: 'productos/:slug',
-    renderMode: RenderMode.Prerender,
-    async getPrerenderParams() {
-      const productsService = inject(CatalogoProductosService);
-      const slugs = await productsService.listarSlugsPublicos();
-      return slugs.map((slug) => ({ slug }));
-    },
-    fallback: PrerenderFallback.Client,
-  },
-  {
-    path: 'carrito',
     renderMode: RenderMode.Client,
   },
   {
@@ -57,7 +38,15 @@ export const serverRoutes: ServerRoute[] = [
     renderMode: RenderMode.Client,
   },
   {
+    path: 'productos/:slug',
+    renderMode: RenderMode.Client,
+  },
+  {
+    path: 'carrito',
+    renderMode: RenderMode.Client,
+  },
+  {
     path: '**',
-    renderMode: RenderMode.Prerender,
+    renderMode: RenderMode.Client,
   },
 ];

@@ -10,6 +10,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { MensajeErrorService } from '../../../../core/api/mensaje-error.service';
 import { AdminAuthService } from '../../../../core/auth/admin-auth.service';
+import { SeoDocumentService } from '../../../../core/seo/seo-document.service';
 import { AppErrorMessageComponent } from '../../../../shared/components/molecules/app-error-message/app-error-message.component';
 
 @Component({
@@ -21,6 +22,7 @@ import { AppErrorMessageComponent } from '../../../../shared/components/molecule
 })
 export class AdminLoginPage implements OnInit {
   private readonly auth = inject(AdminAuthService);
+  private readonly seoDocument = inject(SeoDocumentService);
   private readonly mensajeError = inject(MensajeErrorService);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly route = inject(ActivatedRoute);
@@ -45,6 +47,7 @@ export class AdminLoginPage implements OnInit {
   });
 
   ngOnInit(): void {
+    this.seoDocument.setPageNoIndex();
     if (!isPlatformBrowser(this.platformId)) {
       return;
     }

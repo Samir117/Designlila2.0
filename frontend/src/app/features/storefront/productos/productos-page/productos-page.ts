@@ -191,6 +191,7 @@ export class ProductosPage implements OnInit {
     const description = 'Descubre productos personalizados en la tienda virtual de Design Lila.';
 
     this.title.setTitle(title);
+    this.seoDocument.clearPageRobots();
     this.meta.updateTag({ name: 'description', content: description });
     this.meta.updateTag({ property: 'og:type', content: 'product' });
     this.meta.updateTag({ property: 'og:title', content: title });

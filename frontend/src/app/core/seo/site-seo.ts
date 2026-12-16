@@ -2,7 +2,10 @@ export const CANONICAL_SITE_ORIGIN = 'https://www.designlila.com';
 export const ORGANIZATION_SCHEMA_ID = `${CANONICAL_SITE_ORIGIN}/#organization`;
 
 export function canonicalSiteUrl(path: string): string {
-  return new URL(path, `${CANONICAL_SITE_ORIGIN}/`).href;
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  const canonicalPath =
+    normalizedPath === '/' ? '/' : `${normalizedPath.replace(/\/+$/, '')}/`;
+  return new URL(canonicalPath, `${CANONICAL_SITE_ORIGIN}/`).href;
 }
 
 export function absoluteSeoUrl(value: string | null | undefined): string | null {

@@ -69,9 +69,7 @@ export class CategoryGridComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    if (isPlatformBrowser(this.platformId)) {
-      this.cargarCategorias();
-    }
+    this.cargarCategorias();
   }
 
   ngOnDestroy(): void {
@@ -94,7 +92,7 @@ export class CategoryGridComponent implements OnInit, OnDestroy {
         next: (categorias) => {
           this.categorias.set(categorias);
 
-          if (categorias.length > this.cantidadVisible) {
+          if (isPlatformBrowser(this.platformId) && categorias.length > this.cantidadVisible) {
             this.iniciarCarrusel();
           } else if (this.temporizador) {
             clearInterval(this.temporizador);

@@ -21,10 +21,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $requestPath === '/docs/openapi.json
 
 use DesignLila\Config\Env;
 use DesignLila\Database\Connection;
+use DesignLila\Blog\BlogService;
+use DesignLila\Catalog\CatalogService;
 use DesignLila\Http\ApiRoutes;
 use DesignLila\Http\JsonResponse;
 use DesignLila\Http\Request;
 use DesignLila\Http\Router;
+use DesignLila\Seo\SitemapService;
 use DesignLila\Support\HttpException;
 
 $autoload = dirname(__DIR__) . '/vendor/autoload.php';
@@ -52,6 +55,95 @@ try {
     date_default_timezone_set(Env::get('APP_TIMEZONE', 'America/Bogota') ?? 'America/Bogota');
 
     $router = new Router();
+    $serveApplication = static function (): never {
+        $html = file_get_contents(__DIR__ . '/index.csr.html');
+        if ($html === false) {
+            throw new RuntimeException('The client-rendered application shell is unavailable.');
+        }
+
+        header('Content-Type: text/html; charset=UTF-8');
+        header('Cache-Control: no-store');
+        echo $html;
+        exit;
+    };
+    $serveNotFound = static function (): never {
+        $html = file_get_contents(__DIR__ . '/404.html');
+        if ($html === false) {
+            throw new RuntimeException('The not-found page is unavailable.');
+        }
+
+        http_response_code(404);
+        header('Content-Type: text/html; charset=UTF-8');
+        header('X-Robots-Tag: noindex, nofollow');
+        header('Cache-Control: no-store');
+        echo $html;
+        exit;
+    };
+    $redirect = static function (string $location): never {
+        header('Location: ' . $location, true, 301);
+        exit;
+    };
+
+    $router->get('/sitemap.xml', static function (): never {
+        header('Content-Type: application/xml; charset=UTF-8');
+        header('Cache-Control: no-store');
+        echo SitemapService::xml();
+        exit;
+    });
+    $router->get('/robots.txt', static function (): never {
+        header('Content-Type: text/plain; charset=UTF-8');
+        header('Cache-Control: no-store');
+        echo SitemapService::robotsTxt($_SERVER['HTTP_HOST'] ?? '');
+        exit;
+    });
+
+    foreach (['/blog', '/categorias', '/tienda'] as $path) {
+        $router->get($path, $serveApplication);
+    }
+
+    $router->get('/productos/{slug}', static function (array $params) use ($serveApplication, $serveNotFound): never {
+        if (!CatalogService::hasActiveProductSlug($params['slug'])) {
+            $serveNotFound();
+        }
+
+        $serveApplication();
+    });
+    $router->get('/blog/{slug}', static function (array $params) use ($serveApplication, $serveNotFound): never {
+        if (!BlogService::hasPublishedSlug($params['slug'])) {
+            $serveNotFound();
+        }
+
+        $serveApplication();
+    });
+    $router->get('/categorias/{slug}', static function (array $params) use ($serveApplication, $serveNotFound): never {
+        if (!CatalogService::hasActiveCategorySlug($params['slug'])) {
+            $serveNotFound();
+        }
+
+        $serveApplication();
+    });
+    $router->get('/product/{slug}', static function (array $params) use ($redirect, $serveNotFound): never {
+        if (!CatalogService::hasActiveProductSlug($params['slug'])) {
+            $serveNotFound();
+        }
+
+        $redirect('/productos/' . rawurlencode($params['slug']) . '/');
+    });
+    $router->get('/product-category/{slug}', static function (array $params) use ($redirect, $serveNotFound): never {
+        if (!CatalogService::hasActiveCategorySlug($params['slug'])) {
+            $serveNotFound();
+        }
+
+        $redirect('/categorias/' . rawurlencode($params['slug']) . '/');
+    });
+    $router->get('/{slug}', static function (array $params) use ($redirect, $serveNotFound): never {
+        if (!BlogService::hasPublishedSlug($params['slug'])) {
+            $serveNotFound();
+        }
+
+        $redirect('/blog/' . rawurlencode($params['slug']) . '/');
+    });
+
     $router->get('/api/v1/health', static function (): never {
         JsonResponse::success([
             'application' => 'Design Lila API',

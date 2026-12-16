@@ -4,6 +4,7 @@ import { CANONICAL_SITE_ORIGIN } from './site-seo';
 
 const CANONICAL_LINK_ID = 'page-canonical';
 const STRUCTURED_DATA_ID = 'page-structured-data';
+const PAGE_ROBOTS_ID = 'page-robots';
 
 @Injectable({ providedIn: 'root' })
 export class SeoDocumentService {
@@ -59,9 +60,29 @@ export class SeoDocumentService {
     this.renderer.appendChild(head, script);
   }
 
+  setPageNoIndex(): void {
+    const head = this.document.head;
+    if (!head) throw new Error('Cannot add a robots directive because the document head is missing.');
+
+    let meta = this.document.getElementById(PAGE_ROBOTS_ID) as HTMLMetaElement | null;
+    if (!meta) {
+      meta = this.renderer.createElement('meta') as HTMLMetaElement;
+      this.renderer.setAttribute(meta, 'id', PAGE_ROBOTS_ID);
+      this.renderer.setAttribute(meta, 'name', 'robots');
+      this.renderer.appendChild(head, meta);
+    }
+
+    this.renderer.setAttribute(meta, 'content', 'noindex, nofollow');
+  }
+
+  clearPageRobots(): void {
+    this.removeElement(PAGE_ROBOTS_ID);
+  }
+
   clearPageMetadata(): void {
     this.removeElement(CANONICAL_LINK_ID);
     this.removeElement(STRUCTURED_DATA_ID);
+    this.clearPageRobots();
   }
 
   private removeElement(id: string): void {

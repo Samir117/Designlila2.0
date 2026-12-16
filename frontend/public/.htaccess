@@ -1,9 +1,37 @@
 Options -Indexes
 RewriteEngine On
 DirectoryIndex index.html
+ErrorDocument 404 /404.html
+
+RewriteCond %{HTTP_HOST} ^(?:www\.)?designlila\.com$ [NC]
+RewriteCond %{HTTPS} !=on [OR]
+RewriteCond %{HTTP_HOST} ^designlila\.com$ [NC]
+RewriteRule ^ https://www.designlila.com%{REQUEST_URI} [R=301,L,NE]
 
 RewriteRule ^api(?:/|$) index.php [QSA,L]
+RewriteRule ^(?:sitemap\.xml|robots\.txt)$ index.php [QSA,L]
+RewriteRule ^(?:productos|blog|categorias)/[^/]+/?$ index.php [QSA,L]
+RewriteRule ^(?:blog|categorias|tienda)/?$ index.php [QSA,L]
 
+RewriteRule ^shop/?$ /tienda/ [R=301,L,NE]
+RewriteRule ^descubre-papeleria-personalizada-en-colombia-agendas-libretas-y-productos-unicos-disenados-a-tu-estilo-en-design-lila/shop/?$ /tienda/ [R=301,L,NE]
+RewriteRule ^sobre-nosotros/?$ /nosotros/ [R=301,L,NE]
+RewriteRule ^contacto-papeleria-personalizada-barranquilla/?$ /contacto/ [R=301,L,NE]
+RewriteRule ^politica-privacidad/?$ /politicas-privacidad/ [R=301,L,NE]
+RewriteRule ^politicas-de-privacidad/?$ /politicas-privacidad/ [R=301,L,NE]
+RewriteRule ^cart-2/?$ /carrito/ [R=301,L,NE]
+RewriteRule ^checkout-2/?$ /checkout/ [R=301,L,NE]
+
+RewriteRule ^product/[^/]+/?$ index.php [QSA,L]
+RewriteRule ^product-category/[^/]+/?$ index.php [QSA,L]
+
+RewriteCond %{REQUEST_URI} ^/([^/]+)/?$
+RewriteCond %{REQUEST_URI} !^/(?:admin|blog|productos|categorias|tienda|nosotros|contacto|carrito|checkout|consulta-pedido|politicas-privacidad|terminosycondiciones|product|product-category|shop)(?:/|$) [NC]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^([^/]+)/?$ index.php [QSA,L]
+
+RewriteCond %{REQUEST_URI} ^/(?:admin|carrito)(?:/|$) [NC]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^ index.html [L]

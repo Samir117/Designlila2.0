@@ -1,6 +1,6 @@
-import { isPlatformBrowser } from '@angular/common';
-import { Component, DestroyRef, OnInit, PLATFORM_ID, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   catchError,
@@ -13,6 +13,8 @@ import {
   switchMap,
 } from 'rxjs';
 import { MensajeErrorService } from '../../../../../core/api/mensaje-error.service';
+import { SeoDocumentService } from '../../../../../core/seo/seo-document.service';
+import { canonicalSiteUrl } from '../../../../../core/seo/site-seo';
 import { AppButtonComponent } from '../../../../../shared/components/atoms/app-button/app-button.component';
 import { AppSkeletonComponent } from '../../../../../shared/components/atoms/app-skeleton/app-skeleton.component';
 import { AppErrorMessageComponent } from '../../../../../shared/components/molecules/app-error-message/app-error-message.component';
@@ -43,17 +45,15 @@ export class CategoryPage implements OnInit {
 
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
   private readonly categoriasService = inject(CategoriasPublicasService);
   private readonly mensajeError = inject(MensajeErrorService);
+  private readonly title = inject(Title);
+  private readonly meta = inject(Meta);
+  private readonly seoDocument = inject(SeoDocumentService);
   private readonly reintentar$ = new Subject<void>();
 
   ngOnInit(): void {
-    if (!isPlatformBrowser(this.platformId)) {
-      return;
-    }
-
     const slugDeRuta$ = this.route.paramMap.pipe(
       map((params) => params.get('slug')),
       distinctUntilChanged(),
@@ -93,7 +93,32 @@ export class CategoryPage implements OnInit {
         }),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((categoria) => this.categoria.set(categoria));
+      .subscribe((categoria) => {
+        this.categoria.set(categoria);
+        if (categoria) {
+          this.actualizarMetadatos(categoria);
+        } else {
+          this.seoDocument.setPageNoIndex();
+        }
+      });
+  }
+
+  private actualizarMetadatos(categoria: CategoriaPublica): void {
+    const title = categoria.meta_title?.trim() || `${categoria.nombre} | Design Lila`;
+    const description =
+      categoria.meta_description?.trim() ||
+      categoria.descripcion?.replace(/\s+/g, ' ').trim().slice(0, 160) ||
+      `Explora productos de ${categoria.nombre} en Design Lila. Enviamos a toda Colombia.`;
+    const url = canonicalSiteUrl(`/categorias/${encodeURIComponent(categoria.slug)}`);
+
+    this.title.setTitle(title);
+    this.seoDocument.clearPageRobots();
+    this.seoDocument.setCanonicalUrl(url);
+    this.meta.updateTag({ name: 'description', content: description });
+    this.meta.updateTag({ property: 'og:type', content: 'website' });
+    this.meta.updateTag({ property: 'og:title', content: title });
+    this.meta.updateTag({ property: 'og:description', content: description });
+    this.meta.updateTag({ property: 'og:url', content: url });
   }
 
   protected reintentar(): void {

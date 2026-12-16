@@ -1,27 +1,6 @@
 {
   "routes": {
-    "/": {},
-    "/blog/agendas-personalizadas-2027-en-colombia-como-elegir-la-idea": {},
-    "/checkout": {},
-    "/consulta-pedido": {},
-    "/politicas-privacidad": {},
-    "/productos/anillo-metalico-doble-o-16mm": {},
-    "/productos/anillo-metalico-doble-o-blanco-25mm": {},
-    "/productos/body-para-bebe-personalizable": {},
-    "/productos/corona-mini-decorativa-con-perlas": {},
-    "/productos/corrugadora-para-papel": {},
-    "/productos/espatula-para-vinilo-adhesivo": {},
-    "/productos/kit-de-herramientas-para-manualidades": {},
-    "/productos/kit-x4-reglas-para-personalizacion-de-camisetas": {},
-    "/productos/lapiz-de-puntuacion-y-marcado": {},
-    "/productos/perforadora-redondeadora-de-esquinas": {},
-    "/productos/prueba-2": {},
-    "/productos/rompecabezas-sublimable": {},
-    "/productos/set-de-reglas-para-encuadernacion": {},
-    "/productos/tapete-de-corte-standard": {},
-    "/productos/tote-bag-beige-para-personalizar": {},
-    "/productos/troqueladora-perforadora-para-papel-y-llaveros": {},
-    "/terminosycondiciones": {},
-    "/tienda": {}
+    "/contacto": {},
+    "/nosotros": {}
   }
 }

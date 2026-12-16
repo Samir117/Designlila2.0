@@ -118,6 +118,7 @@ export class BlogArticlePage implements OnInit {
 
   private actualizarMetadatosBase(): void {
     this.title.setTitle('Blog | Design Lila');
+    this.seoDocument.clearPageRobots();
     this.meta.updateTag({ name: 'description', content: DESCRIPCION_BLOG });
     this.meta.updateTag({ property: 'og:type', content: 'article' });
     this.meta.updateTag({ property: 'og:title', content: 'Blog | Design Lila' });

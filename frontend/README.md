@@ -54,7 +54,7 @@ npm run build
 
 El build de verificación se genera en `dist/frontend/browser`, ignorado por Git. Solo cuando prepares un despliegue a staging ejecuta `npm run build:deploy`; ese comando genera `deploy/browser`, que consume cPanel. El sitio conserva `noindex, nofollow`; no se debe habilitar indexación ni desplegar a producción.
 
-El prerender de las fichas públicas necesita consultar los endpoints públicos de productos y blog. Configura el origen de la API antes de cualquier build:
+Configura el origen de la API antes de compilar para que las páginas estáticas que consumen datos puedan consultar el backend:
 
 ```powershell
 # Verificación local con la API local:
@@ -67,7 +67,11 @@ npm run build:deploy
 Remove-Item Env:DESIGNLILA_API_ORIGIN
 ```
 
-La variable solo se usa durante el build; en el navegador la aplicación consulta la API del mismo host. El HTML de cada producto publicado y artículo publicado se genera en ese momento; los cambios hechos desde el panel requieren volver a compilar y desplegar para actualizar las fichas estáticas. El build aún no genera ni sincroniza automáticamente `sitemap.xml`.
+La variable se usa durante el build y, en el navegador, la aplicación consulta la API del mismo host. Productos, artículos y categorías se sirven con el shell cliente desde PHP y cargan los datos actuales de la API, así que publicarlos o editarlos no requiere reconstruir el frontend.
+
+PHP genera `sitemap.xml` en cada solicitud a partir de productos y categorías activos y artículos publicados; `robots.txt` solo anuncia ese sitemap en `designlila.com` o `www.designlila.com`. El sitemap omite carrito, checkout, consulta de pedidos y administración. Las páginas dinámicas siguen siendo una SPA: sus datos y metadatos se completan en el navegador; esto no es SSR y Google debe ejecutar JavaScript para verlos. No publiques el build de producción hasta retirar el `noindex, nofollow` global de `src/index.html` y validar las directivas específicas de rutas privadas.
+
+El `.htaccess` envía las rutas de productos, categorías y artículos a PHP incluso si quedó HTML antiguo en el despliegue. PHP valida que el contenido siga publicado, entrega una respuesta 404 real si no existe y redirige las URLs antiguas de producto/categoría/artículo solo cuando su destino está disponible.
 
 ## Arquitectura
 

@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, OnInit, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AppButtonComponent } from '../../../../shared/components/atoms/app-button/app-button.component';
 import { MigajasDePanComponent } from '../../../../shared/components/molecules/migajas-de-pan/migajas-de-pan.component';
@@ -6,6 +6,7 @@ import type { MigajaDePan } from '../../../../shared/modelos/migajas-de-pan.mode
 import { AppPageHeaderComponent } from '../../../../shared/components/organisms/app-page-header/app-page-header.component';
 import { MonedaPipe } from '../../../../shared/pipes/moneda.pipe';
 import { AppAlertService } from '../../../../shared/services/app-alert.service';
+import { SeoDocumentService } from '../../../../core/seo/seo-document.service';
 import type { LineaCarrito } from '../modelos/carrito.models';
 import { CarritoService } from '../services/carrito.service';
 
@@ -22,7 +23,7 @@ import { CarritoService } from '../services/carrito.service';
   templateUrl: './carrito.page.html',
   styleUrl: './carrito.page.scss',
 })
-export class CarritoPage {
+export class CarritoPage implements OnInit {
   protected readonly migajas: readonly MigajaDePan[] = [
     { texto: 'Inicio', url: '/' },
     { texto: 'Tienda', url: '/tienda' },
@@ -30,6 +31,7 @@ export class CarritoPage {
   ];
 
   protected readonly carrito = inject(CarritoService);
+  private readonly seoDocument = inject(SeoDocumentService);
   protected readonly productosFisicos = computed(() =>
     this.carrito.lineas().filter((linea) => linea.producto.tipoEntrega === 'fisico'),
   );
@@ -55,6 +57,10 @@ export class CarritoPage {
     return `${conteo} · Productos digitales disponibles después de aprobar el pago.`;
   });
   private readonly alertas = inject(AppAlertService);
+
+  ngOnInit(): void {
+    this.seoDocument.setPageNoIndex();
+  }
 
   protected cambiarCantidad(linea: LineaCarrito, delta: number): void {
     const cantidad = linea.cantidad + delta;

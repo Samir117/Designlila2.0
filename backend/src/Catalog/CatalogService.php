@@ -26,6 +26,46 @@ final class CatalogService
         return Connection::get()->query($sql)->fetchAll();
     }
 
+    /** @return list<string> */
+    public static function listActiveCategorySlugs(): array
+    {
+        $slugs = Connection::get()
+            ->query('SELECT slug FROM categorias WHERE estado = 1 ORDER BY orden, nombre')
+            ->fetchAll(PDO::FETCH_COLUMN);
+
+        return array_map(static fn (mixed $slug): string => (string) $slug, $slugs);
+    }
+
+    public static function hasActiveCategorySlug(string $slug): bool
+    {
+        $statement = Connection::get()->prepare(
+            'SELECT 1 FROM categorias WHERE slug = :slug AND estado = 1 LIMIT 1'
+        );
+        $statement->execute(['slug' => $slug]);
+
+        return $statement->fetchColumn() !== false;
+    }
+
+    /** @return list<string> */
+    public static function listActiveProductSlugs(): array
+    {
+        $slugs = Connection::get()
+            ->query('SELECT slug FROM productos WHERE estado = 1 ORDER BY id')
+            ->fetchAll(PDO::FETCH_COLUMN);
+
+        return array_map(static fn (mixed $slug): string => (string) $slug, $slugs);
+    }
+
+    public static function hasActiveProductSlug(string $slug): bool
+    {
+        $statement = Connection::get()->prepare(
+            'SELECT 1 FROM productos WHERE slug = :slug AND estado = 1 LIMIT 1'
+        );
+        $statement->execute(['slug' => $slug]);
+
+        return $statement->fetchColumn() !== false;
+    }
+
     /** @return array<string, mixed> */
     public static function listProducts(
         array $query,

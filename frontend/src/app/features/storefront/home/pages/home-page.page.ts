@@ -3,6 +3,8 @@ import { Meta, Title } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { AppPageHeaderComponent } from '../../../../shared/components/organisms/app-page-header/app-page-header.component';
 import { AppButtonComponent } from '../../../../shared/components/atoms/app-button/app-button.component';
+import { SeoDocumentService } from '../../../../core/seo/seo-document.service';
+import { canonicalSiteUrl } from '../../../../core/seo/site-seo';
 import { CategoryGridComponent } from '../../categories/components/category-grid/category-grid.component';
 import { StorefrontBenefitCardComponent } from '../../components/storefront-benefit-card/storefront-benefit-card.component';
 import { FeaturedProductsComponent } from '../../components/featured-products/featured-products.component';
@@ -42,14 +44,19 @@ export class HomePage implements OnInit {
   private readonly whatsappContact = inject(WhatsAppContactService);
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
+  private readonly seoDocument = inject(SeoDocumentService);
 
   ngOnInit(): void {
+    const url = canonicalSiteUrl('/');
     this.title.setTitle(HOME_TITLE);
+    this.seoDocument.clearPageRobots();
+    this.seoDocument.setCanonicalUrl(url);
     this.meta.updateTag({ name: 'description', content: HOME_DESCRIPTION });
     this.meta.updateTag({ name: 'author', content: 'Design Lila' });
     this.meta.updateTag({ property: 'og:type', content: 'website' });
     this.meta.updateTag({ property: 'og:title', content: HOME_TITLE });
     this.meta.updateTag({ property: 'og:description', content: HOME_DESCRIPTION });
+    this.meta.updateTag({ property: 'og:url', content: url });
     this.meta.updateTag({ property: 'og:image', content: HOME_IMAGE });
     this.meta.updateTag({
       property: 'og:image:alt',

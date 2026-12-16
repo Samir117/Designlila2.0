@@ -11,6 +11,33 @@ use PDOException;
 
 final class BlogService
 {
+    /** @return list<string> */
+    public static function listPublishedSlugs(): array
+    {
+        $slugs = Connection::get()->query(
+            "SELECT slug FROM articulos_blog
+             WHERE estado = 'publicado'
+                OR (estado = 'programado' AND publicado_at <= CURRENT_TIMESTAMP)
+             ORDER BY COALESCE(publicado_at, updated_at) DESC, id DESC"
+        )->fetchAll(\PDO::FETCH_COLUMN);
+
+        return array_map(static fn (mixed $slug): string => (string) $slug, $slugs);
+    }
+
+    public static function hasPublishedSlug(string $slug): bool
+    {
+        $statement = Connection::get()->prepare(
+            "SELECT 1 FROM articulos_blog
+             WHERE slug = :slug
+               AND (estado = 'publicado'
+                    OR (estado = 'programado' AND publicado_at <= CURRENT_TIMESTAMP))
+             LIMIT 1"
+        );
+        $statement->execute(['slug' => $slug]);
+
+        return $statement->fetchColumn() !== false;
+    }
+
     /** @return array<string, mixed> */
     public static function listPosts(array $query, bool $admin = false): array
     {
