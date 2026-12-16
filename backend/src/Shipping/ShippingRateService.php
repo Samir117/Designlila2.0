@@ -11,17 +11,22 @@ use PDOException;
 
 final class ShippingRateService
 {
-    /** @return list<array{id: int, city: string, department: string, shipping_cost: string}> */
+    /** @return list<array{id: string, city: string, department: string, shipping_cost: ?string, rate_type: 'fixed'|'carrier_quote'}> */
     public static function publicRates(): array
     {
         $rows = Connection::get()->query(
-            'SELECT id, ciudad AS city, departamento AS department, costo AS shipping_cost
-             FROM tarifas_envio_ciudad
-             WHERE estado = 1
-             ORDER BY departamento, ciudad'
+            'SELECT m.codigo_municipio AS id, m.municipio AS city,
+                    m.departamento AS department, r.costo AS shipping_cost,
+                    CASE WHEN r.id IS NULL THEN \'carrier_quote\' ELSE \'fixed\' END AS rate_type
+             FROM municipios_colombia m
+             LEFT JOIN tarifas_envio_ciudad r
+               ON r.ciudad COLLATE utf8mb4_unicode_ci = m.municipio COLLATE utf8mb4_unicode_ci
+              AND r.departamento COLLATE utf8mb4_unicode_ci = m.departamento COLLATE utf8mb4_unicode_ci
+              AND r.estado = 1
+             ORDER BY m.departamento, m.municipio'
         )->fetchAll();
 
-        return array_map(self::normalizeRow(...), $rows);
+        return array_map(self::normalizePublicRow(...), $rows);
     }
 
     /** @return list<array{id: int, city: string, department: string, shipping_cost: string, active: int}> */
@@ -141,27 +146,60 @@ final class ShippingRateService
         return self::normalizeRow($row);
     }
 
-    public static function costCents(string $city, string $department): int
+    /** @return array{cost_cents: int, quote_pending: bool} */
+    public static function resolveDestination(string $city, string $department, bool $allowUnknown = false): array
     {
-        $statement = Connection::get()->prepare(
+        $city = self::normalizeLocation($city);
+        $department = self::normalizeLocation($department);
+        $pdo = Connection::get();
+        $statement = $pdo->prepare(
             'SELECT costo FROM tarifas_envio_ciudad
              WHERE ciudad = :city AND departamento = :department AND estado = 1
              LIMIT 1'
         );
-        $statement->execute([
-            'city' => self::normalizeLocation($city),
-            'department' => self::normalizeLocation($department),
-        ]);
+        $statement->execute(['city' => $city, 'department' => $department]);
         $cost = $statement->fetchColumn();
 
-        if (!is_string($cost) && !is_int($cost)) {
+        if (is_string($cost) || is_int($cost)) {
+            return [
+                'cost_cents' => Input::centsFromDatabase($cost),
+                'quote_pending' => false,
+            ];
+        }
+
+        $destination = $pdo->prepare(
+            'SELECT 1 FROM municipios_colombia
+             WHERE municipio = :city AND departamento = :department
+             LIMIT 1'
+        );
+        $destination->execute(['city' => $city, 'department' => $department]);
+        if ($destination->fetchColumn() === false && !$allowUnknown) {
             throw new HttpException(
-                'No hay una tarifa de envío activa para la ciudad y el departamento seleccionados.',
+                'La ciudad y el departamento seleccionados no son un destino válido de Colombia.',
                 422,
             );
         }
 
-        return Input::centsFromDatabase($cost);
+        return ['cost_cents' => 0, 'quote_pending' => true];
+    }
+
+    /** @param array<string, mixed> $row
+     *  @return array{id: string, city: string, department: string, shipping_cost: ?string, rate_type: 'fixed'|'carrier_quote'}
+     */
+    private static function normalizePublicRow(array $row): array
+    {
+        $rateType = (string) $row['rate_type'];
+        if (!in_array($rateType, ['fixed', 'carrier_quote'], true)) {
+            throw new HttpException('No se pudo interpretar el tipo de tarifa de envío.', 500);
+        }
+
+        return [
+            'id' => (string) $row['id'],
+            'city' => (string) $row['city'],
+            'department' => (string) $row['department'],
+            'shipping_cost' => $row['shipping_cost'] === null ? null : (string) $row['shipping_cost'],
+            'rate_type' => $rateType,
+        ];
     }
 
     /** @param array<string, mixed> $row

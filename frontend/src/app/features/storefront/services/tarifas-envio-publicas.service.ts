@@ -7,7 +7,7 @@ import type { TarifaEnvioPublica } from '../modelos/tarifa-envio-publica.model';
 export class TarifasEnvioPublicasService {
   private readonly api = inject(ApiService);
 
-  listarActivas(): Observable<TarifaEnvioPublica[]> {
+  listarDestinos(): Observable<TarifaEnvioPublica[]> {
     return this.api.get<TarifaEnvioPublica[]>('/shipping-rates');
   }
 }

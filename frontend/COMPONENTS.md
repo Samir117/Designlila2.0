@@ -649,7 +649,7 @@ La edición se coordina desde `ProductsManagementComponent` y vive en `component
 ### Inventario simple y variantes
 
 - Para `inventory_mode: "simple"`, el formulario muestra `stock_control` y `minimum_stock`, envía `stock: 0` y omite `variants`. La cantidad inicial se registra después en el ajuste de inventario.
-- Para `inventory_mode: "variantes"`, se requiere al menos una variante. Cada registro captura SKU, nombre, un atributo opcional (por ejemplo `talla: "M"`), precio propio opcional y stock mínimo. El formulario envía `stock: 0`; el inventario inicial se registra después por los ajustes.
+- Para `inventory_mode: "variantes"`, se requiere al menos una variante. Cada registro captura SKU, nombre, un atributo opcional (por ejemplo `talla: "M"`), precio propio opcional y stock mínimo. El formulario envía `stock: 0`; el inventario inicial se registra después por los ajustes. En el selector público del producto se muestran solo los valores de los atributos (por ejemplo, `M · Lila`), no las claves ni un nombre duplicado de variante.
 - `delivery_type` admite `fisico` o `digital`. Al elegir `digital`, el control de stock se apaga y el payload envía `stock_control: false`.
 - El precio principal es obligatorio; el precio de oferta es opcional y el backend exige que sea menor al precio normal. Los valores monetarios se envían como cadenas decimales.
 

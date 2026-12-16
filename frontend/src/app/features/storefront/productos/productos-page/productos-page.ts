@@ -78,13 +78,15 @@ export class ProductosPage implements OnInit {
   private readonly alerts = inject(AppAlertService);
   protected readonly opcionesVariantes = computed<readonly AppSelectOption[]>(() =>
     (this.producto()?.variants ?? []).map((variante) => {
-      const atributos = Object.entries(variante.atributos)
-        .map(([nombre, valor]) => `${nombre}: ${String(valor)}`)
+      const valoresAtributos = Object.values(variante.atributos)
+        .filter((valor) => valor !== null && valor !== undefined)
+        .map((valor) => String(valor).trim())
+        .filter(Boolean)
         .join(' · ');
 
       return {
         value: String(variante.id),
-        label: `${variante.nombre}${atributos ? ` (${atributos})` : ''}${variante.in_stock ? '' : ' — Agotado'}`,
+        label: `${valoresAtributos || variante.nombre}${variante.in_stock ? '' : ' — Agotado'}`,
         disabled: !variante.in_stock,
       };
     }),

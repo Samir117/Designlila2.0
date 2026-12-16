@@ -61,6 +61,30 @@ describe('ProductosPage', () => {
 
     expect(fixture.nativeElement.textContent).not.toContain('Imagenes de referencia');
   });
+
+  it('muestra solo los valores de atributos en las opciones de variante', () => {
+    producto = crearProducto('Agendas');
+    producto.modo_inventario = 'variantes';
+    producto.variants = [
+      {
+        id: 21,
+        sku: 'AGENDA-M-LILA',
+        nombre: 'Talla M',
+        atributos: { talla: 'M', color: 'Lila' },
+        precio: '22000.00',
+        stock: 3,
+        in_stock: 1,
+      },
+    ];
+    parametrosRuta.next(convertToParamMap({ slug: 'producto-con-variantes' }));
+    fixture.detectChanges();
+
+    const option = fixture.nativeElement.querySelector(
+      '#product-variant option[value="21"]',
+    ) as HTMLOptionElement;
+
+    expect(option.textContent?.trim()).toBe('M · Lila');
+  });
 });
 
 function crearProducto(categoria: string): ProductoDetallePublico {

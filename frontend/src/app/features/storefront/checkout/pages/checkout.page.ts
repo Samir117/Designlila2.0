@@ -187,7 +187,14 @@ export class CheckoutPage implements OnInit {
     const pedido = this.pedido();
     if (pedido) return pedido.shipping_cost;
     if (!this.requiereEnvio()) return '0.00';
-    return this.tarifaSeleccionada()?.shipping_cost ?? null;
+    const tarifa = this.tarifaSeleccionada();
+    return tarifa ? (tarifa.shipping_cost ?? '0.00') : null;
+  });
+  protected readonly envioPorCotizar = computed(() => {
+    const pedido = this.pedido();
+    return pedido
+      ? pedido.shipping_quote_pending
+      : this.tarifaSeleccionada()?.rate_type === 'carrier_quote';
   });
   protected readonly totalCompra = computed(() => {
     const pedido = this.pedido();
@@ -228,7 +235,7 @@ export class CheckoutPage implements OnInit {
     this.cargandoTarifas.set(true);
     this.errorTarifas.set(null);
     this.tarifasEnvio
-      .listarActivas()
+      .listarDestinos()
       .pipe(
         finalize(() => this.cargandoTarifas.set(false)),
         takeUntilDestroyed(this.destroyRef),

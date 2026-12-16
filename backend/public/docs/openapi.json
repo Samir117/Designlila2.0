@@ -426,9 +426,9 @@
         "tags": [
           "Catálogo público"
         ],
-        "summary": "Listar destinos con tarifa de envío activa",
+        "summary": "Listar municipios y tarifas de envío",
         "operationId": "listPublicShippingRates",
-        "description": "Devuelve tarifas por ciudad y departamento. Los pedidos solo digitales no aplican estas tarifas.",
+        "description": "Devuelve los municipios y departamentos oficiales de Colombia. Cada destino indica si tiene una tarifa fija o si el valor lo define el servicio de envíos.",
         "responses": {
           "200": {
             "description": "Solicitud exitosa.",
@@ -5210,7 +5210,8 @@
         "type": "object",
         "properties": {
           "id": {
-            "type": "integer"
+            "type": "string",
+            "description": "Código municipal DIVIPOLA."
           },
           "city": {
             "type": "string"
@@ -5219,14 +5220,25 @@
             "type": "string"
           },
           "shipping_cost": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rate_type": {
+            "type": "string",
+            "enum": [
+              "fixed",
+              "carrier_quote"
+            ]
           }
         },
         "required": [
           "id",
           "city",
           "department",
-          "shipping_cost"
+          "shipping_cost",
+          "rate_type"
         ]
       },
       "PublicShippingRatesData": {
@@ -6252,6 +6264,9 @@
           "requires_shipping": {
             "type": "boolean"
           },
+          "shipping_quote_pending": {
+            "type": "boolean"
+          },
           "subtotal": {
             "type": "string"
           },
@@ -6275,6 +6290,7 @@
           "reference",
           "status",
           "requires_shipping",
+          "shipping_quote_pending",
           "subtotal",
           "shipping_cost",
           "total",
@@ -6295,6 +6311,9 @@
             "type": "string"
           },
           "requires_shipping": {
+            "type": "boolean"
+          },
+          "shipping_quote_pending": {
             "type": "boolean"
           },
           "subtotal": {
@@ -6346,6 +6365,7 @@
           "reference",
           "status",
           "requires_shipping",
+          "shipping_quote_pending",
           "subtotal",
           "shipping_cost",
           "total",
@@ -6639,6 +6659,13 @@
           "costo_envio": {
             "type": "string"
           },
+          "envio_por_cotizar": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ]
+          },
           "descuento": {
             "type": "string"
           },
@@ -6687,6 +6714,7 @@
           "origen",
           "subtotal",
           "costo_envio",
+          "envio_por_cotizar",
           "descuento",
           "total",
           "created_at",
@@ -7045,6 +7073,13 @@
           "costo_envio": {
             "type": "string"
           },
+          "envio_por_cotizar": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ]
+          },
           "descuento": {
             "type": "string"
           },
@@ -7133,6 +7168,7 @@
           "referencia",
           "subtotal",
           "costo_envio",
+          "envio_por_cotizar",
           "descuento",
           "total",
           "estado",

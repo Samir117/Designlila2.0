@@ -30,6 +30,7 @@ const order: PedidoDetalle = {
   pais_envio: 'Colombia',
   subtotal: '125000.00',
   costo_envio: '12000.00',
+  envio_por_cotizar: 0,
   descuento: '5000.00',
   total: '132000.00',
   estado: 'pago_confirmado',

@@ -229,7 +229,7 @@
             </div>
           </div>
           @if (cargandoTarifas()) {
-          <p class="checkout-form__hint" role="status">Cargando destinos con tarifa activa…</p>
+          <p class="checkout-form__hint" role="status">Cargando ciudades y departamentos…</p>
           } @else if (errorTarifas()) {
           <div class="checkout-form__api-error">
             <app-error-message [message]="errorTarifas()" />
@@ -242,14 +242,20 @@
           </div>
           } @else if (tarifas().length === 0) {
           <p class="checkout-form__notice" role="status">
-            No hay destinos con tarifa activa. No podemos continuar con un pedido físico por ahora.
+            No hay destinos disponibles. No podemos continuar con un pedido físico por ahora.
           </p>
-          } @else if (tarifaSeleccionada(); as tarifa) {
+          } @else if (tarifaSeleccionada(); as tarifa) { @if (tarifa.rate_type === 'fixed' &&
+          tarifa.shipping_cost !== null) {
           <p class="checkout-form__hint">
-            Tarifa para {{ tarifa.city }}, {{ tarifa.department }}: {{ tarifa.shipping_cost | moneda
-            }}.
+            Tarifa fija para {{ tarifa.city }}, {{ tarifa.department }}: {{ tarifa.shipping_cost |
+            moneda }}.
           </p>
-          }
+          } @else {
+          <p class="checkout-form__notice" role="status">
+            La tarifa la define el servicio de envíos. El costo no está incluido en el total y se
+            confirmará después.
+          </p>
+          } }
         </section>
         } @else {
         <p class="checkout-form__notice">
@@ -452,7 +458,10 @@
         @if (requiereEnvio()) {
         <div>
           <dt>Envío</dt>
-          <dd>{{ costoEnvio() === null ? 'Por calcular' : (costoEnvio() | moneda) }}</dd>
+          <dd>
+            {{ envioPorCotizar() ? 'Por cotizar' : costoEnvio() === null ? 'Por calcular' :
+            (costoEnvio() | moneda) }}
+          </dd>
         </div>
         }
       </dl>
@@ -460,9 +469,15 @@
         <h3>Total</h3>
         <p>{{ totalCompra() === null ? 'Pendiente de destino' : (totalCompra() | moneda) }}</p>
       </div>
+      @if (requiereEnvio() && envioPorCotizar()) {
+      <p class="checkout-summary__note">
+        El servicio de envíos definirá la tarifa. No está incluida en el total mostrado.
+      </p>
+      } @else {
       <p class="checkout-summary__note">
         El envío se calcula solo para productos físicos. Los productos digitales no pagan envío.
       </p>
+      }
     </aside>
   </div>
   }

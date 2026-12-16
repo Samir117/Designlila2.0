@@ -27,7 +27,7 @@ Migrar completamente la tienda Design Lila desde WordPress a una aplicación pro
 - Para desarrollo rápido se puede iniciar Angular local y usar `npm run start:staging-api`, cuyo proxy reenvía `/api/` a `https://dev.designlila.com`; no necesita build ni configurar CORS. El modo `npm start` conserva el proxy hacia la API local. No usar la API de producción para pruebas con escritura: los cambios afectarían datos reales.
 - Angular usa prerenderizado estático (SSG) para portada, productos y categorías activas desde la API. El build predeterminado es staging `noindex`; el build de producción es explícito y genera sitemap solo para HTML indexable. Las rutas de blog actualizan sus metadatos en el navegador, pero los artículos no tienen todavía HTML individual prerenderizado.
 - El panel Angular implementa login con sesión/CSRF y CRUD administrativo para productos simples y con variantes, precios de oferta y categorías, usando los endpoints existentes de la API. Los cambios de catálogo se guardan en MariaDB sin redesplegar el frontend.
-- El panel incluye gestión de tarifas de envío por ciudad y departamento. Los pedidos físicos requieren una tarifa activa para su destino; los pedidos digitales no pagan envío.
+- El panel incluye gestión de tarifas de envío por ciudad y departamento. El catálogo DIVIPOLA contiene los 1.103 municipios oficiales; Puerto Colombia, Barranquilla, Galapa y Soledad tienen tarifa fija. Los demás destinos pueden crear pedidos con el envío marcado como pendiente de cotización y fuera del total.
 - El módulo Blog incluye panel Angular, API PHP y páginas públicas. La migración `backend/database/migrations/20261126_create_blog.sql` ya se aplicó en `designli_database`; el postflight confirmó la tabla, la FK del autor y el permiso para los roles administrativos. El editor permite crear/editar artículos, filtrarlos y paginarlos, publicar o programar, y configurar título/descripción SEO, slug, etiquetas y texto alternativo de portada. El contenido se conserva como texto plano. La portada sí se carga con `app-image-upload` y se guarda como URL de Cloudinary.
 - El panel permite cargar imágenes JPG, PNG y WebP originales (sin recomprimir), hasta 10 MiB por archivo y 25 MiB por carga. Los archivos se guardan fuera del document root y se reutilizan por URL en productos, categorías y portadas de blog. Las ofertas no tienen programación por fecha; el stock requiere el endpoint de ajustes de inventario. Los cambios no regeneran HTML prerenderizado ni sitemap.
 - El login administrativo utiliza la API existente con sesión por cookie HttpOnly y CSRF; las rutas administrativas requieren validar `/api/v1/auth/me`, excepto `/admin/login`. El build SSG genera HTML compilado por ruta, no por componente.
@@ -39,7 +39,7 @@ Migrar completamente la tienda Design Lila desde WordPress a una aplicación pro
 - Los pagos se validan manualmente.
 - El cliente adjunta un comprobante.
 - Los envíos se gestionan manualmente.
-- Las tarifas de envío físico se configuran por ciudad y departamento desde el administrador. Los productos digitales no tienen tarifa; en carritos mixtos solo se cobra el envío físico. El desglose muestra el subtotal de productos, el envío por separado y el total.
+- Las tarifas fijas de envío son Puerto Colombia $17.000, Barranquilla $13.000, Galapa $15.000 y Soledad $10.000. En los demás municipios, la transportadora define el costo; el pedido puede continuar, pero la tarifa no se suma al total y queda marcada como pendiente de cotización. Los productos digitales no tienen tarifa; en carritos mixtos solo aplica el envío físico.
 - El administrador gestiona pedidos, pagos, inventario, envíos y métricas.
 
 ## Política de inventario CONFIRMADA
@@ -78,8 +78,9 @@ Cada movimiento debe quedar registrado en movimientos_inventario.
 ## Base de datos
 Nombre: designli_database.
 
-El dump inicial del 2 de diciembre de 2026 tenía 19 tablas físicas y 2 vistas. Después se aplicaron en `designli_database` las migraciones de Blog y pedidos digitales, agregando cuatro tablas; la base queda con 23 tablas físicas y 2 vistas.
-La usuaria ejecutó ambas migraciones y compartió el postflight y un dump actualizado: las cuatro tablas nuevas son InnoDB; existen los campos `tipo_entrega` y `requiere_envio`; las direcciones son nullable; las claves foráneas e índices están presentes; `blog.gestionar` está asignado a `Administrador` y `Superadministrador`; y los cuatro CHECK constraints defensivos están activos. La revisión final no detectó ajustes adicionales de esquema. No se conectó directamente al servidor.
+El dump inicial del 2 de diciembre de 2026 tenía 19 tablas físicas y 2 vistas. Después se aplicaron en `designli_database` las migraciones de Blog y pedidos digitales, agregando cuatro tablas; la migración de tarifas añadió `tarifas_envio_ciudad`, y la migración DIVIPOLA añadió `municipios_colombia`, para un total de 25 tablas físicas y 2 vistas.
+Las cuatro tablas agregadas por las migraciones de Blog y pedidos digitales son InnoDB; existen los campos `tipo_entrega` y `requiere_envio`; las direcciones son nullable; las claves foráneas e índices están presentes; `blog.gestionar` está asignado a `Administrador` y `Superadministrador`; y los cuatro CHECK constraints defensivos están activos. La revisión final no detectó ajustes adicionales de esquema. No se conectó directamente al servidor para hacer esas verificaciones.
+La usuaria confirmó que ejecutó correctamente las migraciones `20261202_create_city_shipping_rates.sql` y `20261215_configure_divipola_shipping_and_quote_state.sql`; esta última carga los 1.103 municipios, las cuatro tarifas fijas y el indicador `pedidos.envio_por_cotizar`. No se verificó directamente la base desde el entorno de desarrollo.
 
 Tablas principales:
 - categorias
@@ -90,6 +91,8 @@ Tablas principales:
 - movimientos_inventario
 - pagos
 - pedidos
+- tarifas_envio_ciudad
+- municipios_colombia
 - permisos
 - productos
 - producto_imagenes
@@ -131,22 +134,22 @@ Las tablas comerciales todavía no tienen productos ni pedidos de prueba.
 - Ventas
 
 ## Estado del proyecto
-La fase de diseño y ajustes principales de la base de datos está terminada. Las migraciones de Blog y pedidos digitales, el postflight y el dump actualizado fueron revisados el 2 de diciembre de 2026; no quedan cambios de esquema pendientes para comenzar el backend.
+La fase de diseño y ajustes principales de la base de datos está terminada. Las migraciones de Blog, pedidos digitales, tarifas de envío y catálogo DIVIPOLA están aplicadas en `designli_database`; la usuaria confirmó que la última migración terminó correctamente. No se conectó directamente al servidor para hacer una verificación independiente.
 Las relaciones de pedidos, pagos y movimientos de inventario están verificadas.
 La política de descuento de inventario está confirmada.
 La migración SEO sigue pendiente de aprobación de URLs y redirecciones, aunque la infraestructura SSG ya está preparada. El entorno de pruebas siempre debe quedar `noindex`; el build de producción indexable no debe desplegarse hasta migrar el contenido real, conciliar los slugs con el inventario y aprobar las redirecciones. No publicar la migración ni cambiar slugs sin esa revisión.
 
 ### Avances recientes
-- El detalle de producto muestra el stock restante según la cantidad elegida; la nota de imagen de referencia no aparece en Insumos y materiales. La imagen de catálogo abre el producto.
+- El detalle de producto muestra el stock restante según la cantidad elegida; la nota de imagen de referencia no aparece en Insumos y materiales. La imagen de catálogo abre el producto. En el selector de variantes se muestran solo los valores de sus atributos, sin repetir sus nombres ni el nombre de variante.
 - El dashboard consulta las métricas y los productos más vendidos desde la API.
 - El blog público usa la API para listar y mostrar artículos; el panel incluye creación/edición, filtros, paginación, carga de portada y campos SEO. Las etiquetas SEO se actualizan en el navegador, pero los artículos no tienen todavía HTML prerenderizado propio ni actualización automática del sitemap.
-- El checkout público ya consulta destinos y tarifas, condiciona el envío a que haya artículos físicos y crea el pedido con el comprobante. Por tanto, la integración ya no es un placeholder; falta probarla de extremo a extremo con tarifas activas y API/base de datos.
+- El checkout consulta los municipios DIVIPOLA y crea pedidos físicos con tarifas fijas o con envío pendiente de cotización. La usuaria aplicó las migraciones y confirmó que terminaron correctamente. Aún falta probar el flujo completo contra la API y la base de datos; no existe cobro automático posterior de una tarifa cotizada.
 - La gestión de pedidos del panel existe. La pantalla de productos digitales sigue siendo un placeholder y no reemplaza la gestión de archivos/entregas digitales pendiente.
 - Las pruebas dirigidas de blog finalizaron 5/5 y `npm run build` terminó con código 0; el build aún registra un `InvalidCharacterError` durante prerender y debe investigarse.
+- La prueba dirigida del selector de variantes pasó 4/4 y el build terminó con código 0; continúa apareciendo el mismo error de prerender conocido.
 
 ## Próximos pasos pendientes
-- **Pendiente: aplicar la migración de tarifas por ciudad y configurar destinos.** Ejecutar `backend/database/migrations/20261202_create_city_shipping_rates.sql` en la base de datos; luego cargar desde el administrador la tarifa de cada combinación ciudad/departamento antes de habilitar pedidos físicos. Si no existe tarifa activa, el checkout rechaza el pedido. Los pedidos solo digitales no cobran envío.
-- **Pendiente: validar el checkout de extremo a extremo.** Probar carrito físico, digital y mixto, tarifas activas, creación de pedido y reporte de comprobante contra PHP 8.4 y `designli_database`. La conexión con `GET /api/v1/shipping-rates` y el resumen/submission ya están implementados en Angular.
+- **Pendiente: validar el checkout de extremo a extremo.** Probar carrito físico, digital y mixto, las cuatro tarifas fijas y un destino por cotizar; verificar creación del pedido, reporte del comprobante y estado visible en administración contra PHP 8.4 y `designli_database`. La usuaria confirmó la aplicación de las migraciones, pero no se ha hecho esta prueba integrada desde el entorno de desarrollo.
 - **Pendiente: validar Blog de extremo a extremo.** La migración y el postflight están completos; falta ejecutar validación PHP y pruebas integradas en un entorno con PHP 8.4 y conexión a `designli_database`.
 - **Implementado en código, pendiente de validación integrada:** CRUD `delivery_type`, carga de PDF/ZIP privados, checkout físico/digital/mixto, envío y stock físico, concesión de descargas al aprobar pagos, email SMTP con reintento, descarga con límite/expiración/auditoría, y revocación al cancelar/reembolsar. Ejecutar validaciones en PHP 8.4, Composer y MariaDB antes de declarar estable el contrato.
 - Configurar SMTP, `APP_BASE_URL` HTTPS y `DOWNLOAD_TOKEN_SECRET` en el `.env` del servidor; no compartir ni versionar estos secretos.

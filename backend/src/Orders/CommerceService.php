@@ -212,6 +212,7 @@ final class CommerceService
                 $snapshots,
                 static fn (array $item): bool => $item['delivery_type'] === 'fisico',
             )) > 0;
+            $shippingQuotePending = false;
             if ($requiresShipping) {
                 if (!is_array($shipping)) {
                     throw new HttpException('Shipping details are required for orders containing physical products.', 422);
@@ -223,7 +224,13 @@ final class CommerceService
                 $department = Input::string($shipping, 'department', 100);
                 $postalCode = Input::string($shipping, 'postal_code', 20, false);
                 $country = Input::string($shipping + ['country' => 'Colombia'], 'country', 100);
-                $shippingFee = ShippingRateService::costCents($city, $department);
+                $destination = ShippingRateService::resolveDestination(
+                    $city,
+                    $department,
+                    allowUnknown: $registeredBy !== null,
+                );
+                $shippingFee = $destination['cost_cents'];
+                $shippingQuotePending = $destination['quote_pending'];
             } else {
                 $recipient = mb_substr(trim($name . ' ' . ($lastName ?? '')), 0, 150);
                 $address = $complement = $city = $department = $postalCode = $country = null;
@@ -239,12 +246,12 @@ final class CommerceService
                  (referencia, cliente_id, nombre_cliente, email_cliente, telefono_cliente,
                   nombre_receptor_envio, direccion_envio, complemento_envio,
                   ciudad_envio, departamento_envio, codigo_postal_envio, pais_envio,
-                  subtotal, costo_envio, descuento, total, estado, requiere_envio, origen, registrado_por,
+                  subtotal, costo_envio, envio_por_cotizar, descuento, total, estado, requiere_envio, origen, registrado_por,
                   fecha_agendamiento, fecha_entrega_programada)
                  VALUES
                  (:reference, :customer_id, :customer_name, :email, :phone,
                   :recipient, :address, :complement, :city, :department, :postal_code, :country,
-                  :subtotal, :shipping_fee, 0, :total, \'pendiente_pago\', :requires_shipping,
+                  :subtotal, :shipping_fee, :shipping_quote_pending, 0, :total, \'pendiente_pago\', :requires_shipping,
                   :origin, :registered_by, :scheduled_date, NULL)'
             );
             $order->execute([
@@ -262,6 +269,7 @@ final class CommerceService
                 'country' => $country,
                 'subtotal' => Input::moneyFromCents($subtotalCents),
                 'shipping_fee' => Input::moneyFromCents($shippingFee),
+                'shipping_quote_pending' => (int) $shippingQuotePending,
                 'total' => Input::moneyFromCents($totalCents),
                 'requires_shipping' => (int) $requiresShipping,
                 'origin' => $origin,
@@ -357,6 +365,7 @@ final class CommerceService
                 'requires_shipping' => $requiresShipping,
                 'subtotal' => Input::moneyFromCents($subtotalCents),
                 'shipping_cost' => Input::moneyFromCents($shippingFee),
+                'shipping_quote_pending' => $shippingQuotePending,
                 'total' => Input::moneyFromCents($totalCents),
                 'currency' => self::publicConfig('moneda') ?? 'COP',
                 'items' => array_map(static fn (array $item): array => [
@@ -527,7 +536,7 @@ final class CommerceService
                     origen, registrado_por,
                     (SELECT u.nombre FROM usuarios u WHERE u.id = pedidos.registrado_por) AS registrado_por_nombre,
                     (SELECT pa.metodo FROM pagos pa WHERE pa.pedido_id = pedidos.id ORDER BY pa.id DESC LIMIT 1) AS metodo_pago,
-                    subtotal, costo_envio, descuento, total, created_at,
+                    subtotal, costo_envio, envio_por_cotizar, descuento, total, created_at,
                     fecha_agendamiento AS scheduled_date,
                     fecha_entrega_programada AS scheduled_delivery_date,
                     (SELECT GROUP_CONCAT(DISTINCT c.nombre ORDER BY c.nombre SEPARATOR ', ')

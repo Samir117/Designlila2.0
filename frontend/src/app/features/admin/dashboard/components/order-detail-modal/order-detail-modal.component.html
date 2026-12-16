@@ -105,7 +105,8 @@
             </form>
           } @else {
             <p class="order-detail__muted">
-              La fecha de entrega se podrá definir cuando se registre el comprobante y se establezca el agendamiento.
+              La fecha de entrega se podrá definir cuando se registre el comprobante y se establezca
+              el agendamiento.
             </p>
           }
         }
@@ -277,7 +278,9 @@
           </div>
           <div>
             <dt>Envío</dt>
-            <dd>{{ order.costo_envio | moneda }}</dd>
+            <dd>
+              {{ order.envio_por_cotizar === 1 ? 'Por cotizar' : (order.costo_envio | moneda) }}
+            </dd>
           </div>
           <div>
             <dt>Descuento</dt>
@@ -288,6 +291,11 @@
             <dd>{{ order.total | moneda }}</dd>
           </div>
         </dl>
+        @if (order.envio_por_cotizar === 1) {
+          <p class="order-detail__muted">
+            La tarifa del servicio de envíos está pendiente y no se incluyó en el total del pedido.
+          </p>
+        }
       </section>
 
       <section class="order-detail__section" aria-labelledby="payments-heading">

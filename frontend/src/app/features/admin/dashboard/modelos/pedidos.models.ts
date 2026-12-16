@@ -25,6 +25,7 @@ export interface PedidoListado {
   metodo_pago: string | null;
   subtotal: string;
   costo_envio: string;
+  envio_por_cotizar: 0 | 1;
   descuento: string;
   total: string;
   created_at: string;
@@ -60,6 +61,7 @@ export interface PedidoDetalle {
   pais_envio: string | null;
   subtotal: string;
   costo_envio: string;
+  envio_por_cotizar: 0 | 1;
   descuento: string;
   total: string;
   estado: EstadoPedido;
