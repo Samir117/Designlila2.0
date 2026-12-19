@@ -16,8 +16,13 @@
         description="Descubre agendas, artículos de papelería, detalles personalizados y regalos únicos diseñados para inspirar tu creatividad y hacer especial cada ocasión."
       />
       <div class="banner-footer">
-        <app-button label="Explorar productos"></app-button>
-        <app-button variant="outline" icon="phone" label="Cotiza ahora"></app-button>
+        <app-button (click)="abrirTienda()" label="Explorar productos"></app-button>
+        <app-button
+          (click)="contactar()"
+          variant="outline"
+          icon="phone"
+          label="Cotiza ahora"
+        ></app-button>
       </div>
     </div>
   </section>
@@ -82,7 +87,11 @@
         description="Design Lila nació en Barranquilla con una idea simple: que los objetos de todos los días también puedan contar algo. Diseñamos y producimos agendas, libretas, empaques y detalles personalizados, cuidando el papel, el color y el acabado de cada pieza. Trabajamos con quien regala algo importante, con clientes y con empresas que quieren que su equipo escriba en algo propio."
       />
       <div class="historia-footer">
-        <app-button label="Conoce más sobre nosotros"></app-button>
+        <app-button
+          icon="book-text"
+          (click)="abrirNosotros()"
+          label="Conoce más sobre nosotros"
+        ></app-button>
       </div>
     </div>
   </div>

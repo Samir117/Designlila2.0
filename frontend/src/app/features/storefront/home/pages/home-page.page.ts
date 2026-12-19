@@ -119,6 +119,9 @@ export class HomePage implements OnInit {
   protected abrirTienda(): void {
     void this.router.navigate(['/tienda']);
   }
+  protected abrirNosotros(): void {
+    void this.router.navigate(['/nosotros']);
+  }
 
   contactar(): void {
     this.whatsappContact.contactar();

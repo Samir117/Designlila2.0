@@ -7,7 +7,7 @@ import type { ProductoPublico } from '../modelos/producto-publico.models';
 import { ProductCatalogComponent } from '../components/product-catalog/product-catalog.component';
 import { AppPageHeaderComponent } from '../../../../shared/components/organisms/app-page-header/app-page-header.component';
 import { AppButtonComponent } from '../../../../shared/components/atoms/app-button/app-button.component';
-
+import { WhatsAppContactService } from '../../services/whatsapp-contact.service';
 @Component({
   selector: 'app-store-page',
   standalone: true,
@@ -20,7 +20,7 @@ export class StorePage implements OnInit {
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
   private readonly seoDocument = inject(SeoDocumentService);
-
+  private readonly whatsappContact = inject(WhatsAppContactService);
   ngOnInit(): void {
     const title = 'Regalos personalizados y papelería creativa | Tienda Design Lila';
     const description =
@@ -42,5 +42,9 @@ export class StorePage implements OnInit {
 
   protected abrirProducto(producto: ProductoPublico): void {
     void this.router.navigate(['/productos', producto.slug]);
+  }
+
+  contactar(): void {
+    this.whatsappContact.contactar();
   }
 }
