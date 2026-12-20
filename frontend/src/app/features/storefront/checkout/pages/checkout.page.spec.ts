@@ -54,6 +54,7 @@ describe('CheckoutPage', () => {
             items: vi.fn(() => [item]),
             lineas: vi.fn(() => [item]),
             subtotal: vi.fn(() => '1000.00'),
+            descuentoCantidadTotal: vi.fn(() => '0.00'),
             estaVacio: vi.fn(() => false),
             totalConEnvio: vi.fn(() => '1000.00'),
             vaciar: vi.fn(),

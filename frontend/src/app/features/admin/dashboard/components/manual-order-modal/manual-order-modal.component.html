@@ -1,4 +1,11 @@
-<app-modal [open]="open()" title="Registrar pedido manual" size="large" (close)="closeModal()">
+<app-modal
+  #modal
+  [open]="open()"
+  [hasUnsavedChanges]="hayCambiosSinGuardar()"
+  title="Registrar pedido manual"
+  size="large"
+  (close)="closeModal()"
+>
   @if (createdOrder(); as order) {
     <section class="manual-order-modal__success" role="status" aria-live="polite">
       <p class="manual-order-modal__eyebrow">Pedido registrado</p>
@@ -7,7 +14,7 @@
         El pedido quedó en estado pendiente de pago. Total:
         {{ order.total | moneda: order.currency }}.
       </p>
-      <app-button label="Cerrar" type="button" (click)="closeModal()" />
+      <app-button label="Cerrar" type="button" (click)="modal.requestClose()" />
     </section>
   } @else {
     <form [formGroup]="formPedidoManual" (ngSubmit)="submit()" novalidate>
@@ -415,7 +422,7 @@
           size="medium"
           variant="outline"
           [disabled]="isSubmitting()"
-          (click)="closeModal()"
+          (click)="modal.requestClose()"
         />
         <app-button
           label="Registrar pedido"

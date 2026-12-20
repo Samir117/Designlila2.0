@@ -10,6 +10,7 @@ use DesignLila\Auth\Session;
 use DesignLila\Blog\BlogService;
 use DesignLila\Catalog\CatalogService;
 use DesignLila\Catalog\DigitalFileService;
+use DesignLila\Catalog\QuantityDiscountService;
 use DesignLila\Media\ImageStorageService;
 use DesignLila\Orders\CommerceService;
 use DesignLila\Orders\DigitalDownloadsService;
@@ -116,7 +117,13 @@ final class ApiRoutes
         $router->post('/api/v1/admin/media/images', static function (): never {
             Session::verifyCsrf();
             $user = AdminAuth::currentUser();
-            $imagePermissions = ['categorias.gestionar', 'productos.crear', 'productos.editar', 'blog.gestionar'];
+            $imagePermissions = [
+                'categorias.gestionar',
+                'productos.crear',
+                'productos.editar',
+                'blog.gestionar',
+                'configuracion.gestionar',
+            ];
             if (array_intersect($imagePermissions, $user['permissions']) === []) {
                 throw new HttpException('Permission denied.', 403);
             }
@@ -147,6 +154,23 @@ final class ApiRoutes
         $router->get('/api/v1/admin/products', static function () use ($authorize): never {
             $authorize('productos.ver');
             JsonResponse::success(CatalogService::listProducts(Request::query(), true, true));
+        });
+
+        $router->get('/api/v1/admin/quantity-discounts', static function () use ($authorize): never {
+            $authorize('productos.editar');
+            JsonResponse::success(CatalogService::listProducts(Request::query(), true, true));
+        });
+
+        $router->put('/api/v1/admin/products/{id}/quantity-discount', static function (array $params) use ($authorize): never {
+            $authorize('productos.editar');
+            JsonResponse::success(
+                QuantityDiscountService::save(self::routeId($params), Request::json()),
+            );
+        });
+
+        $router->delete('/api/v1/admin/products/{id}/quantity-discount', static function (array $params) use ($authorize): never {
+            $authorize('productos.editar');
+            JsonResponse::success(QuantityDiscountService::delete(self::routeId($params)));
         });
 
         $router->get('/api/v1/admin/products/{id}', static function (array $params) use ($authorize): never {

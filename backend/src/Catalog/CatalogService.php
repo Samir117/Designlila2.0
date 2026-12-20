@@ -95,6 +95,9 @@ final class CatalogService
         if (isset($query['featured']) && $query['featured'] === '1') {
             $conditions[] = 'p.destacado = 1';
         }
+        if (($query['discounted_only'] ?? null) === '1') {
+            $conditions[] = 'dpc.producto_id IS NOT NULL';
+        }
 
         $where = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
         $sorts = [
@@ -105,7 +108,12 @@ final class CatalogService
         ];
         $sort = $sorts[$query['sort'] ?? 'newest'] ?? $sorts['newest'];
         $pdo = Connection::get();
-        $count = $pdo->prepare("SELECT COUNT(*) FROM productos p LEFT JOIN categorias c ON c.id = p.categoria_id{$where}");
+        $count = $pdo->prepare(
+            "SELECT COUNT(*)
+             FROM productos p
+             LEFT JOIN categorias c ON c.id = p.categoria_id
+             LEFT JOIN producto_descuentos_cantidad dpc ON dpc.producto_id = p.id{$where}"
+        );
         $count->execute($parameters);
         $total = (int) $count->fetchColumn();
 
@@ -113,7 +121,9 @@ final class CatalogService
         $sql = "SELECT p.id, p.categoria_id, c.nombre AS categoria, p.sku, p.nombre, p.slug,
                        p.descripcion, p.descripcion_corta, p.precio, p.precio_oferta,
                        p.controlar_stock, p.peso, p.meta_title, p.meta_description,
-                       p.destacado, p.modo_inventario, p.tipo_entrega, p.created_at{$inventoryColumns},
+                       p.destacado, p.modo_inventario, p.tipo_entrega, p.created_at,
+                       dpc.porcentaje AS descuento_cantidad_porcentaje,
+                       dpc.cantidad_minima AS descuento_cantidad_minima{$inventoryColumns},
                        CASE WHEN p.controlar_stock = 0 THEN 1
                             WHEN p.modo_inventario = 'simple' THEN (p.stock > 0)
                             ELSE EXISTS (
@@ -124,14 +134,20 @@ final class CatalogService
                        (SELECT i.ruta FROM producto_imagenes i
                         WHERE i.producto_id = p.id ORDER BY i.es_principal DESC, i.orden, i.id LIMIT 1) AS imagen
                 FROM productos p
-                LEFT JOIN categorias c ON c.id = p.categoria_id{$where}
+                LEFT JOIN categorias c ON c.id = p.categoria_id
+                LEFT JOIN producto_descuentos_cantidad dpc ON dpc.producto_id = p.id
+                {$where}
                 ORDER BY {$sort}
                 LIMIT {$perPage} OFFSET " . (($page - 1) * $perPage);
         $statement = $pdo->prepare($sql);
         $statement->execute($parameters);
+        $products = array_map(
+            static fn (array $product): array => self::attachQuantityDiscount($product),
+            $statement->fetchAll(),
+        );
 
         return [
-            'items' => $statement->fetchAll(),
+            'items' => $products,
             'pagination' => ['page' => $page, 'per_page' => $perPage, 'total' => $total],
         ];
     }
@@ -143,6 +159,8 @@ final class CatalogService
                        p.descripcion, p.descripcion_corta, p.precio, p.precio_oferta,
                        p.controlar_stock, p.peso, p.meta_title, p.meta_description,
                        p.destacado, p.modo_inventario, p.tipo_entrega, p.created_at,
+                       dpc.porcentaje AS descuento_cantidad_porcentaje,
+                       dpc.cantidad_minima AS descuento_cantidad_minima,
                        CASE WHEN p.controlar_stock = 0 THEN NULL ELSE p.stock END AS stock,
                        CASE WHEN p.controlar_stock = 0 THEN 1
                             WHEN p.modo_inventario = \'simple\' THEN (p.stock > 0)
@@ -153,6 +171,7 @@ final class CatalogService
                        END AS in_stock
                 FROM productos p
                 LEFT JOIN categorias c ON c.id = p.categoria_id
+                LEFT JOIN producto_descuentos_cantidad dpc ON dpc.producto_id = p.id
                 WHERE p.slug = :slug';
         if (!$includeDisabled) {
             $sql .= ' AND p.estado = 1';
@@ -165,6 +184,7 @@ final class CatalogService
         if (!is_array($product)) {
             throw new HttpException('Product not found.', 404);
         }
+        $product = self::attachQuantityDiscount($product);
 
         $images = Connection::get()->prepare(
             'SELECT id, ruta, texto_alternativo, es_principal, orden
@@ -188,6 +208,24 @@ final class CatalogService
         } else {
             $product['variants'] = [];
         }
+
+        return $product;
+    }
+
+    /** @param array<string, mixed> $product
+     *  @return array<string, mixed>
+     */
+    private static function attachQuantityDiscount(array $product): array
+    {
+        $percentage = $product['descuento_cantidad_porcentaje'] ?? null;
+        $minimumQuantity = $product['descuento_cantidad_minima'] ?? null;
+        $product['descuento_cantidad'] = $percentage === null || $minimumQuantity === null
+            ? null
+            : [
+                'porcentaje' => (string) $percentage,
+                'cantidad_minima' => (int) $minimumQuantity,
+            ];
+        unset($product['descuento_cantidad_porcentaje'], $product['descuento_cantidad_minima']);
 
         return $product;
     }

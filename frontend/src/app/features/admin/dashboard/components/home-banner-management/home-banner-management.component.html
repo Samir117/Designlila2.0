@@ -1,0 +1,134 @@
+<app-card>
+  <div class="home-banner-management">
+    <app-page-header
+      eyebrow="Contenido del sitio"
+      title="Banner del inicio"
+      description="Actualiza la imagen y el contenido de temporada sin modificar el código ni volver a desplegar."
+    />
+
+    <app-error-message [message]="error()" />
+    @if (confirmacion()) {
+      <p class="home-banner-management__confirmation" role="status">{{ confirmacion() }}</p>
+    }
+
+    @if (cargando()) {
+      <app-skeleton shape="rectangle" height="18rem" label="Cargando la configuración del banner" />
+    } @else {
+      <div class="home-banner-management__layout">
+        <form
+          class="home-banner-management__form"
+          [formGroup]="formulario"
+          (ngSubmit)="guardar()"
+        >
+          <section class="home-banner-management__section" aria-labelledby="banner-image-title">
+            <h2 id="banner-image-title">Imagen del banner</h2>
+            <app-image-upload
+              id="home-banner-image"
+              [maxFiles]="1"
+              [showUploadedImages]="false"
+              title="Subir imagen del banner"
+              loadedMessage="La imagen está lista para guardar."
+              emptyMessage="Elige una imagen JPG, PNG o WebP de hasta 10 MiB."
+              (imagesUploaded)="imagenSubida($event)"
+              (uploadingChange)="subiendoImagen.set($event)"
+            />
+            <p class="home-banner-management__image-guidance">
+              Medida recomendada: <strong>1365 x 512 px</strong> (proporción 2,67:1). La imagen se
+              recorta para cubrir el banner sin dejar franjas; mantén textos y detalles importantes
+              cerca del centro para que también se vean en móviles.
+            </p>
+            <app-input
+              id="home-banner-image-url"
+              label="URL de la imagen"
+              type="url"
+              formControlName="image_url"
+              [required]="true"
+              [validationControl]="formulario.controls.image_url"
+              hint="La imagen debe estar alojada en Cloudinary."
+            />
+            <app-input
+              id="home-banner-image-alt"
+              label="Texto alternativo de la imagen"
+              formControlName="image_alt"
+              [validationControl]="formulario.controls.image_alt"
+              hint="No se muestra en el banner; ayuda a describir la imagen a lectores de pantalla."
+            />
+          </section>
+
+          <section class="home-banner-management__section" aria-labelledby="banner-content-title">
+            <h2 id="banner-content-title">Contenido superpuesto</h2>
+            <app-toggle
+              id="home-banner-show-content"
+              label="Mostrar texto y botones"
+              hint="Desactívalo para mostrar únicamente la imagen."
+              formControlName="show_content"
+            />
+            <app-input
+              id="home-banner-title"
+              label="Título"
+              formControlName="title"
+              [validationControl]="formulario.controls.title"
+              hint="Puedes dejarlo vacío. El título y la descripción solo aparecen si activas el contenido."
+            />
+            <app-textarea
+              id="home-banner-description"
+              label="Descripción"
+              formControlName="description"
+              [rows]="4"
+              [maxLength]="600"
+              hint="Máximo 600 caracteres."
+            />
+          </section>
+
+          <app-button
+            type="submit"
+            [label]="guardando() ? 'Guardando…' : 'Guardar cambios'"
+            [loading]="guardando()"
+            [disabled]="
+              !listoParaGuardar() ||
+              formulario.invalid ||
+              guardando() ||
+              subiendoImagen()
+            "
+          />
+        </form>
+
+        <section class="home-banner-management__preview" aria-labelledby="banner-preview-title">
+          <h2 id="banner-preview-title">Vista previa</h2>
+          <div
+            class="home-banner-management__preview-frame"
+            [class.home-banner-management__preview-frame--image-only]="
+              !formulario.controls.show_content.value
+            "
+          >
+            <img
+              [src]="formulario.controls.image_url.value"
+              [alt]="
+                formulario.controls.show_content.value
+                  ? ''
+                  : formulario.controls.image_alt.value
+              "
+            />
+            @if (formulario.controls.show_content.value) {
+              <div class="home-banner-management__preview-content">
+                @if (formulario.controls.title.value) {
+                  <h3>{{ formulario.controls.title.value }}</h3>
+                }
+                @if (formulario.controls.description.value) {
+                  <p>{{ formulario.controls.description.value }}</p>
+                }
+                <div class="home-banner-management__preview-actions" aria-hidden="true">
+                  <span>Explorar productos</span>
+                  <span>Cotiza ahora</span>
+                </div>
+              </div>
+            }
+          </div>
+          <p class="home-banner-management__preview-note">
+            La vista previa se actualiza al editar los campos.
+          </p>
+        </section>
+      </div>
+    }
+  </div>
+</app-card>

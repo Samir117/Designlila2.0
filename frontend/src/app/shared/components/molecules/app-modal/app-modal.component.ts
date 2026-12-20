@@ -9,6 +9,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { AppAlertService } from '../../../services/app-alert.service';
 
 export type AppModalSize = 'small' | 'medium' | 'large';
 
@@ -22,10 +23,12 @@ export class AppModalComponent {
   readonly open = input(false);
   readonly title = input.required<string>();
   readonly size = input<AppModalSize>('medium');
+  readonly hasUnsavedChanges = input(false);
   readonly close = output<void>();
 
   private readonly platformId = inject(PLATFORM_ID);
   private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly alerts = inject(AppAlertService);
 
   constructor() {
     effect(() => {
@@ -42,7 +45,16 @@ export class AppModalComponent {
     });
   }
 
-  protected requestClose(): void {
+  async requestClose(): Promise<void> {
+    if (this.hasUnsavedChanges() && isPlatformBrowser(this.platformId)) {
+      const confirmed = await this.alerts.confirm(
+        'Tienes cambios sin guardar. Si sales ahora, se perderán.',
+      );
+      if (!confirmed) {
+        return;
+      }
+    }
+
     this.close.emit();
   }
 

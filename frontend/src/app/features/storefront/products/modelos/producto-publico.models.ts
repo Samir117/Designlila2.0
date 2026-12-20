@@ -1,3 +1,5 @@
+import type { DescuentoCantidadProducto } from '../../modelos/descuento-cantidad.models';
+
 export interface ProductoPublico {
   id: number;
   sku: string;
@@ -7,6 +9,7 @@ export interface ProductoPublico {
   descripcion_corta?: string | null;
   precio: string;
   precio_oferta?: string | null;
+  descuento_cantidad?: DescuentoCantidadProducto | null;
   destacado: number;
   imagen: string | null;
 }

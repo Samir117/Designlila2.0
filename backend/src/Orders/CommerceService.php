@@ -95,7 +95,9 @@ final class CommerceService
             $clientId = self::findOrCreateCustomer($pdo, $name, $lastName, $email, $phone, $document);
             $reference = 'DL' . strtoupper(bin2hex(random_bytes(10)));
             $subtotalCents = 0;
+            $discountCents = 0;
             $snapshots = [];
+            $quantityDiscounts = [];
 
             foreach ($normalizedItems as $item) {
                 if ($item['type'] === 'custom') {
@@ -132,6 +134,19 @@ final class CommerceService
                 }
                 if (!in_array($product['tipo_entrega'], ['fisico', 'digital'], true)) {
                     throw new HttpException('A selected product has an invalid delivery type.', 409);
+                }
+
+                $productId = (int) $product['id'];
+                if (!array_key_exists($productId, $quantityDiscounts)) {
+                    $discountQuery = $pdo->prepare(
+                        'SELECT porcentaje, cantidad_minima
+                         FROM producto_descuentos_cantidad
+                         WHERE producto_id = :product_id
+                         FOR UPDATE'
+                    );
+                    $discountQuery->execute(['product_id' => $productId]);
+                    $discount = $discountQuery->fetch();
+                    $quantityDiscounts[$productId] = is_array($discount) ? $discount : null;
                 }
 
                 $variant = null;
@@ -191,6 +206,20 @@ final class CommerceService
 
                 $lineCents = $unitCents * $item['quantity'];
                 $subtotalCents += $lineCents;
+                $quantityDiscount = $quantityDiscounts[$productId];
+                if (
+                    is_array($quantityDiscount)
+                    && $item['quantity'] >= (int) $quantityDiscount['cantidad_minima']
+                ) {
+                    $percentage = (string) $quantityDiscount['porcentaje'];
+                    [$whole, $fraction] = array_pad(explode('.', $percentage, 2), 2, '');
+                    $percentageBasisPoints = ((int) $whole * 100) + (int) str_pad($fraction, 2, '0');
+                    $discountPerUnitCents = min(
+                        max(0, $unitCents - 1),
+                        intdiv(($unitCents * $percentageBasisPoints) + 5000, 10000),
+                    );
+                    $discountCents += $discountPerUnitCents * $item['quantity'];
+                }
                 if ($lineCents > 999999999999 || $subtotalCents > 999999999999) {
                     throw new HttpException('Order total exceeds the supported monetary range.', 422);
                 }
@@ -236,7 +265,7 @@ final class CommerceService
                 $address = $complement = $city = $department = $postalCode = $country = null;
                 $shippingFee = 0;
             }
-            $totalCents = $subtotalCents + $shippingFee;
+            $totalCents = $subtotalCents - $discountCents + $shippingFee;
             if ($totalCents > 999999999999) {
                 throw new HttpException('Order total exceeds the supported monetary range.', 422);
             }
@@ -251,7 +280,7 @@ final class CommerceService
                  VALUES
                  (:reference, :customer_id, :customer_name, :email, :phone,
                   :recipient, :address, :complement, :city, :department, :postal_code, :country,
-                  :subtotal, :shipping_fee, :shipping_quote_pending, 0, :total, \'pendiente_pago\', :requires_shipping,
+                  :subtotal, :shipping_fee, :shipping_quote_pending, :discount, :total, \'pendiente_pago\', :requires_shipping,
                   :origin, :registered_by, :scheduled_date, NULL)'
             );
             $order->execute([
@@ -270,6 +299,7 @@ final class CommerceService
                 'subtotal' => Input::moneyFromCents($subtotalCents),
                 'shipping_fee' => Input::moneyFromCents($shippingFee),
                 'shipping_quote_pending' => (int) $shippingQuotePending,
+                'discount' => Input::moneyFromCents($discountCents),
                 'total' => Input::moneyFromCents($totalCents),
                 'requires_shipping' => (int) $requiresShipping,
                 'origin' => $origin,
@@ -364,6 +394,7 @@ final class CommerceService
                 'status' => 'pendiente_pago',
                 'requires_shipping' => $requiresShipping,
                 'subtotal' => Input::moneyFromCents($subtotalCents),
+                'discount' => Input::moneyFromCents($discountCents),
                 'shipping_cost' => Input::moneyFromCents($shippingFee),
                 'shipping_quote_pending' => $shippingQuotePending,
                 'total' => Input::moneyFromCents($totalCents),

@@ -184,6 +184,9 @@ export class CheckoutPage implements OnInit {
   protected readonly subtotalCompra = computed(
     () => this.pedido()?.subtotal ?? this.carrito.subtotal(),
   );
+  protected readonly descuentoCompra = computed(
+    () => this.pedido()?.discount ?? this.carrito.descuentoCantidadTotal(),
+  );
   protected readonly costoEnvio = computed(() => {
     const pedido = this.pedido();
     if (pedido) return pedido.shipping_cost;

@@ -1,6 +1,6 @@
 # Frontend Design Lila
 
-Frontend Angular 21 con componentes standalone, TypeScript estricto, SCSS y rutas diferidas. La tienda incluye catálogo, detalle de producto, carrito, checkout y blog público. El panel incluye inicio de sesión con sesión/CSRF, métricas del dashboard, gestión de productos/categorías/tarifas, pedidos y artículos del blog. La pantalla de gestión de productos digitales sigue siendo un marcador; las validaciones integradas y los pendientes SEO están registrados en [`../CONTEXTO_PROYECTO.md`](../CONTEXTO_PROYECTO.md).
+Frontend Angular 21 con componentes standalone, TypeScript estricto, SCSS y rutas diferidas. La tienda incluye catálogo, detalle de producto, carrito, checkout y blog público. El panel incluye inicio de sesión con sesión/CSRF, métricas del dashboard, gestión de productos/categorías/tarifas, descuentos por cantidad, pedidos y artículos del blog. La pantalla de gestión de productos digitales sigue siendo un marcador; las validaciones integradas y los pendientes SEO están registrados en [`../CONTEXTO_PROYECTO.md`](../CONTEXTO_PROYECTO.md).
 
 ## Desarrollo
 
@@ -89,6 +89,10 @@ En el panel, el modal de pedidos permite agregar hasta 30 artículos por pedido 
 
 La búsqueda requiere permiso `productos.ver`; registrar requiere `pedidos.gestionar`. La API local debe estar activa según las instrucciones de desarrollo de este README.
 
+## Descuentos por cantidad
+
+En **Descuentos por cantidad**, busca un producto y configura un porcentaje (0,01–99,99 %) y un mínimo de 2–99 unidades. Al alcanzar el mínimo, el descuento se aplica a todas las unidades de esa opción y se acumula sobre el precio vigente. En productos con variantes, el mínimo se cuenta por cada variante por separado. La regla funciona con productos físicos y digitales, se valida de nuevo en el backend al crear pedidos y se refleja en el detalle, el carrito y el checkout. Las reglas se guardan en la base de datos y no requieren un build nuevo; antes de desplegar la API hay que aplicar la migración pendiente descrita en [`../backend/README.md`](../backend/README.md).
+
 ## Paleta y componentes reutilizables
 
 Los colores de marca están centralizados en [`src/styles/tokens/_colors.scss`](./src/styles/tokens/_colors.scss) como variables CSS disponibles globalmente:
@@ -130,6 +134,8 @@ El componente standalone `app-migajas-de-pan`, en `src/app/shared/components/mol
 
 El componente standalone `app-image-upload` está en `src/app/features/admin/dashboard/components/image-upload/` y se puede reutilizar en formularios de productos, categorías y blog. Emite las imágenes subidas mediante `imagesUploaded`; cada resultado incluye una URL HTTPS de Cloudinary para guardar como referencia en el contenido. También emite `uploadingChange` (`true` al iniciar y `false` al terminar) para que el formulario pueda bloquear el envío durante la carga. Admite hasta 5 imágenes, JPG/PNG/WebP, 10 MiB por archivo y 25 MiB por carga. El navegador envía las imágenes al endpoint administrativo del backend; la API las valida y las almacena en Cloudinary. El catálogo y el blog guardan solo la URL y cargan los bytes directamente desde Cloudinary, nunca desde la base de datos.
 
-La carga necesita una sesión administrativa, CSRF y al menos uno de los permisos de categorías, productos o blog. Configura `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` y opcionalmente `CLOUDINARY_FOLDER` en el `.env` privado del backend; instala el SDK con Composer allí. Nunca pongas el API Secret en Angular. Para el backend, PHP debe permitir `upload_max_filesize=10M`, `post_max_size=26M` y `max_file_uploads=5`; la configuración completa está en `backend/README.md`.
+La carga necesita una sesión administrativa, CSRF y al menos uno de los permisos de categorías, productos, blog o `configuracion.gestionar`. Configura `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` y opcionalmente `CLOUDINARY_FOLDER` en el `.env` privado del backend; instala el SDK con Composer allí. Nunca pongas el API Secret en Angular. Para el backend, PHP debe permitir `upload_max_filesize=10M`, `post_max_size=26M` y `max_file_uploads=5`; la configuración completa está en `backend/README.md`.
 
 En el formulario de categorías, primero selecciona una imagen; al terminar la carga, el componente conserva su URL de Cloudinary en el formulario. Al crear la categoría, Angular envía esa URL en el campo `image` a `POST /api/v1/admin/categories`. La API guarda solo la referencia en `categorias.imagen`, y las consultas públicas del catálogo devuelven esa URL para que el navegador cargue la imagen desde Cloudinary.
+
+La sección **Banner del inicio** del panel usa estos mismos componentes para guardar la imagen, el texto alternativo y el contenido de temporada en `configuracion`. Se recomienda una imagen de **1365 x 512 px** (relación 2,67:1); las demás proporciones se recortan para cubrir el banner sin dejar franjas. Desactiva **Mostrar texto y botones** para publicar solo la imagen. Los cambios se consultan desde la API pública y no requieren un nuevo build.

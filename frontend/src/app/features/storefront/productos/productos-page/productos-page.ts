@@ -23,6 +23,12 @@ import {
   throwError,
 } from 'rxjs';
 import type { ImagenProductoPublico, ProductoDetallePublico } from '../modelos/productos.models';
+import {
+  calcularAhorroTotal,
+  calcularPrecioConDescuento,
+  precioBaseVigente,
+  tieneOfertaVigente as calcularTieneOfertaVigente,
+} from '../../utils/calculo-descuento-cantidad';
 import { CatalogoProductosService } from '../servicios/catalogo-productos.service';
 import { MensajeErrorService } from '../../../../core/api/mensaje-error.service';
 import { SeoDocumentService } from '../../../../core/seo/seo-document.service';
@@ -114,11 +120,46 @@ export class ProductosPage implements OnInit {
     const varianteId = this.varianteSeleccionadaId();
     return producto?.variants.find((variante) => variante.id === varianteId) ?? null;
   });
-  protected readonly precioActual = computed(() => {
+  protected readonly precioBaseActual = computed(() => {
     const producto = this.producto();
     if (!producto) return null;
 
-    return this.varianteSeleccionada()?.precio || producto.precio_oferta || producto.precio;
+    return (
+      this.varianteSeleccionada()?.precio ||
+      precioBaseVigente(producto.precio, producto.precio_oferta)
+    );
+  });
+  protected readonly tieneOfertaVigente = computed(() => {
+    const producto = this.producto();
+    return producto
+      ? calcularTieneOfertaVigente(producto.precio, producto.precio_oferta)
+      : false;
+  });
+  protected readonly descuentoCantidadAplicado = computed(() => {
+    const producto = this.producto();
+    if (
+      !producto ||
+      (producto.modo_inventario === 'variantes' && !this.varianteSeleccionada())
+    ) {
+      return null;
+    }
+
+    const descuento = producto.descuento_cantidad ?? null;
+    return descuento && this.cantidad() >= descuento.cantidad_minima ? descuento : null;
+  });
+  protected readonly precioActual = computed(() => {
+    const precio = this.precioBaseActual();
+    const descuento = this.descuentoCantidadAplicado();
+    return precio && descuento
+      ? calcularPrecioConDescuento(precio, descuento.porcentaje)
+      : precio;
+  });
+  protected readonly ahorroPorUnidad = computed(() => {
+    const precio = this.precioBaseActual();
+    const descuento = this.descuentoCantidadAplicado();
+    return precio && descuento
+      ? calcularAhorroTotal(precio, descuento.porcentaje, 1)
+      : '0.00';
   });
   private readonly mensajeError = inject(MensajeErrorService);
   private readonly route = inject(ActivatedRoute);

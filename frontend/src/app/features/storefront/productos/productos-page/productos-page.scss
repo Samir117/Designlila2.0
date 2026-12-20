@@ -70,6 +70,17 @@
   font-size: 1.25rem;
 }
 
+.producto-descuento-cantidad {
+  margin: -0.5rem 0 0;
+  color: var(--palette-purple);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.producto-descuento-cantidad strong {
+  font-weight: 600;
+}
+
 .producto-opciones {
   width: min(100%, 24rem);
 }

@@ -1,10 +1,11 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { Router } from '@angular/router';
-import { AppPageHeaderComponent } from '../../../../shared/components/organisms/app-page-header/app-page-header.component';
 import { AppButtonComponent } from '../../../../shared/components/atoms/app-button/app-button.component';
+import { AppPageHeaderComponent } from '../../../../shared/components/organisms/app-page-header/app-page-header.component';
 import { SeoDocumentService } from '../../../../core/seo/seo-document.service';
 import { canonicalSiteUrl } from '../../../../core/seo/site-seo';
+import { DEFAULT_HOME_BANNER } from '../../../../core/config/home-banner.models';
 import { CategoryGridComponent } from '../../categories/components/category-grid/category-grid.component';
 import { StorefrontBenefitCardComponent } from '../../components/storefront-benefit-card/storefront-benefit-card.component';
 import { FeaturedProductsComponent } from '../../components/featured-products/featured-products.component';
@@ -16,12 +17,11 @@ import {
 import { StorefrontProductGalleryComponent } from '../../components/storefront-product-gallery/storefront-product-gallery.component';
 import type { ProductoPublico } from '../../products/modelos/producto-publico.models';
 import { WhatsAppContactService } from '../../services/whatsapp-contact.service';
+import { HomeBannerService } from '../services/home-banner.service';
 
 const HOME_TITLE = 'Regalos personalizados y papelería creativa | Design Lila';
 const HOME_DESCRIPTION =
   'Encuentra agendas, papelería creativa, mugs, toppers y regalos personalizados para cada ocasión. Diseñamos a tu medida y enviamos a toda Colombia.';
-const HOME_IMAGE =
-  'https://res.cloudinary.com/mmmlbu8v/image/upload/v1797046159/Papeler%C3%ADa_creativa_en_tonos_lavanda.png';
 
 @Component({
   selector: 'app-home-page',
@@ -45,6 +45,9 @@ export class HomePage implements OnInit {
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
   private readonly seoDocument = inject(SeoDocumentService);
+  private readonly homeBannerService = inject(HomeBannerService);
+
+  protected readonly banner = signal(DEFAULT_HOME_BANNER);
 
   ngOnInit(): void {
     const url = canonicalSiteUrl('/');
@@ -57,18 +60,36 @@ export class HomePage implements OnInit {
     this.meta.updateTag({ property: 'og:title', content: HOME_TITLE });
     this.meta.updateTag({ property: 'og:description', content: HOME_DESCRIPTION });
     this.meta.updateTag({ property: 'og:url', content: url });
-    this.meta.updateTag({ property: 'og:image', content: HOME_IMAGE });
-    this.meta.updateTag({
-      property: 'og:image:alt',
-      content: 'Papelería creativa y personalizada de Design Lila',
-    });
+    this.actualizarImagenSocial(DEFAULT_HOME_BANNER.image_url, DEFAULT_HOME_BANNER.image_alt);
     this.meta.updateTag({ property: 'og:locale', content: 'es_CO' });
     this.meta.updateTag({ name: 'twitter:card', content: 'summary_large_image' });
     this.meta.updateTag({ name: 'twitter:title', content: HOME_TITLE });
     this.meta.updateTag({ name: 'twitter:description', content: HOME_DESCRIPTION });
-    this.meta.updateTag({ name: 'twitter:image', content: HOME_IMAGE });
     this.meta.removeTag('property="article:published_time"');
     this.meta.removeTag('name="keywords"');
+
+    this.homeBannerService.cargar().subscribe({
+      next: (banner) => {
+        if (!banner) {
+          return;
+        }
+
+        this.banner.set(banner);
+        this.actualizarImagenSocial(banner.image_url, banner.image_alt || banner.title);
+      },
+      error: (error: unknown) => {
+        console.error(
+          'No se pudo cargar el banner de inicio; se conserva el diseño predeterminado.',
+          error,
+        );
+      },
+    });
+  }
+
+  private actualizarImagenSocial(imageUrl: string, imageAlt: string): void {
+    this.meta.updateTag({ property: 'og:image', content: imageUrl });
+    this.meta.updateTag({ property: 'og:image:alt', content: imageAlt });
+    this.meta.updateTag({ name: 'twitter:image', content: imageUrl });
   }
 
   protected readonly faqs: readonly StorefrontFaqItem[] = [

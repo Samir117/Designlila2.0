@@ -1,4 +1,11 @@
-<app-modal [open]="open()" title="Nuevo producto" size="large" (close)="closeModal()">
+<app-modal
+  #modal
+  [open]="open()"
+  [hasUnsavedChanges]="hayCambiosSinGuardar()"
+  title="Nuevo producto"
+  size="large"
+  (close)="closeModal()"
+>
   <form class="nuevo-producto" [formGroup]="form" (ngSubmit)="submit()" novalidate>
     <section class="nuevo-producto__section" aria-labelledby="product-basic-title">
       <div class="nuevo-producto__section-header">
@@ -302,7 +309,7 @@
         type="button"
         variant="outline"
         [disabled]="isSaving() || isUploadingImages()"
-        (click)="closeModal()"
+        (click)="modal.requestClose()"
       />
       <app-button
         label="Crear producto"

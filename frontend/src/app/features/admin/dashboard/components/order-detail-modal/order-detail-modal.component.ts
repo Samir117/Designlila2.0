@@ -328,9 +328,23 @@ export class OrderDetailModalComponent {
   }
 
   protected closeModal(): void {
-    if (!this.isSaving() && !this.isSavingSchedule()) {
+    if (
+      !this.isSaving() &&
+      !this.isSavingSchedule() &&
+      this.isReviewingPayment() === null
+    ) {
       this.close.emit();
     }
+  }
+
+  protected hayCambiosSinGuardar(): boolean {
+    return (
+      !this.isLoading() &&
+      !this.isSaving() &&
+      !this.isSavingSchedule() &&
+      this.isReviewingPayment() === null &&
+      (this.form.dirty || this.scheduleForm.dirty || this.paymentReviewForm.dirty)
+    );
   }
 
   protected retryLoad(): void {

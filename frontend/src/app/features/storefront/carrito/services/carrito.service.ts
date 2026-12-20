@@ -6,6 +6,13 @@ import type {
   VarianteCarrito,
   VarianteParaAgregarCarrito,
 } from '../modelos/carrito.models';
+import {
+  calcularAhorroTotal,
+  calcularPrecioConDescuento,
+  centavosDesdePrecio,
+  precioBaseVigente,
+  precioFormateadoDesdeCentavos,
+} from '../../utils/calculo-descuento-cantidad';
 
 const STORAGE_KEY = 'design-lila-carrito';
 
@@ -14,12 +21,42 @@ export class CarritoService {
   private readonly itemsSignal = signal<ItemCarrito[]>(this.leerCarrito());
 
   readonly items = this.itemsSignal.asReadonly();
-  readonly lineas = computed<LineaCarrito[]>(() =>
-    this.itemsSignal().map((item) => ({
-      ...item,
-      subtotal: formatearPrecio(centavos(item.precioUnitario) * item.cantidad),
-    })),
-  );
+  readonly lineas = computed<LineaCarrito[]>(() => {
+    const items = this.itemsSignal();
+    const cantidadesPorVariante = new Map<string, number>();
+    for (const item of items) {
+      const key = `${item.producto.id}:${item.variante?.id ?? 0}`;
+      cantidadesPorVariante.set(key, (cantidadesPorVariante.get(key) ?? 0) + item.cantidad);
+    }
+
+    return items.map((item) => {
+      const key = `${item.producto.id}:${item.variante?.id ?? 0}`;
+      const regla = item.producto.descuentoCantidad ?? null;
+      const porcentajeAplicado =
+        regla && (cantidadesPorVariante.get(key) ?? 0) >= regla.cantidad_minima
+          ? regla.porcentaje
+          : null;
+      const precioUnitarioFinal = porcentajeAplicado
+        ? calcularPrecioConDescuento(item.precioUnitario, porcentajeAplicado)
+        : item.precioUnitario;
+      const ahorroTotal = porcentajeAplicado
+        ? calcularAhorroTotal(item.precioUnitario, porcentajeAplicado, item.cantidad)
+        : '0.00';
+
+      return {
+        ...item,
+        precioUnitarioFinal,
+        ahorroUnitario: precioFormateadoDesdeCentavos(
+          centavosDesdePrecio(item.precioUnitario) - centavosDesdePrecio(precioUnitarioFinal),
+        ),
+        ahorroTotal,
+        descuentoPorcentaje: porcentajeAplicado,
+        subtotal: precioFormateadoDesdeCentavos(
+          centavosDesdePrecio(precioUnitarioFinal) * item.cantidad,
+        ),
+      };
+    });
+  });
   readonly cantidadTotal = computed(() =>
     this.itemsSignal().reduce((total, item) => total + item.cantidad, 0),
   );
@@ -32,8 +69,14 @@ export class CarritoService {
       ),
     ),
   );
-  /** Total actual antes de envío, descuentos u otros cargos. */
-  readonly total = this.subtotal;
+  readonly descuentoCantidadTotal = computed(() =>
+    precioFormateadoDesdeCentavos(
+      this.lineas().reduce((total, item) => total + centavos(item.ahorroTotal), 0),
+    ),
+  );
+  readonly total = computed(() =>
+    precioFormateadoDesdeCentavos(centavos(this.subtotal()) - centavos(this.descuentoCantidadTotal())),
+  );
   readonly estaVacio = computed(() => this.itemsSignal().length === 0);
 
   agregar(
@@ -72,9 +115,11 @@ export class CarritoService {
         descripcionCorta: producto.descripcion_corta ?? null,
         tipoEntrega: producto.tipo_entrega,
         modoInventario: producto.modo_inventario,
+        descuentoCantidad: producto.descuento_cantidad ?? null,
       },
       variante: variante ? this.copiarVariante(variante) : null,
-      precioUnitario: variante?.precio || producto.precio_oferta || producto.precio,
+      precioUnitario:
+        variante?.precio || precioBaseVigente(producto.precio, producto.precio_oferta),
       cantidad: cantidadAgregada,
       stockMaximo,
     };
@@ -85,6 +130,7 @@ export class CarritoService {
             ? {
                 ...registro,
                 precioUnitario: item.precioUnitario,
+                producto: item.producto,
                 cantidad: registro.cantidad + cantidadAgregada,
                 stockMaximo,
               }
@@ -130,7 +176,9 @@ export class CarritoService {
   }
 
   totalConEnvio(costoEnvio: string): string {
-    return formatearPrecio(centavos(this.subtotal()) + centavos(costoEnvio));
+    return precioFormateadoDesdeCentavos(
+      centavos(this.total()) + centavos(costoEnvio),
+    );
   }
 
   private actualizar(items: ItemCarrito[]): void {
@@ -200,6 +248,7 @@ function normalizarItem(valor: unknown): ItemCarrito | null {
           typeof producto['descripcionCorta'] === 'string' ? producto['descripcionCorta'] : null,
         tipoEntrega: producto['tipoEntrega'] === 'digital' ? 'digital' : 'fisico',
         modoInventario: producto['modoInventario'] === 'variantes' ? 'variantes' : 'simple',
+        descuentoCantidad: normalizarDescuento(producto['descuentoCantidad']),
       },
       variante,
       precioUnitario,
@@ -225,6 +274,7 @@ function normalizarItem(valor: unknown): ItemCarrito | null {
       descripcionCorta: null,
       tipoEntrega: 'fisico',
       modoInventario: varianteId !== null && Number.isInteger(varianteId) ? 'variantes' : 'simple',
+      descuentoCantidad: null,
     },
     variante:
       varianteId !== null && Number.isInteger(varianteId) && varianteId > 0
@@ -258,6 +308,24 @@ function normalizarStock(valor: unknown): number | null {
   if (valor === null || valor === undefined) return null;
   const stock = Number(valor);
   return Number.isInteger(stock) && stock >= 0 ? stock : null;
+}
+
+function normalizarDescuento(valor: unknown): { porcentaje: string; cantidad_minima: number } | null {
+  if (!valor || typeof valor !== 'object') return null;
+  const descuento = valor as Record<string, unknown>;
+  const porcentaje = String(descuento['porcentaje'] ?? '');
+  const cantidadMinima = Number(descuento['cantidad_minima']);
+  if (
+    !/^(?:0|[1-9]\d?)(?:\.\d{1,2})?$/.test(porcentaje) ||
+    Number(porcentaje) <= 0 ||
+    Number(porcentaje) >= 100 ||
+    !Number.isInteger(cantidadMinima) ||
+    cantidadMinima < 2
+  ) {
+    return null;
+  }
+
+  return { porcentaje, cantidad_minima: cantidadMinima };
 }
 
 function centavos(precio: string): number {

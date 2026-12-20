@@ -41,4 +41,10 @@ export class AdministradorApiService {
       switchMap((tokenCsrf) => this.api.put<TSolicitud, TResult>(ruta, cuerpo, tokenCsrf)),
     );
   }
+
+  delete<TResult>(ruta: string): Observable<TResult> {
+    return this.auth
+      .loadCsrfToken()
+      .pipe(switchMap((tokenCsrf) => this.api.delete<TResult>(ruta, tokenCsrf)));
+  }
 }

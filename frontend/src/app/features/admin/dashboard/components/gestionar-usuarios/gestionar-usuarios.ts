@@ -51,6 +51,7 @@ export class GestionarUsuarios implements OnInit {
   protected readonly modalAbierto = signal(false);
   protected readonly usuarioEditando = signal<UsuarioAdministrativo | null>(null);
   protected readonly idsRolesSeleccionados = signal<number[]>([]);
+  protected readonly idsRolesOriginales = signal<number[]>([]);
   protected readonly error = signal<string | null>(null);
   protected readonly mensajeExito = signal<string | null>(null);
   protected readonly columnas = [
@@ -85,6 +86,7 @@ export class GestionarUsuarios implements OnInit {
   protected abrirCreacion(): void {
     this.usuarioEditando.set(null);
     this.idsRolesSeleccionados.set([]);
+    this.idsRolesOriginales.set([]);
     this.formulario.reset({ name: '', email: '', password: '', active: true });
     this.formulario.controls.password.setValidators([
       Validators.required,
@@ -105,11 +107,11 @@ export class GestionarUsuarios implements OnInit {
 
     const nombresRoles = (usuario.roles ?? '').split(',').filter(Boolean);
     this.usuarioEditando.set(usuario);
-    this.idsRolesSeleccionados.set(
-      this.roles()
-        .filter((rol) => nombresRoles.includes(rol.name))
-        .map((rol) => rol.id),
-    );
+    const idsRoles = this.roles()
+      .filter((rol) => nombresRoles.includes(rol.name))
+      .map((rol) => rol.id);
+    this.idsRolesSeleccionados.set(idsRoles);
+    this.idsRolesOriginales.set(idsRoles);
     this.formulario.reset({
       name: usuario.name,
       email: usuario.email,
@@ -183,6 +185,18 @@ export class GestionarUsuarios implements OnInit {
     if (!this.guardando()) {
       this.modalAbierto.set(false);
     }
+  }
+
+  protected hayCambiosSinGuardar(): boolean {
+    if (this.guardando()) return false;
+
+    const seleccionados = [...this.idsRolesSeleccionados()].sort((a, b) => a - b);
+    const originales = [...this.idsRolesOriginales()].sort((a, b) => a - b);
+    const cambiaronRoles =
+      seleccionados.length !== originales.length ||
+      seleccionados.some((id, index) => id !== originales[index]);
+
+    return this.formulario.dirty || cambiaronRoles;
   }
 
   protected rolesDe(usuario: UsuarioAdministrativo): string {

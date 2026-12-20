@@ -54,6 +54,7 @@ export interface PedidoCheckoutCreado {
   status: string;
   requires_shipping: boolean;
   subtotal: string;
+  discount: string;
   shipping_cost: string;
   shipping_quote_pending: boolean;
   total: string;

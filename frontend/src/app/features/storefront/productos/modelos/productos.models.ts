@@ -1,3 +1,5 @@
+import type { DescuentoCantidadProducto } from '../../modelos/descuento-cantidad.models';
+
 export type TipoEntregaProductoPublico = 'fisico' | 'digital';
 export type ModoInventarioProductoPublico = 'simple' | 'variantes';
 export type OrdenProductosPublicos = 'newest' | 'name' | 'price_asc' | 'price_desc';
@@ -14,6 +16,7 @@ export interface ProductoListadoPublico {
   descripcion_corta: string | null;
   precio: string;
   precio_oferta: string | null;
+  descuento_cantidad: DescuentoCantidadProducto | null;
   controlar_stock: number;
   peso: string | null;
   meta_title: string | null;
@@ -58,6 +61,7 @@ export interface ProductoDetallePublico {
   descripcion_corta: string | null;
   precio: string;
   precio_oferta: string | null;
+  descuento_cantidad: DescuentoCantidadProducto | null;
   controlar_stock: number;
   peso: string | null;
   meta_title: string | null;

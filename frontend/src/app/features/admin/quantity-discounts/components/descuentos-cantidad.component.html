@@ -1,0 +1,155 @@
+<section class="quantity-discounts">
+  <app-page-header
+    title="Descuentos por cantidad"
+    description="Define el porcentaje y las unidades mínimas para cada producto."
+  />
+
+  <app-card>
+    <div class="quantity-discounts__search">
+      <app-input
+        id="discount-product-search"
+        label="Buscar producto"
+        placeholder="Nombre o SKU"
+        icon="search"
+        [formControl]="searchControl"
+      />
+      <app-select
+        id="discount-product"
+        label="Producto"
+        placeholder="Selecciona un producto"
+        [options]="opcionesProductos()"
+        [formControl]="productControl"
+        [required]="true"
+        [disabled]="cargando()"
+      />
+    </div>
+    @if (submitted() && productControl.invalid) {
+      <p class="quantity-discounts__field-error" role="alert">Selecciona un producto.</p>
+    }
+
+    @if (cargando()) {
+      <p class="quantity-discounts__status" role="status">Cargando productos…</p>
+    }
+    @if (error()) {
+      <app-error-message [message]="error()!" />
+    }
+    @if (!cargando() && productos().length === 0 && !error()) {
+      <p class="quantity-discounts__status">No se encontraron productos. Prueba con otro nombre o SKU.</p>
+    }
+
+    @if (productoSeleccionado(); as producto) {
+      <div class="quantity-discounts__selected">
+        <div>
+          <p class="quantity-discounts__eyebrow">{{ producto.sku }}</p>
+          <h2>{{ producto.nombre }}</h2>
+        </div>
+        <p class="quantity-discounts__price">
+          Precio actual:
+          <strong>{{ precioActual(producto) | moneda }}</strong>
+        </p>
+      </div>
+
+      <form
+        class="quantity-discounts__form"
+        (submit)="$event.preventDefault(); guardar()"
+      >
+        <app-input
+          id="discount-percentage"
+          label="Porcentaje de descuento"
+          type="number"
+          min="0.01"
+          max="99.99"
+          step="0.01"
+          placeholder="Ej. 10"
+          hint="Usa un valor entre 0.01 % y 99.99 %; escribe el punto decimal."
+          [formControl]="percentageControl"
+          [validationControl]="percentageControl"
+          [required]="true"
+          [submitted]="submitted()"
+        />
+        <app-input
+          id="discount-minimum-quantity"
+          label="Unidades mínimas"
+          type="number"
+          min="2"
+          max="99"
+          step="1"
+          hint="El descuento aplica a todas las unidades de esa opción al alcanzar el mínimo."
+          [formControl]="minimumQuantityControl"
+          [validationControl]="minimumQuantityControl"
+          [required]="true"
+          [submitted]="submitted()"
+        />
+        <p class="quantity-discounts__note">
+          En productos con variantes, las unidades se cuentan por cada opción (por ejemplo, talla o
+          color); no se suman entre variantes. El descuento se calcula sobre el precio vigente: el
+          de la variante si tiene uno; si no, el precio de oferta o el normal. Aplica a productos
+          físicos y digitales.
+        </p>
+        <div class="quantity-discounts__actions">
+          <app-button
+            type="submit"
+            [label]="guardando() ? 'Guardando…' : 'Guardar descuento'"
+            [loading]="guardando()"
+            [disabled]="guardando() || cargando()"
+          />
+          @if (producto.descuento_cantidad) {
+            <app-button
+              type="button"
+              variant="outline"
+              [label]="quitando() ? 'Quitando…' : 'Quitar descuento'"
+              [loading]="quitando()"
+              [disabled]="quitando() || guardando()"
+              (click)="quitarDescuento()"
+            />
+          }
+        </div>
+      </form>
+    }
+  </app-card>
+
+  <app-card>
+    <div class="quantity-discounts__table-heading">
+      <div>
+        <h2>Productos con descuento</h2>
+        <p>Reglas activas: {{ totalProductosConDescuento() }}</p>
+      </div>
+    </div>
+    @if (cargandoTabla()) {
+      <p class="quantity-discounts__status" role="status">Cargando descuentos…</p>
+    }
+    @if (errorTabla()) {
+      <app-error-message [message]="errorTabla()!" />
+    }
+    <div class="quantity-discounts__table-scroll">
+      <app-table [columns]="columnasTabla">
+        @if (!cargandoTabla() && !errorTabla() && productosConDescuento().length === 0) {
+          <tr>
+            <td [attr.colspan]="columnasTabla.length">
+              <span role="status">Aún no hay productos con descuento por cantidad.</span>
+            </td>
+          </tr>
+        }
+        @for (producto of productosConDescuento(); track producto.id) {
+          <tr>
+            <td>{{ producto.nombre }}</td>
+            <td>{{ producto.sku }}</td>
+            <td>{{ producto.descuento_cantidad?.cantidad_minima }}</td>
+            <td>{{ producto.descuento_cantidad?.porcentaje }}%</td>
+          </tr>
+        }
+      </app-table>
+    </div>
+    @if (totalPaginasTabla() > 1) {
+      <nav class="quantity-discounts__pagination" aria-label="Paginación de productos con descuento">
+        <app-pagination
+          [currentPage]="paginaTabla()"
+          [totalPages]="totalPaginasTabla()"
+          ariaLabel="Paginación de productos con descuento"
+          (pageChange)="cambiarPaginaTabla($event)"
+        />
+        <span>Página {{ paginaTabla() }} de {{ totalPaginasTabla() }}</span>
+      </nav>
+    }
+  </app-card>
+</section>

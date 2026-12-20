@@ -25,6 +25,10 @@ import type {
   ProductoCatalogoPublico,
 } from '../../modelos/producto-publico.models';
 import { ProductosPublicosService } from '../../services/productos-publicos.service';
+import {
+  precioBaseVigente,
+  tieneOfertaVigente,
+} from '../../../utils/calculo-descuento-cantidad';
 
 interface OpcionOrdenCatalogo {
   label: string;
@@ -58,6 +62,14 @@ export class ProductCatalogComponent implements OnInit, OnChanges {
     { label: 'Precio: menor a mayor', value: 'price_asc' },
     { label: 'Precio: mayor a menor', value: 'price_desc' },
   ];
+
+  protected precioActual(producto: ProductoCatalogoPublico): string {
+    return precioBaseVigente(producto.precio, producto.precio_oferta);
+  }
+
+  protected tieneOferta(producto: ProductoCatalogoPublico): boolean {
+    return tieneOfertaVigente(producto.precio, producto.precio_oferta);
+  }
 
   private readonly productosPorPagina = 6;
   private readonly platformId = inject(PLATFORM_ID);

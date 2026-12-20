@@ -51,7 +51,9 @@
 </section>
 
 <app-modal
+  #modal
   [open]="modalAbierto()"
+  [hasUnsavedChanges]="hayCambiosSinGuardar()"
   [title]="usuarioEditando() ? 'Editar usuario' : 'Crear usuario'"
   size="medium"
   (close)="cerrarModal()"
@@ -123,7 +125,7 @@
         label="Cancelar"
         variant="outline"
         [disabled]="guardando()"
-        (click)="cerrarModal()"
+        (click)="modal.requestClose()"
       />
       <app-button
         [label]="usuarioEditando() ? 'Guardar cambios' : 'Crear cuenta'"

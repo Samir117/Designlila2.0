@@ -1,6 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { afterEach } from 'vitest';
+import { afterEach, vi } from 'vitest';
+import { AppAlertService } from '../../../services/app-alert.service';
 import { AppModalComponent } from './app-modal.component';
 
 let originalShowModal: PropertyDescriptor | undefined;
@@ -10,13 +11,20 @@ let originalClose: PropertyDescriptor | undefined;
   standalone: true,
   imports: [AppModalComponent],
   template: `
-    <app-modal [open]="isOpen()" title="Registrar pedido" [size]="size" (close)="handleClose()">
+    <app-modal
+      [open]="isOpen()"
+      title="Registrar pedido"
+      [size]="size"
+      [hasUnsavedChanges]="hasUnsavedChanges()"
+      (close)="handleClose()"
+    >
       <p>Contenido del formulario</p>
     </app-modal>
   `,
 })
 class ModalHostComponent {
   readonly isOpen = signal(false);
+  readonly hasUnsavedChanges = signal(false);
   size = 'large' as const;
   wasClosed = false;
 
@@ -97,6 +105,31 @@ describe('AppModalComponent', () => {
     closeButton.click();
 
     expect(fixture.componentInstance.wasClosed).toBe(true);
+  });
+
+  it('asks before closing when there are unsaved changes', async () => {
+    const fixture = TestBed.createComponent(ModalHostComponent);
+    fixture.componentInstance.isOpen.set(true);
+    fixture.componentInstance.hasUnsavedChanges.set(true);
+    fixture.detectChanges();
+
+    const confirm = vi
+      .spyOn(TestBed.inject(AppAlertService), 'confirm')
+      .mockResolvedValue(false);
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    dialog.click();
+    await fixture.whenStable();
+
+    expect(confirm).toHaveBeenCalledWith(
+      'Tienes cambios sin guardar. Si sales ahora, se perderán.',
+    );
+    expect(fixture.componentInstance.wasClosed).toBe(false);
+
+    confirm.mockResolvedValue(true);
+    dialog.click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.wasClosed).toBe(true);
+    confirm.mockRestore();
   });
 
   it('opens and closes the native dialog when its input changes', async () => {

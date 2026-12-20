@@ -374,8 +374,25 @@ export class ManualOrderModalComponent {
   }
 
   protected closeModal(): void {
+    if (this.isSubmitting()) return;
     this.close.emit();
     this.resetForm();
+  }
+
+  protected hayCambiosSinGuardar(): boolean {
+    if (this.isSubmitting() || this.createdOrder()) return false;
+
+    return (
+      this.formPedidoManual.dirty ||
+      this.orderLines().length > 1 ||
+      this.orderLines().some(
+        (line) =>
+          line.form.dirty ||
+          line.searchControl.dirty ||
+          line.selectedProduct() !== null ||
+          line.mode() === 'custom',
+      )
+    );
   }
 
   protected showNoResults(line: ProductLineState): boolean {

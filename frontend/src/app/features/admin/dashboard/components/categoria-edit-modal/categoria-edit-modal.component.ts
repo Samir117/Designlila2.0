@@ -69,8 +69,13 @@ export class CategoriaEditModalComponent {
     if (!this.isSaving()) this.close.emit();
   }
 
+  protected hayCambiosSinGuardar(): boolean {
+    return !this.isSaving() && this.form.dirty;
+  }
+
   protected setCategoryImage(images: ImagenSubida[]): void {
     this.form.controls.image.setValue(images[0]?.url ?? '');
+    this.form.controls.image.markAsDirty();
     this.errorMessage.set('');
   }
 

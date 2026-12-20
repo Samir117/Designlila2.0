@@ -81,7 +81,7 @@
               <span class="product-card__delivery">
                 {{ producto.tipo_entrega === 'digital' ? 'Descargable' : 'Físico' }}
               </span>
-              @if (producto.precio_oferta) {
+              @if (tieneOferta(producto)) {
                 <span class="product-card__offer">Oferta</span>
               }
             </div>
@@ -97,12 +97,17 @@
 
               <div class="product-card__prices">
                 <p class="product-card__price">
-                  {{ producto.precio_oferta || producto.precio | moneda }}
+                  {{ precioActual(producto) | moneda }}
                 </p>
-                @if (producto.precio_oferta) {
+                @if (tieneOferta(producto)) {
                   <del class="product-card__original-price">{{ producto.precio | moneda }}</del>
                 }
               </div>
+              @if (producto.descuento_cantidad; as descuento) {
+                <p class="product-card__quantity-discount">
+                  {{ descuento.porcentaje }}% desde {{ descuento.cantidad_minima }} unidades
+                </p>
+              }
 
               <app-button
                 class="product-card__action"

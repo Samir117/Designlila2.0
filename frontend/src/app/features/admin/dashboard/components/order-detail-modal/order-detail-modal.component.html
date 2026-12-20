@@ -1,4 +1,11 @@
-<app-modal [open]="open()" title="Detalle del pedido" size="large" (close)="closeModal()">
+<app-modal
+  #modal
+  [open]="open()"
+  [hasUnsavedChanges]="hayCambiosSinGuardar()"
+  title="Detalle del pedido"
+  size="large"
+  (close)="closeModal()"
+>
   @if (isLoading()) {
     <div class="order-detail" aria-busy="true">
       <app-skeleton shape="text" width="12rem" label="Cargando información del pedido" />
@@ -554,7 +561,7 @@
                 variant="outline"
                 type="button"
                 [disabled]="isSaving()"
-                (click)="closeModal()"
+                (click)="modal.requestClose()"
               />
               <app-button
                 label="Guardar estado"

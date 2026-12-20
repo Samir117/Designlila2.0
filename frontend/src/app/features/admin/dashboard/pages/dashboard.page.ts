@@ -14,17 +14,21 @@ import { DigitalProductsComponent } from '../components/digital-products/digital
 import { OrdersManagementComponent } from '../components/orders-management/orders-management.component';
 import { ProductsManagementComponent } from '../components/products-management/products-management.component';
 import { ShippingRatesComponent } from '../components/shipping-rates/shipping-rates.component';
+import { HomeBannerManagementComponent } from '../components/home-banner-management/home-banner-management.component';
 import { CategoriaManagement } from '../components/categoria-management/categoria-management';
 import { GestionarUsuarios } from '../components/gestionar-usuarios/gestionar-usuarios';
+import { DescuentosCantidadComponent } from '../../quantity-discounts/components/descuentos-cantidad.component';
 
 type AdminSection =
   | 'dashboard'
   | 'usuarios'
   | 'productos'
+  | 'descuentos'
   | 'blogs'
   | 'pedidos'
   | 'digitales'
   | 'tarifas_de_envio'
+  | 'banner'
   | 'categoria';
 
 @Component({
@@ -42,8 +46,10 @@ type AdminSection =
     OrdersManagementComponent,
     ProductsManagementComponent,
     ShippingRatesComponent,
+    HomeBannerManagementComponent,
     CategoriaManagement,
     GestionarUsuarios,
+    DescuentosCantidadComponent,
   ],
   templateUrl: './dashboard.page.html',
   styleUrl: './dashboard.page.scss',
@@ -69,11 +75,14 @@ export class DashboardPage {
       case 'productos':
       case 'digitales':
         return this.hasPermission('productos.ver');
+      case 'descuentos':
+        return this.hasPermission('productos.editar');
       case 'blogs':
         return this.hasPermission('blog.gestionar');
       case 'pedidos':
         return this.hasPermission('pedidos.ver') || this.hasPermission('pedidos.gestionar');
       case 'tarifas_de_envio':
+      case 'banner':
         return this.hasPermission('configuracion.gestionar');
       case 'categoria':
         return this.hasPermission('categorias.gestionar');

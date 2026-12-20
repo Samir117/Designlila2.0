@@ -54,6 +54,23 @@ describe('ProductosPage', () => {
     expect(existencia.textContent).toContain('4');
   });
 
+  it('actualiza el precio al alcanzar el mínimo de unidades', () => {
+    producto.descuento_cantidad = { porcentaje: '10.00', cantidad_minima: 3 };
+    parametrosRuta.next(convertToParamMap({ slug: 'producto-con-descuento' }));
+    fixture.detectChanges();
+
+    const aumentar = fixture.nativeElement.querySelector(
+      '[aria-label="Aumentar cantidad"]',
+    ) as HTMLButtonElement;
+    aumentar.click();
+    aumentar.click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.precio span')?.textContent).toContain('9.000');
+    expect(fixture.nativeElement.querySelector('.precio del')?.textContent).toContain('10.000');
+    expect(fixture.nativeElement.textContent).toContain('Ahorras');
+  });
+
   it('incluye Product con precio y disponibilidad en JSON-LD', () => {
     const schemaScript = document.getElementById('page-structured-data');
     const schema = JSON.parse(schemaScript?.textContent ?? '{}');
@@ -112,6 +129,7 @@ function crearProducto(categoria: string): ProductoDetallePublico {
     descripcion_corta: null,
     precio: '10000.00',
     precio_oferta: null,
+    descuento_cantidad: null,
     controlar_stock: 1,
     peso: null,
     meta_title: null,

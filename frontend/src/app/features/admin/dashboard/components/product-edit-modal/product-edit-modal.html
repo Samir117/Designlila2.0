@@ -1,4 +1,11 @@
-<app-modal [open]="open()" title="Editar producto" size="large" (close)="closeModal()">
+<app-modal
+  #modal
+  [open]="open()"
+  [hasUnsavedChanges]="hayCambiosSinGuardar()"
+  title="Editar producto"
+  size="large"
+  (close)="closeModal()"
+>
   @if (isLoading()) {
   <div class="product-edit-modal__skeleton" aria-busy="true">
     <app-skeleton shape="text" width="35%" label="Cargando producto" />
@@ -315,7 +322,7 @@
         label="Cancelar"
         type="button"
         [disabled]="isSaving() || isUploadingImages()"
-        (click)="closeModal()"
+        (click)="modal.requestClose()"
       />
       <app-button
         label="Guardar cambios"

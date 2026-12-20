@@ -6,6 +6,8 @@ import { MensajeErrorService } from '../../../../core/api/mensaje-error.service'
 import { CategoriasPublicasService } from '../../categories/services/categorias-publicas.service';
 import type { ProductoPublico } from '../../products/modelos/producto-publico.models';
 import { ProductosPublicosService } from '../../products/services/productos-publicos.service';
+import { DEFAULT_HOME_BANNER } from '../../../../core/config/home-banner.models';
+import { HomeBannerService } from '../services/home-banner.service';
 import { HomePage } from './home-page.page';
 
 describe('HomePage', () => {
@@ -32,12 +34,16 @@ describe('HomePage', () => {
   const mensajeError = {
     obtener: vi.fn(),
   };
+  const homeBannerService = {
+    cargar: vi.fn(),
+  };
 
   beforeEach(async () => {
     productosPublicos.listarDestacados.mockReset().mockReturnValue(of([producto]));
     productosPublicos.listarParaGaleria.mockReset().mockReturnValue(of([]));
     categoriasPublicas.listarActivas.mockReset().mockReturnValue(of([]));
     mensajeError.obtener.mockReset().mockReturnValue('No se pudieron cargar los datos.');
+    homeBannerService.cargar.mockReset().mockReturnValue(of(null));
 
     await TestBed.configureTestingModule({
       imports: [HomePage],
@@ -46,6 +52,7 @@ describe('HomePage', () => {
         { provide: ProductosPublicosService, useValue: productosPublicos },
         { provide: CategoriasPublicasService, useValue: categoriasPublicas },
         { provide: MensajeErrorService, useValue: mensajeError },
+        { provide: HomeBannerService, useValue: homeBannerService },
       ],
     }).compileComponents();
   });
@@ -80,5 +87,24 @@ describe('HomePage', () => {
     expect(TestBed.inject(Meta).getTag('name="twitter:card"')?.content).toBe(
       'summary_large_image',
     );
+  });
+
+  it('muestra solo la imagen cuando el contenido del banner está desactivado', () => {
+    homeBannerService.cargar.mockReturnValue(
+      of({
+        ...DEFAULT_HOME_BANNER,
+        show_content: false,
+        title: '',
+        description: '',
+      }),
+    );
+
+    fixture = TestBed.createComponent(HomePage);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.hero-banner__content')).toBeNull();
+    const image = fixture.nativeElement.querySelector('.hero-banner__art') as HTMLImageElement;
+    expect(image.getAttribute('src')).toBe(DEFAULT_HOME_BANNER.image_url);
+    expect(image.getAttribute('alt')).toBe(DEFAULT_HOME_BANNER.image_alt);
   });
 });

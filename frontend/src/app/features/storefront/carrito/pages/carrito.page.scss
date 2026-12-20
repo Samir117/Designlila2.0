@@ -108,9 +108,33 @@
 }
 
 .carrito-item__precio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.45rem;
   margin: 0.25rem 0;
   color: var(--palette-purple);
   font-size: 0.95rem;
+}
+
+.carrito-item__precio del {
+  color: var(--color-muted);
+  font-size: 0.78rem;
+}
+
+.carrito-item__precio strong {
+  font-weight: 600;
+}
+
+.carrito-item__descuento {
+  margin: -0.2rem 0 0.3rem;
+  color: var(--palette-purple);
+  font-size: 0.7rem;
+  line-height: 1.4;
+}
+
+.carrito-item__descuento strong {
+  font-weight: 600;
 }
 
 .carrito-item__controles {
@@ -273,6 +297,11 @@
 
 .carrito-resumen__totales dd {
   white-space: nowrap;
+}
+
+.carrito-resumen__ahorro dd {
+  color: var(--palette-purple);
+  font-weight: 600;
 }
 
 .carrito-resumen__total {

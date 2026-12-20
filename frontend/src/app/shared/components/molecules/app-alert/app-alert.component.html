@@ -1,15 +1,47 @@
 @if (alerts.currentAlert(); as alert) {
-  <div
-    class="app-alert"
-    [class.app-alert--success]="alert.type === 'success'"
-    [class.app-alert--error]="alert.type === 'error'"
-    [class.app-alert--info]="alert.type === 'info'"
-    [attr.role]="alert.type === 'error' ? 'alert' : 'status'"
-    [attr.aria-live]="alert.type === 'error' ? 'assertive' : 'polite'"
-  >
-    <span class="app-alert__message">{{ alert.message }}</span>
-    <button class="app-alert__close" type="button" aria-label="Cerrar notificación" (click)="alerts.dismiss()">
-      <span aria-hidden="true">&times;</span>
-    </button>
-  </div>
+  @if (alert.type === 'confirmation') {
+    <dialog
+      #confirmationDialog
+      class="app-alert-confirmation"
+      aria-labelledby="app-alert-confirmation-title"
+      aria-describedby="app-alert-confirmation-message"
+      (cancel)="handleConfirmationCancel($event)"
+    >
+      <section class="app-alert-confirmation__content">
+        <h2 id="app-alert-confirmation-title">¿Salir sin guardar?</h2>
+        <p id="app-alert-confirmation-message">{{ alert.message }}</p>
+        <div class="app-alert-confirmation__actions">
+          <button
+            class="app-alert-confirmation__stay"
+            type="button"
+            autofocus
+            (click)="alerts.dismiss()"
+          >
+            Seguir editando
+          </button>
+          <button
+            class="app-alert-confirmation__leave"
+            type="button"
+            (click)="alerts.confirmAction()"
+          >
+            Salir sin guardar
+          </button>
+        </div>
+      </section>
+    </dialog>
+  } @else {
+    <div
+      class="app-alert"
+      [class.app-alert--success]="alert.type === 'success'"
+      [class.app-alert--error]="alert.type === 'error'"
+      [class.app-alert--info]="alert.type === 'info'"
+      [attr.role]="alert.type === 'error' ? 'alert' : 'status'"
+      [attr.aria-live]="alert.type === 'error' ? 'assertive' : 'polite'"
+    >
+      <span class="app-alert__message">{{ alert.message }}</span>
+      <button class="app-alert__close" type="button" aria-label="Cerrar notificación" (click)="alerts.dismiss()">
+        <span aria-hidden="true">&times;</span>
+      </button>
+    </div>
+  }
 }

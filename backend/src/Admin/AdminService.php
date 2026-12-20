@@ -23,6 +23,7 @@ final class AdminService
         'direccion_tienda',
         'politica_envios',
         'politica_devoluciones',
+        'home_banner',
     ];
 
     /** @return array<string, string|null> */
@@ -59,6 +60,9 @@ final class AdminService
             throw new HttpException('This setting cannot be modified through the API.', 422);
         }
         $value = Input::string($input, 'value', 65535, false, false);
+        if ($key === 'home_banner') {
+            $value = self::validateHomeBannerSetting($value);
+        }
         if ($key === 'impuesto_porcentaje' && $value !== null
             && !preg_match('/^(0|[1-9][0-9]{0,2})(?:\.[0-9]{1,2})?$/D', $value)) {
             throw new HttpException('Tax percentage must be between 0 and 999.99.', 422);
@@ -74,6 +78,52 @@ final class AdminService
             'value' => $value,
             'description' => Input::string($input, 'description', 255, false),
         ]);
+    }
+
+    private static function validateHomeBannerSetting(?string $value): string
+    {
+        if ($value === null) {
+            throw new HttpException('La configuración del banner es obligatoria.', 422);
+        }
+
+        try {
+            $settings = json_decode($value, true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            throw new HttpException('La configuración del banner debe ser JSON válido.', 422);
+        }
+
+        $allowedFields = ['image_url', 'image_alt', 'show_content', 'title', 'description'];
+        if (
+            !is_array($settings)
+            || array_is_list($settings)
+            || array_diff(array_keys($settings), $allowedFields) !== []
+        ) {
+            throw new HttpException('La configuración del banner tiene una estructura no válida.', 422);
+        }
+
+        $imageUrl = Input::string($settings, 'image_url', 2048) ?? '';
+        $parts = parse_url($imageUrl);
+        if (
+            !is_array($parts)
+            || strtolower((string) ($parts['scheme'] ?? '')) !== 'https'
+            || strtolower((string) ($parts['host'] ?? '')) !== 'res.cloudinary.com'
+            || !str_contains((string) ($parts['path'] ?? ''), '/image/upload/')
+        ) {
+            throw new HttpException('La imagen del banner debe estar alojada en Cloudinary.', 422);
+        }
+
+        $normalized = [
+            'image_url' => $imageUrl,
+            'image_alt' => Input::string($settings, 'image_alt', 250, false) ?? '',
+            'show_content' => Input::boolean($settings, 'show_content'),
+            'title' => Input::string($settings, 'title', 180, false) ?? '',
+            'description' => Input::string($settings, 'description', 600, false) ?? '',
+        ];
+
+        return json_encode(
+            $normalized,
+            JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
+        );
     }
 
     /** @return array{

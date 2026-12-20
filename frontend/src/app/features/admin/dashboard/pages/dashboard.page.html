@@ -25,6 +25,13 @@
                 [active]="menuSelected() === 'productos'"
                 (activate)="selectSection('productos')"
               />
+              } @if (canAccessSection('descuentos')) {
+              <app-navigation-item
+                label="Descuentos por cantidad"
+                icon="tag"
+                [active]="menuSelected() === 'descuentos'"
+                (activate)="selectSection('descuentos')"
+              />
               } @if (canAccessSection('blogs')) {
               <app-navigation-item
                 label="Gestionar Blogs"
@@ -52,6 +59,13 @@
                 icon="truck"
                 [active]="menuSelected() === 'tarifas_de_envio'"
                 (activate)="selectSection('tarifas_de_envio')"
+              />
+              } @if (canAccessSection('banner')) {
+              <app-navigation-item
+                label="Banner del inicio"
+                icon="image"
+                [active]="menuSelected() === 'banner'"
+                (activate)="selectSection('banner')"
               />
               } @if (canAccessSection('categoria')) {
               <app-navigation-item
@@ -91,6 +105,8 @@
       <app-dashboard-overview />
       } @case ('productos') {
       <app-products-management />
+      } @case ('descuentos') {
+      <app-descuentos-cantidad />
       } @case ('blogs') {
       <app-blogs-management />
       } @case ('pedidos') {
@@ -99,6 +115,8 @@
       <app-digital-products />
       } @case ('tarifas_de_envio') {
       <app-shipping-rates />
+      } @case ('banner') {
+      <app-home-banner-management />
       } @case ('categoria') {
       <app-categoria-management />
       } @case ('usuarios') {

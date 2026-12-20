@@ -106,6 +106,15 @@ export class ApiService {
       .pipe(map((response) => this.unwrap(response)));
   }
 
+  delete<TResponse>(path: string, csrfToken: string): Observable<TResponse> {
+    return this.http
+      .delete<ApiEnvelope<TResponse>>(`${this.apiPrefix}${path}`, {
+        headers: new HttpHeaders({ 'X-CSRF-Token': csrfToken }),
+        withCredentials: true,
+      })
+      .pipe(map((response) => this.unwrap(response)));
+  }
+
   private unwrap<TResponse>(response: ApiEnvelope<TResponse>): TResponse {
     if (!response.success) {
       throw new Error(response.error.message);

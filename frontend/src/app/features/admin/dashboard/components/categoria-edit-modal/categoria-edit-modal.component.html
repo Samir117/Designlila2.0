@@ -1,4 +1,11 @@
-<app-modal [open]="open()" title="Editar categoría" size="large" (close)="closeModal()">
+<app-modal
+  #modal
+  [open]="open()"
+  [hasUnsavedChanges]="hayCambiosSinGuardar()"
+  title="Editar categoría"
+  size="large"
+  (close)="closeModal()"
+>
   <form class="categoria-edit-modal" [formGroup]="form" (ngSubmit)="save()" novalidate>
     <div class="categoria-edit-modal__fields">
       <app-input
@@ -57,7 +64,7 @@
         label="Cancelar"
         type="button"
         [disabled]="isSaving()"
-        (click)="closeModal()"
+        (click)="modal.requestClose()"
       />
       <app-button
         label="Guardar cambios"

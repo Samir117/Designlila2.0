@@ -197,6 +197,17 @@ export class NuevoProductoModal {
     if (!this.isSaving() && !this.isUploadingImages()) this.close.emit();
   }
 
+  protected hayCambiosSinGuardar(): boolean {
+    return (
+      !this.isSaving() &&
+      !this.isUploadingImages() &&
+      (this.form.dirty ||
+        this.variants.length > 0 ||
+        this.uploadedImages().length > 0 ||
+        this.coverImageUrl() !== null)
+    );
+  }
+
   protected addVariant(): void {
     if (this.variants.length >= 100) return;
     this.variants.push(crearFormularioVariante());

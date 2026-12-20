@@ -122,6 +122,7 @@ export class ProductEditModal {
   );
   protected readonly coverImageUrl = signal<string | null>(null);
   protected readonly imageGalleryChanged = signal(false);
+  protected readonly variantStructureChanged = signal(false);
   protected readonly imageUploadError = signal<string | null>(null);
   protected readonly isUploadingImages = signal(false);
   protected readonly maxNewImages = computed(() =>
@@ -200,6 +201,7 @@ export class ProductEditModal {
       this.galleryImages.set([]);
       this.coverImageUrl.set(null);
       this.imageGalleryChanged.set(false);
+      this.variantStructureChanged.set(false);
       this.imageUploadError.set(null);
       this.isUploadingImages.set(false);
       untracked(() => this.imageUploader()?.reset());
@@ -212,27 +214,40 @@ export class ProductEditModal {
     if (!this.isLoading() && !this.isSaving() && !this.isUploadingImages()) this.close.emit();
   }
 
+  protected hayCambiosSinGuardar(): boolean {
+    return (
+      !this.isLoading() &&
+      !this.isSaving() &&
+      !this.isUploadingImages() &&
+      (this.form.dirty || this.imageGalleryChanged() || this.variantStructureChanged())
+    );
+  }
+
   protected get variants(): FormArray<VarianteForm> {
     return this.form.controls.variants;
   }
 
   protected addVariant(): void {
     this.variants.push(crearVarianteForm());
+    this.variantStructureChanged.set(true);
     this.actualizarControlesStock(this.form.controls.stock_control.value);
     this.variantError.set(null);
   }
 
   protected removeVariant(index: number): void {
     this.variants.removeAt(index);
+    this.variantStructureChanged.set(true);
     this.variantError.set(null);
   }
 
   protected addVariantAttribute(variant: VarianteForm): void {
     variant.controls.attributes.push(crearAtributoForm());
+    this.variantStructureChanged.set(true);
   }
 
   protected removeVariantAttribute(variant: VarianteForm, index: number): void {
     variant.controls.attributes.removeAt(index);
+    this.variantStructureChanged.set(true);
   }
 
   protected onImagesUploaded(images: ImagenSubida[]): void {
@@ -392,6 +407,7 @@ export class ProductEditModal {
               null,
           );
           this.imageGalleryChanged.set(false);
+          this.variantStructureChanged.set(false);
         },
         error: (error: unknown) => this.errorMessage.set(this.mensajeError.obtener(error)),
       });

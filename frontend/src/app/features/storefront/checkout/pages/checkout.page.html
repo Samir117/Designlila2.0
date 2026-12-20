@@ -455,6 +455,12 @@
           <dt>Subtotal de productos</dt>
           <dd>{{ subtotalCompra() | moneda }}</dd>
         </div>
+        @if (descuentoCompra() !== '0.00') {
+        <div>
+          <dt>Descuento por cantidad</dt>
+          <dd>−{{ descuentoCompra() | moneda }}</dd>
+        </div>
+        }
         @if (requiereEnvio()) {
         <div>
           <dt>Envío</dt>

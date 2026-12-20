@@ -964,7 +964,7 @@
         ],
         "summary": "Subir imágenes para reutilizarlas en el sitio",
         "operationId": "uploadImages",
-        "description": "Requiere sesión, CSRF y permiso de categorías, productos o blog. Recibe hasta 5 archivos JPG, PNG o WebP, máximo 10 MiB por imagen y 25 MiB combinados. El backend valida tipo real y dimensiones (hasta 50 megapíxeles), los sube al folder configurado en Cloudinary y devuelve la URL HTTPS de cada imagen; la base de datos solo guarda esa referencia.",
+        "description": "Requiere sesión, CSRF y permiso de categorías, productos, blog o configuracion.gestionar. Recibe hasta 5 archivos JPG, PNG o WebP, máximo 10 MiB por imagen y 25 MiB combinados. El backend valida tipo real y dimensiones (hasta 50 megapíxeles), los sube al folder configurado en Cloudinary y devuelve la URL HTTPS de cada imagen; la base de datos solo guarda esa referencia.",
         "security": [
           {
             "csrfToken": []
@@ -1247,6 +1247,182 @@
                       "properties": {
                         "data": {
                           "$ref": "#/components/schemas/ProductDetailData"
+                        }
+                      },
+                      "required": [
+                        "data"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/quantity-discounts": {
+      "get": {
+        "tags": [
+          "Administración · Catálogo"
+        ],
+        "summary": "Listar productos para configurar descuentos por cantidad",
+        "operationId": "listProductsForQuantityDiscounts",
+        "description": "Permiso requerido: productos.editar. Incluye productos físicos y digitales, activos e inactivos. Usa discounted_only=1 para obtener únicamente productos con una regla activa.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PerPage"
+          },
+          {
+            "$ref": "#/components/parameters/Search"
+          },
+          {
+            "name": "discounted_only",
+            "in": "query",
+            "description": "Con valor 1, devuelve únicamente productos que tienen una regla de descuento por cantidad.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Solicitud exitosa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/AdminProductListData"
+                        }
+                      },
+                      "required": [
+                        "data"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/products/{id}/quantity-discount": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "put": {
+        "tags": [
+          "Administración · Catálogo"
+        ],
+        "summary": "Guardar descuento por cantidad de un producto",
+        "operationId": "saveProductQuantityDiscount",
+        "description": "Permiso requerido: productos.editar. El umbral se evalúa por variante de forma independiente.",
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuantityDiscountInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Descuento guardado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/UpdatedData"
+                        }
+                      },
+                      "required": [
+                        "data"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Administración · Catálogo"
+        ],
+        "summary": "Quitar descuento por cantidad de un producto",
+        "operationId": "deleteProductQuantityDiscount",
+        "description": "Permiso requerido: productos.editar. La operación es idempotente.",
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Descuento eliminado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/DeletedData"
                         }
                       },
                       "required": [
@@ -2799,7 +2975,7 @@
         ],
         "summary": "Guardar un ajuste de configuración",
         "operationId": "saveAdminSetting",
-        "description": "Permiso requerido: configuracion.gestionar. Solo se permiten claves públicas. Las tarifas de envío se administran en /api/v1/admin/shipping-rates.",
+        "description": "Permiso requerido: configuracion.gestionar. Solo se permiten claves públicas. La clave home_banner acepta un JSON con image_url de Cloudinary, image_alt, show_content, title y description. Las tarifas de envío se administran en /api/v1/admin/shipping-rates.",
         "security": [
           {
             "csrfToken": []
@@ -4790,7 +4966,8 @@
               "whatsapp",
               "direccion_tienda",
               "politica_envios",
-              "politica_devoluciones"
+              "politica_devoluciones",
+              "home_banner"
             ]
           },
           "value": {
@@ -4798,7 +4975,8 @@
               "string",
               "integer",
               "null"
-            ]
+            ],
+            "description": "Para home_banner, una cadena JSON con image_url, image_alt, show_content, title y description."
           },
           "description": {
             "type": [
@@ -5177,6 +5355,13 @@
               "string",
               "null"
             ]
+          },
+          "home_banner": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "JSON del banner de inicio; image_url debe ser una URL HTTPS de Cloudinary."
           }
         }
       },
@@ -5391,6 +5576,43 @@
           "in_stock"
         ]
       },
+      "QuantityDiscount": {
+        "type": "object",
+        "properties": {
+          "porcentaje": {
+            "type": "string",
+            "description": "Porcentaje entre 0,01 y 99,99."
+          },
+          "cantidad_minima": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 99
+          }
+        },
+        "required": [
+          "porcentaje",
+          "cantidad_minima"
+        ]
+      },
+      "QuantityDiscountInput": {
+        "type": "object",
+        "properties": {
+          "percentage": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]?)(\\.[0-9]{1,2})?$",
+            "description": "Porcentaje entre 0,01 y 99,99."
+          },
+          "minimum_quantity": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 99
+          }
+        },
+        "required": [
+          "percentage",
+          "minimum_quantity"
+        ]
+      },
       "PublicProduct": {
         "type": "object",
         "properties": {
@@ -5443,6 +5665,16 @@
             "type": [
               "string",
               "null"
+            ]
+          },
+          "descuento_cantidad": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuantityDiscount"
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "controlar_stock": {
@@ -5506,7 +5738,8 @@
           "destacado",
           "modo_inventario",
           "tipo_entrega",
-          "in_stock"
+          "in_stock",
+          "descuento_cantidad"
         ]
       },
       "AdminProduct": {
@@ -5555,6 +5788,16 @@
             "type": [
               "string",
               "null"
+            ]
+          },
+          "descuento_cantidad": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuantityDiscount"
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "controlar_stock": {
@@ -5626,7 +5869,8 @@
           "controlar_stock",
           "destacado",
           "modo_inventario",
-          "tipo_entrega"
+          "tipo_entrega",
+          "descuento_cantidad"
         ]
       },
       "PublicProductListData": {
@@ -5713,6 +5957,16 @@
               "null"
             ]
           },
+          "descuento_cantidad": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuantityDiscount"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "controlar_stock": {
             "type": "integer"
           },
@@ -5789,6 +6043,7 @@
           "tipo_entrega",
           "stock",
           "in_stock",
+          "descuento_cantidad",
           "images",
           "variants",
           "categoria_ids"
@@ -6270,6 +6525,10 @@
           "subtotal": {
             "type": "string"
           },
+          "discount": {
+            "type": "string",
+            "description": "Ahorro total de los descuentos por cantidad aplicado al subtotal."
+          },
           "shipping_cost": {
             "type": "string"
           },
@@ -6292,6 +6551,7 @@
           "requires_shipping",
           "shipping_quote_pending",
           "subtotal",
+          "discount",
           "shipping_cost",
           "total",
           "currency",
@@ -6318,6 +6578,10 @@
           },
           "subtotal": {
             "type": "string"
+          },
+          "discount": {
+            "type": "string",
+            "description": "Ahorro total de los descuentos por cantidad aplicado al subtotal."
           },
           "shipping_cost": {
             "type": "string"
@@ -6367,6 +6631,7 @@
           "requires_shipping",
           "shipping_quote_pending",
           "subtotal",
+          "discount",
           "shipping_cost",
           "total",
           "currency",

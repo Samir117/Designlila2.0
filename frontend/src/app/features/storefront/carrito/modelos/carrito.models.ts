@@ -1,3 +1,5 @@
+import type { DescuentoCantidadProducto } from '../../modelos/descuento-cantidad.models';
+
 export interface ProductoCarrito {
   id: number;
   sku: string;
@@ -7,6 +9,7 @@ export interface ProductoCarrito {
   descripcionCorta?: string | null;
   tipoEntrega: 'fisico' | 'digital';
   modoInventario: 'simple' | 'variantes';
+  descuentoCantidad?: DescuentoCantidadProducto | null;
 }
 
 export interface VarianteCarrito {
@@ -25,6 +28,7 @@ export interface ProductoParaAgregarCarrito {
   slug: string;
   precio: string;
   precio_oferta: string | null;
+  descuento_cantidad?: DescuentoCantidadProducto | null;
   tipo_entrega: 'fisico' | 'digital';
   modo_inventario: 'simple' | 'variantes';
   stock: number | null;
@@ -47,6 +51,10 @@ export interface ItemCarrito {
 
 /** Línea lista para presentar, con el subtotal calculado. */
 export interface LineaCarrito extends ItemCarrito {
+  precioUnitarioFinal: string;
+  ahorroUnitario: string;
+  ahorroTotal: string;
+  descuentoPorcentaje: string | null;
   subtotal: string;
 }
 
