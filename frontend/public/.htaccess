@@ -1,6 +1,6 @@
 Options -Indexes
 RewriteEngine On
-DirectoryIndex index.html
+DirectoryIndex index.csr.html index.html
 ErrorDocument 404 /404.html
 
 RewriteCond %{HTTP_HOST} ^(?:www\.)?designlila\.com$ [NC]
@@ -34,4 +34,4 @@ RewriteRule ^([^/]+)/?$ index.php [QSA,L]
 RewriteCond %{REQUEST_URI} ^/(?:admin|carrito)(?:/|$) [NC]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^ index.html [L]
+RewriteRule ^ index.csr.html [L]
