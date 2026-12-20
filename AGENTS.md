@@ -105,6 +105,17 @@ Antes de implementar:
 5. Consulta el README y OpenAPI del backend antes de cualquier integración.
 6. Mantén el alcance solicitado; no sustituyas ni reviertas cambios de trabajo existentes.
 
+### Regla obligatoria antes de cada push
+
+Antes de cada `git push` a `main` para subir cambios, incluso si el cambio es solo del backend, ejecuta un build de despliegue nuevo desde `frontend` con el origen de staging:
+
+```powershell
+$env:DESIGNLILA_API_ORIGIN = "https://dev.designlila.com"
+npm run build:deploy
+```
+
+Confirma que el build termine correctamente y que `frontend/deploy/browser/index.csr.html` exista. Incluye en el mismo commit los artefactos generados bajo `frontend/deploy/browser` y `frontend/deploy/3rdpartylicenses.txt`. No hagas push si el build falla.
+
 Al finalizar:
 
 1. Comprueba que cada archivo esté en la carpeta y capa correctas.

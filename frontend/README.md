@@ -52,7 +52,7 @@ npm test -- --watch=false
 npm run build
 ```
 
-El build de verificación se genera en `dist/frontend/browser`, ignorado por Git. Solo cuando prepares un despliegue a staging ejecuta `npm run build:deploy`; ese comando genera `deploy/browser`, que consume cPanel. El sitio conserva `noindex, nofollow`; no se debe habilitar indexación ni desplegar a producción.
+El build de verificación se genera en `dist/frontend/browser`, ignorado por Git. Antes de cada push a `main` para subir cambios, incluso si solo cambió el backend, ejecuta un build de despliegue nuevo con `npm run build:deploy`; genera `deploy/browser`, que consume cPanel. Incluye en el commit los artefactos generados y no hagas push si falla. El sitio conserva `noindex, nofollow`; no se debe habilitar indexación ni desplegar a producción.
 
 Configura el origen de la API antes de compilar para que las páginas estáticas que consumen datos puedan consultar el backend:
 
