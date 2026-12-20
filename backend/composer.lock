@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "d922b77b68210a6b73b62b1c568cc7f3",
+    "content-hash": "fd2a09405f5940134f41a94118aec614",
     "packages": [
         {
             "name": "cloudinary/cloudinary_php",
@@ -1118,7 +1118,7 @@
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {
-        "php": ">=8.4",
+        "php": "^8.3",
         "ext-fileinfo": "*",
         "ext-zip": "*"
     },

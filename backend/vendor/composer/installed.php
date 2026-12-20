@@ -3,7 +3,7 @@
         'name' => 'design-lila/backend',
         'pretty_version' => 'dev-main',
         'version' => 'dev-main',
-        'reference' => 'e0b60551490bcc044651316776f0a60c21633ed9',
+        'reference' => 'ab2a8b5a67943c761c7c454cdfe15c105c840005',
         'type' => 'project',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -31,7 +31,7 @@
         'design-lila/backend' => array(
             'pretty_version' => 'dev-main',
             'version' => 'dev-main',
-            'reference' => 'e0b60551490bcc044651316776f0a60c21633ed9',
+            'reference' => 'ab2a8b5a67943c761c7c454cdfe15c105c840005',
             'type' => 'project',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),
