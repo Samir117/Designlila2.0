@@ -7,9 +7,12 @@ import type { EstadoPedidoConsultado } from '../modelos/consulta-pedido.models';
 export class ConsultaPedidoService {
   private readonly api = inject(ApiService);
 
+  /**
+   *
+   * @param reference
+   * @returns
+   */
   consultar(reference: string): Observable<EstadoPedidoConsultado> {
-    return this.api.get<EstadoPedidoConsultado>(
-      `/orders/${encodeURIComponent(reference)}/status`,
-    );
+    return this.api.get<EstadoPedidoConsultado>(`/orders/${encodeURIComponent(reference)}/status`);
   }
 }
