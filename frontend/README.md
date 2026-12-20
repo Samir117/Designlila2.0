@@ -67,6 +67,8 @@ npm run build:deploy
 Remove-Item Env:DESIGNLILA_API_ORIGIN
 ```
 
+El document root de cPanel prioriza `index.csr.html` y `.htaccess` evita que el navegador y los proxies almacenen ese HTML de entrada. La tarea de cPanel rechaza el despliegue si detecta cambios de código/configuración del frontend sin artefactos nuevos en `deploy/browser`. Al desplegar, verifica que el `main-*.js` enlazado desde el HTML publicado coincida con el del artefacto local. Si no coincide, el build desplegable no se generó o no se incluyó en el commit.
+
 La variable se usa durante el build y, en el navegador, la aplicación consulta la API del mismo host. Productos, artículos y categorías se sirven con el shell cliente desde PHP y cargan los datos actuales de la API, así que publicarlos o editarlos no requiere reconstruir el frontend.
 
 PHP genera `sitemap.xml` en cada solicitud a partir de productos y categorías activos y artículos publicados; `robots.txt` solo anuncia ese sitemap en `designlila.com` o `www.designlila.com`. El sitemap omite carrito, checkout, consulta de pedidos y administración. Las páginas dinámicas siguen siendo una SPA: sus datos y metadatos se completan en el navegador; esto no es SSR y Google debe ejecutar JavaScript para verlos. No publiques el build de producción hasta retirar el `noindex, nofollow` global de `src/index.html` y validar las directivas específicas de rutas privadas.

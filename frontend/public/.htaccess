@@ -3,6 +3,14 @@ RewriteEngine On
 DirectoryIndex index.csr.html index.html
 ErrorDocument 404 /404.html
 
+<IfModule mod_headers.c>
+  <FilesMatch "^index(\.csr)?\.html$">
+    Header always set Cache-Control "no-cache, no-store, must-revalidate"
+    Header always set Pragma "no-cache"
+    Header always set Expires "0"
+  </FilesMatch>
+</IfModule>
+
 RewriteCond %{HTTP_HOST} ^(?:www\.)?designlila\.com$ [NC]
 RewriteCond %{HTTPS} !=on [OR]
 RewriteCond %{HTTP_HOST} ^designlila\.com$ [NC]
