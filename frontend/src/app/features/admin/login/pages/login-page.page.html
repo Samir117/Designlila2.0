@@ -1,10 +1,7 @@
 <main class="login-page">
   <section class="brand-panel" aria-label="Design Lila">
     <a class="brand" routerLink="/" aria-label="Volver a la tienda Design Lila">
-      <span class="brand__seal" aria-hidden="true">DL</span>
-      <span class="brand__name">
-        <strong>Design Lila</strong>
-      </span>
+      <img src="/assets/design-lila-animado.svg" width="360" />
     </a>
 
     <div class="brand-panel__message">
@@ -12,7 +9,6 @@
       <h1>Ideas bonitas, en buenas manos.</h1>
       <p>Organiza la tienda y acompaña cada pedido desde un solo lugar.</p>
     </div>
-
   </section>
 
   <section class="login-panel" aria-labelledby="login-title">
@@ -24,7 +20,7 @@
       </header>
 
       @if (notice()) {
-        <p class="notice" role="status">{{ notice() }}</p>
+      <p class="notice" role="status">{{ notice() }}</p>
       }
 
       <app-error-message [message]="formError()" />
@@ -43,11 +39,9 @@
             aria-describedby="email-hint"
           />
           <span id="email-hint" class="field-hint">
-            @if (form.controls.email.touched && form.controls.email.hasError('required')) {
-              Escribe tu correo electrónico.
-            } @else if (form.controls.email.touched && form.controls.email.hasError('email')) {
-              Ingresa un correo electrónico válido.
-            }
+            @if (form.controls.email.touched && form.controls.email.hasError('required')) { Escribe
+            tu correo electrónico. } @else if (form.controls.email.touched &&
+            form.controls.email.hasError('email')) { Ingresa un correo electrónico válido. }
           </span>
         </div>
 
@@ -75,8 +69,7 @@
           />
           <span id="password-hint" class="field-hint">
             @if (form.controls.password.touched && form.controls.password.hasError('required')) {
-              Escribe tu contraseña.
-            }
+            Escribe tu contraseña. }
           </span>
         </div>
 
@@ -85,20 +78,14 @@
           type="submit"
           [disabled]="form.invalid || !csrfReady() || isSubmitting()"
         >
-          @if (isSubmitting()) {
-            Validando acceso…
-          } @else if (isPreparing()) {
-            Preparando acceso…
-          } @else {
-            Entrar al panel
-          }
+          @if (isSubmitting()) { Validando acceso… } @else if (isPreparing()) { Preparando acceso… }
+          @else { Entrar al panel }
         </button>
 
         @if (isPreparing() && !formError()) {
-          <p class="connection-status" role="status">Conectando con el servidor seguro…</p>
+        <p class="connection-status" role="status">Conectando con el servidor seguro…</p>
         }
       </form>
-
     </div>
   </section>
 </main>

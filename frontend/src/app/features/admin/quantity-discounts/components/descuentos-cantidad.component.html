@@ -1,10 +1,9 @@
 <section class="quantity-discounts">
-  <app-page-header
-    title="Descuentos por cantidad"
-    description="Define el porcentaje y las unidades mínimas para cada producto."
-  />
-
   <app-card>
+    <app-page-header
+      title="Descuentos por cantidad"
+      description="Define el porcentaje y las unidades mínimas para cada producto."
+    />
     <div class="quantity-discounts__search">
       <app-input
         id="discount-product-search"
@@ -34,7 +33,9 @@
       <app-error-message [message]="error()!" />
     }
     @if (!cargando() && productos().length === 0 && !error()) {
-      <p class="quantity-discounts__status">No se encontraron productos. Prueba con otro nombre o SKU.</p>
+      <p class="quantity-discounts__status">
+        No se encontraron productos. Prueba con otro nombre o SKU.
+      </p>
     }
 
     @if (productoSeleccionado(); as producto) {
@@ -49,10 +50,7 @@
         </p>
       </div>
 
-      <form
-        class="quantity-discounts__form"
-        (submit)="$event.preventDefault(); guardar()"
-      >
+      <form class="quantity-discounts__form" (submit)="$event.preventDefault(); guardar()">
         <app-input
           id="discount-percentage"
           label="Porcentaje de descuento"
@@ -141,7 +139,10 @@
       </app-table>
     </div>
     @if (totalPaginasTabla() > 1) {
-      <nav class="quantity-discounts__pagination" aria-label="Paginación de productos con descuento">
+      <nav
+        class="quantity-discounts__pagination"
+        aria-label="Paginación de productos con descuento"
+      >
         <app-pagination
           [currentPage]="paginaTabla()"
           [totalPages]="totalPaginasTabla()"

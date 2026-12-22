@@ -14,4 +14,16 @@ deployment:
     - /bin/cp -R frontend/deploy/browser/. "$DEPLOYPATH/backend/public/"
     - /bin/cp frontend/deploy/3rdpartylicenses.txt "$DEPLOYPATH/backend/public/"
     - /bin/test -s "$DEPLOYPATH/backend/public/index.csr.html"
+    - |
+      for old in "$DEPLOYPATH/backend/public"/chunk-*.js \
+        "$DEPLOYPATH/backend/public"/main-*.js \
+        "$DEPLOYPATH/backend/public"/styles-*.css \
+        "$DEPLOYPATH/backend/public"/polyfills-*.js \
+        "$DEPLOYPATH/backend/public"/scripts-*.js; do
+        [ -f "$old" ] || continue
+        name=${old##*/}
+        if [ ! -f "frontend/deploy/browser/$name" ]; then
+          /bin/rm -f "$old"
+        fi
+      done
     - (cd "$DEPLOYPATH/backend" && COMPOSER_BIN="$(command -v composer)" && test -n "$COMPOSER_BIN" && /usr/local/bin/ea-php84 "$COMPOSER_BIN" install --no-dev --no-interaction --prefer-dist --optimize-autoloader)

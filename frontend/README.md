@@ -67,7 +67,7 @@ npm run build:deploy
 Remove-Item Env:DESIGNLILA_API_ORIGIN
 ```
 
-El document root de cPanel prioriza `index.csr.html` y `.htaccess` evita que el navegador y los proxies almacenen ese HTML de entrada. La tarea de cPanel rechaza el despliegue si detecta cambios de código/configuración del frontend sin artefactos nuevos en `deploy/browser`. Al desplegar, verifica que el `main-*.js` enlazado desde el HTML publicado coincida con el del artefacto local. Si no coincide, el build desplegable no se generó o no se incluyó en el commit.
+El document root de cPanel prioriza `index.csr.html` y `.htaccess` evita que el navegador y los proxies almacenen ese HTML de entrada. La tarea de cPanel rechaza el despliegue si detecta cambios de código/configuración del frontend sin artefactos nuevos en `deploy/browser`; después de copiar el build elimina únicamente bundles Angular antiguos no incluidos en el build actual, sin limpiar el backend ni las cargas de usuarios. Al desplegar, verifica que el `main-*.js` enlazado desde el HTML publicado coincida con el del artefacto local. Si no coincide, el build desplegable no se generó o no se incluyó en el commit.
 
 La variable se usa durante el build y, en el navegador, la aplicación consulta la API del mismo host. Productos, artículos y categorías se sirven con el shell cliente desde PHP y cargan los datos actuales de la API, así que publicarlos o editarlos no requiere reconstruir el frontend.
 

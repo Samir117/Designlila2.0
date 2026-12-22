@@ -29,6 +29,7 @@
 .brand {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-3);
   color: inherit;
   text-decoration: none;
@@ -139,7 +140,7 @@
   outline: 3px solid var(--color-violet-wash);
 }
 
-.form-field input[aria-invalid="true"] {
+.form-field input[aria-invalid='true'] {
   border-color: var(--color-error);
 }
 
@@ -179,7 +180,9 @@
   border-radius: var(--radius-control);
   cursor: pointer;
   font: 700 0.85rem var(--font-body);
-  transition: background-color 160ms ease, transform 160ms ease;
+  transition:
+    background-color 160ms ease,
+    transform 160ms ease;
 }
 
 .submit-button:hover:not(:disabled) {
@@ -220,10 +223,25 @@
 }
 
 @media (max-width: 48rem) {
-  :host { padding: var(--space-4); }
-  .login-page { grid-template-columns: 1fr; min-height: auto; }
-  .brand-panel { min-height: 15rem; padding: var(--space-6); }
-  .brand-panel__message { margin: var(--space-8) 0 var(--space-5); padding: 0; }
-  .brand-panel__message h1 { font-size: 2.4rem; }
-  .login-panel { padding: var(--space-8) var(--space-6); }
+  :host {
+    padding: var(--space-4);
+  }
+  .login-page {
+    grid-template-columns: 1fr;
+    min-height: auto;
+  }
+  .brand-panel {
+    min-height: 15rem;
+    padding: var(--space-6);
+  }
+  .brand-panel__message {
+    margin: var(--space-8) 0 var(--space-5);
+    padding: 0;
+  }
+  .brand-panel__message h1 {
+    font-size: 2.4rem;
+  }
+  .login-panel {
+    padding: var(--space-8) var(--space-6);
+  }
 }

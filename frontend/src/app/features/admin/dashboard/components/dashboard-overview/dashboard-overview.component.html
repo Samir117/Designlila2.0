@@ -1,9 +1,11 @@
 <div class="dashboard-overview">
-  <app-page-header
-    eyebrow="Resumen de operación"
-    title="Dashboard"
-    description="Una vista general de tus pagos, pedidos, clientes y catálogo."
-  />
+  <app-card>
+    <app-page-header
+      eyebrow="Resumen de operación"
+      title="Dashboard"
+      description="Una vista general de tus pagos, pedidos, clientes y catálogo."
+    />
+  </app-card>
 
   <section class="summary-section" aria-label="Métricas principales">
     @if (cargandoMetricas()) {
@@ -73,7 +75,11 @@
         </div>
 
         @if (cargandoProductos()) {
-          <div class="ranking-loading" aria-busy="true" aria-label="Cargando productos más vendidos">
+          <div
+            class="ranking-loading"
+            aria-busy="true"
+            aria-label="Cargando productos más vendidos"
+          >
             @for (marcador of [1, 2, 3]; track marcador) {
               <app-skeleton shape="rectangle" height="2.5rem" />
             }
@@ -94,7 +100,11 @@
           </p>
         } @else {
           <ol class="ranking-list">
-            @for (producto of productosMasVendidos(); track producto.product_name; let posicion = $index) {
+            @for (
+              producto of productosMasVendidos();
+              track producto.product_name;
+              let posicion = $index
+            ) {
               <li class="ranking-item">
                 <span class="ranking-item__position" aria-hidden="true">{{ posicion + 1 }}</span>
                 <div class="ranking-item__product">
@@ -134,7 +144,9 @@
             <dd>{{ resumen.digital_products | number }}</dd>
           </div>
         </dl>
-        <p class="panel-note">Los conteos de productos físicos y digitales incluyen activos e inactivos.</p>
+        <p class="panel-note">
+          Los conteos de productos físicos y digitales incluyen activos e inactivos.
+        </p>
       </app-card>
     </div>
   }
