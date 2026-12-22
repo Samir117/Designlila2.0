@@ -1,7 +1,8 @@
 ---
 deployment:
   tasks:
-    - export DEPLOYPATH=/home/designli/dev.designlila.com
+    - export DEPLOYPATH="$HOME/dev.designlila.com"
+    - echo "Deploying commit $(git rev-parse --short HEAD) to $DEPLOYPATH/backend/public"
     - >-
       /usr/local/bin/ea-php84 -r 'echo "Composer PHP: ", PHP_VERSION, PHP_EOL; if (PHP_VERSION_ID < 80400) exit(1);'
     - /bin/test -s frontend/deploy/browser/index.csr.html
@@ -14,6 +15,21 @@ deployment:
     - /bin/cp -R frontend/deploy/browser/. "$DEPLOYPATH/backend/public/"
     - /bin/cp frontend/deploy/3rdpartylicenses.txt "$DEPLOYPATH/backend/public/"
     - /bin/test -s "$DEPLOYPATH/backend/public/index.csr.html"
+    - |
+      ENTRY_BUNDLE=$(sed -n 's/.*src="\(main-[^"]*\.js\)".*/\1/p' frontend/deploy/browser/index.csr.html)
+      if [ -z "$ENTRY_BUNDLE" ]; then
+        echo "Could not identify the frontend entry bundle in the build."
+        exit 1
+      fi
+      if ! cmp -s frontend/deploy/browser/index.csr.html "$DEPLOYPATH/backend/public/index.csr.html"; then
+        echo "The deployed index does not match the repository build at $DEPLOYPATH/backend/public."
+        exit 1
+      fi
+      if [ ! -s "$DEPLOYPATH/backend/public/$ENTRY_BUNDLE" ]; then
+        echo "The frontend entry bundle is missing at the document root: $ENTRY_BUNDLE"
+        exit 1
+      fi
+      echo "Verified deployed bundle $ENTRY_BUNDLE at $DEPLOYPATH/backend/public"
     - |
       for old in "$DEPLOYPATH/backend/public"/chunk-*.js \
         "$DEPLOYPATH/backend/public"/main-*.js \
