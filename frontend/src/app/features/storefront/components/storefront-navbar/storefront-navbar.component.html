@@ -78,7 +78,6 @@
               autocomplete="off"
               (keydown.escape)="cerrarBusqueda()"
             />
-
             @if (resultadosAbiertos() && terminoBusqueda().length >= 2) {
               <div class="navbar-search__results" aria-label="Resultados de búsqueda">
                 @if (buscando()) {
