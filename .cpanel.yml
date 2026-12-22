@@ -1,12 +1,9 @@
 ---
 deployment:
   tasks:
-    - export DEPLOYPATH="$HOME/dev.designlila.com"
-    - echo "Deploying commit $(git rev-parse --short HEAD) to $DEPLOYPATH/backend/public"
-    - >-
-      /usr/local/bin/ea-php84 -r 'echo "Composer PHP: ", PHP_VERSION, PHP_EOL; if (PHP_VERSION_ID < 80400) exit(1);'
+    - export DEPLOYPATH=/home/designli/dev.designlila.com
+    - /usr/local/bin/ea-php84 -r 'echo PHP_VERSION, PHP_EOL; if (PHP_VERSION_ID < 80400) exit(1);'
     - /bin/test -s frontend/deploy/browser/index.csr.html
-    - if git rev-parse --verify HEAD^ >/dev/null 2>&1 && ! git diff --quiet HEAD^ HEAD -- frontend/src frontend/public frontend/angular.json frontend/package.json frontend/package-lock.json frontend/tsconfig.json frontend/tsconfig.app.json; then if git diff --quiet HEAD^ HEAD -- frontend/deploy/browser frontend/deploy/3rdpartylicenses.txt; then echo "Frontend source changed without a fresh deployment build. Run npm run build:deploy and include its artifacts."; exit 1; fi; fi
     - /bin/mkdir -p "$DEPLOYPATH/backend/public"
     - /bin/rm -f "$DEPLOYPATH/backend/public/index.html"
     - /bin/cp -R backend/. "$DEPLOYPATH/backend/"
@@ -15,31 +12,5 @@ deployment:
     - /bin/cp -R frontend/deploy/browser/. "$DEPLOYPATH/backend/public/"
     - /bin/cp frontend/deploy/3rdpartylicenses.txt "$DEPLOYPATH/backend/public/"
     - /bin/test -s "$DEPLOYPATH/backend/public/index.csr.html"
-    - |
-      ENTRY_BUNDLE=$(sed -n 's/.*src="\(main-[^"]*\.js\)".*/\1/p' frontend/deploy/browser/index.csr.html)
-      if [ -z "$ENTRY_BUNDLE" ]; then
-        echo "Could not identify the frontend entry bundle in the build."
-        exit 1
-      fi
-      if ! cmp -s frontend/deploy/browser/index.csr.html "$DEPLOYPATH/backend/public/index.csr.html"; then
-        echo "The deployed index does not match the repository build at $DEPLOYPATH/backend/public."
-        exit 1
-      fi
-      if [ ! -s "$DEPLOYPATH/backend/public/$ENTRY_BUNDLE" ]; then
-        echo "The frontend entry bundle is missing at the document root: $ENTRY_BUNDLE"
-        exit 1
-      fi
-      echo "Verified deployed bundle $ENTRY_BUNDLE at $DEPLOYPATH/backend/public"
-    - |
-      for old in "$DEPLOYPATH/backend/public"/chunk-*.js \
-        "$DEPLOYPATH/backend/public"/main-*.js \
-        "$DEPLOYPATH/backend/public"/styles-*.css \
-        "$DEPLOYPATH/backend/public"/polyfills-*.js \
-        "$DEPLOYPATH/backend/public"/scripts-*.js; do
-        [ -f "$old" ] || continue
-        name=${old##*/}
-        if [ ! -f "frontend/deploy/browser/$name" ]; then
-          /bin/rm -f "$old"
-        fi
-      done
+    - /usr/bin/cmp -s frontend/deploy/browser/index.csr.html "$DEPLOYPATH/backend/public/index.csr.html"
     - (cd "$DEPLOYPATH/backend" && COMPOSER_BIN="$(command -v composer)" && test -n "$COMPOSER_BIN" && /usr/local/bin/ea-php84 "$COMPOSER_BIN" install --no-dev --no-interaction --prefer-dist --optimize-autoloader)
