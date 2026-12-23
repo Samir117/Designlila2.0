@@ -1,16 +1,31 @@
----
 deployment:
   tasks:
     - export DEPLOYPATH=/home/designli/dev.designlila.com/
+
+    # Validar archivos generados por Angular
     - /bin/test -s frontend/deploy/browser/index.csr.html
     - /bin/test -s frontend/deploy/3rdpartylicenses.txt
+
+    # Preparar directorio del backend
     - /bin/mkdir -p $DEPLOYPATH/backend/public
+
+    # Limpiar archivos anteriores
     - /bin/rm -f $DEPLOYPATH/backend/public/index.html
+
+    # Copiar backend PHP
     - /bin/cp -R backend/. $DEPLOYPATH/backend/
+
+    # Eliminar archivos temporales
     - /bin/rm -f $DEPLOYPATH/backend/public/db-check-temporary.php
     - /bin/rm -rf $DEPLOYPATH/backend/public/frontend-hosting-probe $DEPLOYPATH/backend/public/angular-hosting-probe
+
+    # Copiar frontend Angular
     - /bin/cp -R frontend/deploy/browser/. $DEPLOYPATH/backend/public/
     - /bin/cp frontend/deploy/3rdpartylicenses.txt $DEPLOYPATH/backend/public/
+
+    # Verificar despliegue Angular
     - /bin/test -s $DEPLOYPATH/backend/public/index.csr.html
     - /usr/bin/cmp -s frontend/deploy/browser/index.csr.html $DEPLOYPATH/backend/public/index.csr.html
+
+    # Instalar dependencias PHP
     - cd $DEPLOYPATH/backend && COMPOSER_BIN="$(command -v composer)" && /usr/local/bin/ea-php84 "$COMPOSER_BIN" install --no-dev --no-interaction --prefer-dist --optimize-autoloader
