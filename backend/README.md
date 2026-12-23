@@ -51,7 +51,7 @@ No agregues `.env`, archivos de clientes, credenciales ni el volcado SQL a Git. 
 3. Instala las dependencias desde `backend` con `composer install` en desarrollo o `composer install --no-dev` en producción/despliegue. El despliegue debe ejecutar Composer para instalar el SDK.
 4. No copies las credenciales al frontend, a `environment.ts`, al HTML ni al repositorio. `.env` está excluido de Git. En producción, configura los secretos en el `.env` privado del servidor y rota el API Secret si se expone.
 
-La carga está disponible cuando las tres credenciales son válidas. Sin configuración, el endpoint responde 503 y explica que falta completar Cloudinary. El backend verifica MIME, dimensiones (máximo 50 megapíxeles), formatos JPEG/PNG/WebP y límites de 10 MiB por imagen, cinco imágenes y 25 MiB por carga antes de enviar el archivo a Cloudinary. El SDK requiere que PHP pueda realizar solicitudes HTTPS salientes.
+La carga está disponible cuando las tres credenciales son válidas. Sin configuración, el endpoint responde 503 y explica que falta completar Cloudinary. El backend verifica MIME, dimensiones (máximo 50 megapíxeles), formatos JPEG/PNG/WebP y límites de 10 MiB por imagen, cinco imágenes y 25 MiB por solicitud antes de enviar el archivo a Cloudinary. El SDK requiere que PHP pueda realizar solicitudes HTTPS salientes.
 
 ## Iniciar la API local en Windows
 
@@ -293,6 +293,8 @@ Los listados paginados aceptan `page` y `per_page` (máximo 100); pedidos, pagos
 ### Imágenes reutilizables
 
 `POST /api/v1/admin/media/images` recibe `multipart/form-data` con uno o más campos `files[]`. Requiere sesión administrativa, token CSRF y uno de los permisos de categorías, productos, blog o `configuracion.gestionar`. Acepta JPG, PNG y WebP, hasta 5 archivos y 25 MiB combinados, con un máximo de 10 MiB por archivo y 50 megapíxeles por imagen. El backend comprueba el contenido real y sube cada archivo al folder configurado en Cloudinary. La respuesta conserva el contrato `{name, url, mime_type, size_bytes, width, height}`, donde `url` es la URL HTTPS de entrega de Cloudinary. El frontend guarda esa referencia en el campo de imagen correspondiente; la base de datos solo conserva URL y texto alternativo, nunca bytes. El navegador carga la imagen directamente desde Cloudinary.
+
+El límite de 5 imágenes y 25 MiB aplica a cada solicitud, no al total de fotos de un producto. El formulario de productos divide las selecciones grandes en varias solicitudes; los productos no tienen un límite total de imágenes.
 
 No se requiere una tabla nueva ni migración. Los campos de categoría, producto y blog ya almacenan referencias de imagen; sus validaciones admiten URLs HTTPS de `res.cloudinary.com` (además de rutas relativas del sitio para recursos locales existentes). El endpoint histórico `GET /api/v1/media/images/{filename}` ya no almacena ni sirve imágenes locales. Configura PHP con `upload_max_filesize=10M`, `post_max_size=26M` y `max_file_uploads=5`; los límites de aplicación siguen siendo obligatorios.
 

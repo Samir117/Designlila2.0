@@ -594,8 +594,8 @@ final class CatalogService
 
     private static function replaceProductImages(PDO $pdo, int $productId, mixed $images): void
     {
-        if (!is_array($images) || !array_is_list($images) || count($images) > 20) {
-            throw new HttpException('Images must be a list of at most 20 image records.', 422);
+        if (!is_array($images) || !array_is_list($images)) {
+            throw new HttpException('Images must be a list of image records.', 422);
         }
 
         $pdo->prepare('DELETE FROM producto_imagenes WHERE producto_id = :id')->execute(['id' => $productId]);

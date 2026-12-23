@@ -117,17 +117,12 @@ export class ProductEditModal {
   protected readonly categoryOptions = signal<readonly AppSelectOption[]>([]);
   protected readonly detalle = signal<ProductoAdminDetalle | null>(null);
   protected readonly variantError = signal<string | null>(null);
-  protected readonly galleryImages = signal<Array<{ url: string; alt: string; isNew: boolean }>>(
-    [],
-  );
+  protected readonly galleryImages = signal<Array<{ url: string; alt: string }>>([]);
   protected readonly coverImageUrl = signal<string | null>(null);
   protected readonly imageGalleryChanged = signal(false);
   protected readonly variantStructureChanged = signal(false);
   protected readonly imageUploadError = signal<string | null>(null);
   protected readonly isUploadingImages = signal(false);
-  protected readonly maxNewImages = computed(() =>
-    Math.max(0, 20 - this.galleryImages().filter((image) => !image.isNew).length),
-  );
 
   protected readonly form = new FormGroup({
     name: new FormControl('', {
@@ -252,13 +247,7 @@ export class ProductEditModal {
 
   protected onImagesUploaded(images: ImagenSubida[]): void {
     const current = this.galleryImages();
-    const accepted = images.slice(0, Math.max(0, 20 - current.length));
-    if (accepted.length !== images.length) {
-      this.imageUploadError.set('El producto admite hasta 20 imágenes en total.');
-    }
-    if (accepted.length === 0) return;
-
-    const added = accepted.map((image) => ({ url: image.url, alt: image.name, isNew: true }));
+    const added = images.map((image) => ({ url: image.url, alt: image.name }));
     this.galleryImages.set([...current, ...added]);
     if (!this.coverImageUrl()) this.coverImageUrl.set(added[0].url);
     this.imageGalleryChanged.set(true);
@@ -301,10 +290,7 @@ export class ProductEditModal {
       return;
 
     const value = this.form.getRawValue();
-    const variants =
-      current.modo_inventario === 'variantes'
-        ? this.crearPayloadVariantes()
-        : null;
+    const variants = current.modo_inventario === 'variantes' ? this.crearPayloadVariantes() : null;
     if (current.modo_inventario === 'variantes' && variants === null) return;
 
     const payload: ProductoCreacion = {
@@ -398,7 +384,6 @@ export class ProductEditModal {
           const gallery = product.images.map((image) => ({
             url: image.ruta,
             alt: image.texto_alternativo ?? '',
-            isNew: false,
           }));
           this.galleryImages.set(gallery);
           this.coverImageUrl.set(

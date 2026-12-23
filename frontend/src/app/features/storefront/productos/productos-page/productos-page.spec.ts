@@ -54,6 +54,45 @@ describe('ProductosPage', () => {
     expect(existencia.textContent).toContain('4');
   });
 
+  it('permite recorrer las imágenes con flechas y vuelve al inicio al llegar al final', () => {
+    producto.images = [
+      { id: 1, ruta: '/foto-1.jpg', texto_alternativo: null, es_principal: 1, orden: 0 },
+      { id: 2, ruta: '/foto-2.jpg', texto_alternativo: null, es_principal: 0, orden: 1 },
+      { id: 3, ruta: '/foto-3.jpg', texto_alternativo: null, es_principal: 0, orden: 2 },
+    ];
+    parametrosRuta.next(convertToParamMap({ slug: 'producto-con-galeria' }));
+    fixture.detectChanges();
+
+    const imagen = fixture.nativeElement.querySelector(
+      '.producto-galeria__principal',
+    ) as HTMLImageElement;
+    const next = fixture.nativeElement.querySelector(
+      '[aria-label="Ver imagen siguiente"]',
+    ) as HTMLButtonElement;
+    const previous = fixture.nativeElement.querySelector(
+      '[aria-label="Ver imagen anterior"]',
+    ) as HTMLButtonElement;
+
+    expect(imagen.getAttribute('src')).toBe('/foto-1.jpg');
+    expect(fixture.nativeElement.querySelector('.miniaturas')).toBeNull();
+
+    next.click();
+    fixture.detectChanges();
+    expect(imagen.getAttribute('src')).toBe('/foto-2.jpg');
+    expect(
+      fixture.nativeElement.querySelector('.producto-galeria__contador')?.textContent,
+    ).toContain('2 / 3');
+
+    next.click();
+    next.click();
+    fixture.detectChanges();
+    expect(imagen.getAttribute('src')).toBe('/foto-1.jpg');
+
+    previous.click();
+    fixture.detectChanges();
+    expect(imagen.getAttribute('src')).toBe('/foto-3.jpg');
+  });
+
   it('actualiza el precio al alcanzar el mínimo de unidades', () => {
     producto.descuento_cantidad = { porcentaje: '10.00', cantidad_minima: 3 };
     parametrosRuta.next(convertToParamMap({ slug: 'producto-con-descuento' }));

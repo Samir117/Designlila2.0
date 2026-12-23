@@ -251,27 +251,19 @@
     <section class="product-edit-modal__gallery" aria-labelledby="edit-product-gallery-title">
       <div>
         <h3 id="edit-product-gallery-title">Portada y galería</h3>
-        <p>
-          Selecciona una portada, agrega fotos o elimina las que ya no necesites. Máximo 20
-          imágenes.
-        </p>
+        <p>Selecciona una portada y agrega o elimina todas las fotos que necesites.</p>
       </div>
-      @if (maxNewImages() > 0) {
       <app-image-upload
         id="edit-product-image-upload"
         title="Agregar fotos"
-        loadedMessage="La imagen ya se agregó a la galería"
+        loadedMessage="Puedes seguir agregando fotos a la galería"
         emptyMessage="Las imágenes se guardarán en Cloudinary"
-        [maxFiles]="maxNewImages()"
+        [maxFiles]="null"
         [showUploadedImages]="false"
         (imagesUploaded)="onImagesUploaded($event)"
         (uploadingChange)="onImageUploadStateChange($event)"
       />
-      } @else {
-      <p class="product-edit-modal__status" role="status">
-        Llegaste al límite de 20 imágenes. Elimina alguna para agregar otra.
-      </p>
-      } @if (galleryImages().length > 0) {
+      @if (galleryImages().length > 0) {
       <div class="product-edit-modal__image-list" role="group" aria-label="Imágenes del producto">
         @for (image of galleryImages(); track image.url; let index = $index) {
         <article

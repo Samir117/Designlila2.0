@@ -9,7 +9,11 @@
     <app-migajas-de-pan [migajas]="migajas()" [origenSitio]="origenCanonico" />
     <div class="contenedor-imagen_principal">
       @if(imagenSeleccionada(); as imagen){
-      <img [src]="imagen.ruta" class="producto-galeria__principal" [alt]="producto.nombre" />
+      <img
+        [src]="imagen.ruta"
+        class="producto-galeria__principal"
+        [alt]="imagen.texto_alternativo || producto.nombre"
+      />
       }@else{
       <p class="imagen-sin-contenido">Este producto no tiene imágenes.</p>
       } @if (mostrarAvisoImagen()) {
@@ -22,27 +26,28 @@
       }
     </div>
 
-    @if(producto.images.length>1){
-
-    <div class="miniaturas">
-      @for(imagen of producto.images; track imagen.id){
+    @if (producto.images.length > 1) {
+    <nav class="producto-galeria__controles" aria-label="Navegar por las imágenes del producto">
       <button
+        class="producto-galeria__control"
         type="button"
-        class="producto-galeria__boton"
-        [class.producto-galeria__boton--activo]="imagenSeleccionada()?.id === imagen.id"
-        [attr.aria-label]="'Mostrar imagen de ' + producto.nombre"
-        [attr.aria-pressed]="imagenSeleccionada()?.id === imagen.id"
-        (click)="seleccionarImagen(imagen)"
+        aria-label="Ver imagen anterior"
+        (click)="cambiarImagen(-1)"
       >
-        <img
-          [src]="imagen.ruta"
-          [alt]="imagen.texto_alternativo || producto.nombre"
-          loading="lazy"
-        />
+        <span aria-hidden="true">‹</span>
       </button>
-      }
-    </div>
-
+      <span class="producto-galeria__contador" aria-live="polite">
+        {{ indiceImagenActual() + 1 }} / {{ producto.images.length }}
+      </span>
+      <button
+        class="producto-galeria__control"
+        type="button"
+        aria-label="Ver imagen siguiente"
+        (click)="cambiarImagen(1)"
+      >
+        <span aria-hidden="true">›</span>
+      </button>
+    </nav>
     }
   </div>
   <div class="der">
@@ -62,20 +67,15 @@
     </div>
     @if (producto.descuento_cantidad; as descuento) {
     <p class="producto-descuento-cantidad" aria-live="polite">
-      @if (producto.modo_inventario === 'variantes' && !varianteSeleccionada()) {
-      {{ descuento.porcentaje }}% desde {{ descuento.cantidad_minima }} unidades de cada opción.
-      Elige una para ver su precio.
-      } @else if (descuentoCantidadAplicado()) {
-      {{ descuento.porcentaje }}% de descuento por unidad · Ahorras
-      <strong>{{ ahorroPorUnidad() | moneda }}</strong> en cada unidad.
-      } @else {
-      {{ descuento.porcentaje }}% de descuento desde {{ descuento.cantidad_minima }} unidades de
-      esta opción.
-      }
+      @if (producto.modo_inventario === 'variantes' && !varianteSeleccionada()) { {{
+      descuento.porcentaje }}% desde {{ descuento.cantidad_minima }} unidades de cada opción. Elige
+      una para ver su precio. } @else if (descuentoCantidadAplicado()) { {{ descuento.porcentaje }}%
+      de descuento por unidad · Ahorras
+      <strong>{{ ahorroPorUnidad() | moneda }}</strong>
+      en cada unidad. } @else { {{ descuento.porcentaje }}% de descuento desde {{
+      descuento.cantidad_minima }} unidades de esta opción. }
     </p>
-    }
-
-    @if (producto.modo_inventario === 'variantes' && producto.variants.length > 0) {
+    } @if (producto.modo_inventario === 'variantes' && producto.variants.length > 0) {
     <div class="producto-opciones">
       <app-select
         id="product-variant"

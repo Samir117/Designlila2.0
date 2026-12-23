@@ -227,11 +227,14 @@
     <section class="nuevo-producto__section" aria-labelledby="product-images-title">
       <div class="nuevo-producto__section-header">
         <h3 id="product-images-title">Imágenes</h3>
-        <p>Se suben a Cloudinary; el producto guarda las URL de entrega.</p>
+        <p>
+          Agrega todas las imágenes que necesites. Se cargarán en grupos para guardar sus URL de
+          entrega en Cloudinary.
+        </p>
       </div>
       <app-image-upload
         id="product-image-upload"
-        [maxFiles]="5"
+        [maxFiles]="null"
         title="Imágenes del producto"
         loadedMessage="Puedes elegir la portada y agregar imágenes a la galería"
         emptyMessage="Se guardarán en Cloudinary y se mostrarán en la ficha del producto"

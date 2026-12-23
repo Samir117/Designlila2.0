@@ -1,13 +1,34 @@
-import { Component, inject, input, output, signal } from '@angular/core';
-import { finalize } from 'rxjs';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { concatMap, finalize, from } from 'rxjs';
 import { MensajeErrorService } from '../../../../../core/api/mensaje-error.service';
 import type { ImagenSubida } from '../../modelos/imagen.models';
 import { ImagenService } from '../../services/imagen.service';
 import { AppIconComponent } from '../../../../../shared/components/atoms/app-icon/app-icon.component';
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
+const MAX_BATCH_FILES = 5;
 const MAX_BATCH_BYTES = 25 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+
+function dividirEnLotes(files: File[]): File[][] {
+  const batches: File[][] = [];
+  let batch: File[] = [];
+  let batchBytes = 0;
+
+  for (const file of files) {
+    if (batch.length === MAX_BATCH_FILES || batchBytes + file.size > MAX_BATCH_BYTES) {
+      batches.push(batch);
+      batch = [];
+      batchBytes = 0;
+    }
+
+    batch.push(file);
+    batchBytes += file.size;
+  }
+
+  if (batch.length > 0) batches.push(batch);
+  return batches;
+}
 
 @Component({
   selector: 'app-image-upload',
@@ -18,7 +39,7 @@ const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 })
 export class ImageUploadComponent {
   readonly id = input('image-upload');
-  readonly maxFiles = input(5);
+  readonly maxFiles = input<number | null>(5);
   readonly showUploadedImages = input(true);
   readonly title = input('Imagen de la categoría');
   readonly loadedMessage = input('Ya puedes guardar la categoría');
@@ -29,6 +50,10 @@ export class ImageUploadComponent {
   protected readonly isUploading = signal(false);
   protected readonly errorMessage = signal('');
   protected readonly uploadedImages = signal<ImagenSubida[]>([]);
+  protected readonly hasReachedMaxFiles = computed(() => {
+    const maxFiles = this.maxFiles();
+    return maxFiles !== null && this.uploadedImages().length >= maxFiles;
+  });
 
   private readonly imageService = inject(ImagenService);
   private readonly mensajeError = inject(MensajeErrorService);
@@ -55,8 +80,9 @@ export class ImageUploadComponent {
       return;
     }
 
-    if (this.uploadedImages().length + files.length > this.maxFiles()) {
-      this.errorMessage.set(`Puedes agregar hasta ${this.maxFiles()} imágenes.`);
+    const maxFiles = this.maxFiles();
+    if (maxFiles !== null && this.uploadedImages().length + files.length > maxFiles) {
+      this.errorMessage.set(`Puedes agregar hasta ${maxFiles} imágenes.`);
       return;
     }
     if (files.some((file) => file.size < 1 || file.size > MAX_FILE_BYTES)) {
@@ -67,16 +93,11 @@ export class ImageUploadComponent {
       this.errorMessage.set('Elige imágenes JPG, PNG o WebP.');
       return;
     }
-    if (files.reduce((total, file) => total + file.size, 0) > MAX_BATCH_BYTES) {
-      this.errorMessage.set('El tamaño total de esta carga no puede superar 25 MiB.');
-      return;
-    }
-
     this.isUploading.set(true);
     this.uploadingChange.emit(true);
-    this.imageService
-      .subirImagenes(files)
+    from(dividirEnLotes(files))
       .pipe(
+        concatMap((batch) => this.imageService.subirImagenes(batch)),
         finalize(() => {
           this.isUploading.set(false);
           this.uploadingChange.emit(false);

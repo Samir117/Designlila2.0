@@ -14,10 +14,10 @@ describe('ImageUploadComponent', () => {
     width: 1200,
     height: 800,
   };
-  const subirImagenes = vi.fn(() => of([uploadedImage]));
+  const subirImagenes = vi.fn((_files: File[]) => of([uploadedImage]));
 
   beforeEach(async () => {
-    subirImagenes.mockClear();
+    subirImagenes.mockReset().mockImplementation((_files: File[]) => of([uploadedImage]));
     await TestBed.configureTestingModule({
       imports: [ImageUploadComponent],
       providers: [
@@ -62,5 +62,36 @@ describe('ImageUploadComponent', () => {
     expect(fixture.nativeElement.textContent).toContain(
       'Cada imagen debe pesar como máximo 10 MiB',
     );
+  });
+
+  it('uploads unlimited selections in batches of five when no total limit is set', () => {
+    const fixture = TestBed.createComponent(ImageUploadComponent);
+    fixture.componentRef.setInput('maxFiles', null);
+    fixture.detectChanges();
+    subirImagenes.mockImplementation((files: File[]) =>
+      of(
+        files.map((file) => ({
+          ...uploadedImage,
+          name: file.name,
+          url: `https://res.cloudinary.com/test/${file.name}`,
+        })),
+      ),
+    );
+
+    const files = Array.from(
+      { length: 6 },
+      (_, index) => new File(['image'], `foto-${index}.jpg`, { type: 'image/jpeg' }),
+    );
+    const input = fixture.nativeElement.querySelector('input[type="file"]') as HTMLInputElement;
+    let emittedCount = 0;
+    fixture.componentInstance.imagesUploaded.subscribe((images) => {
+      emittedCount += images.length;
+    });
+    Object.defineProperty(input, 'files', { configurable: true, value: files });
+    input.dispatchEvent(new Event('change'));
+
+    expect(subirImagenes).toHaveBeenNthCalledWith(1, files.slice(0, 5));
+    expect(subirImagenes).toHaveBeenNthCalledWith(2, files.slice(5));
+    expect(emittedCount).toBe(6);
   });
 });

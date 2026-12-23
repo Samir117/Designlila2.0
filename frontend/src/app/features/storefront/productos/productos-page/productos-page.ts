@@ -93,6 +93,13 @@ export class ProductosPage implements OnInit {
   });
   protected readonly origenCanonico = CANONICAL_SITE_ORIGIN;
   protected readonly imagenSeleccionada = signal<ImagenProductoPublico | null>(null);
+  protected readonly indiceImagenActual = computed(() => {
+    const selectedImageId = this.imagenSeleccionada()?.id;
+    const index = (this.producto()?.images ?? []).findIndex(
+      (image) => image.id === selectedImageId,
+    );
+    return index >= 0 ? index : 0;
+  });
   protected readonly cargando = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly varianteControl = new FormControl('', { nonNullable: true });
@@ -131,16 +138,11 @@ export class ProductosPage implements OnInit {
   });
   protected readonly tieneOfertaVigente = computed(() => {
     const producto = this.producto();
-    return producto
-      ? calcularTieneOfertaVigente(producto.precio, producto.precio_oferta)
-      : false;
+    return producto ? calcularTieneOfertaVigente(producto.precio, producto.precio_oferta) : false;
   });
   protected readonly descuentoCantidadAplicado = computed(() => {
     const producto = this.producto();
-    if (
-      !producto ||
-      (producto.modo_inventario === 'variantes' && !this.varianteSeleccionada())
-    ) {
+    if (!producto || (producto.modo_inventario === 'variantes' && !this.varianteSeleccionada())) {
       return null;
     }
 
@@ -150,16 +152,12 @@ export class ProductosPage implements OnInit {
   protected readonly precioActual = computed(() => {
     const precio = this.precioBaseActual();
     const descuento = this.descuentoCantidadAplicado();
-    return precio && descuento
-      ? calcularPrecioConDescuento(precio, descuento.porcentaje)
-      : precio;
+    return precio && descuento ? calcularPrecioConDescuento(precio, descuento.porcentaje) : precio;
   });
   protected readonly ahorroPorUnidad = computed(() => {
     const precio = this.precioBaseActual();
     const descuento = this.descuentoCantidadAplicado();
-    return precio && descuento
-      ? calcularAhorroTotal(precio, descuento.porcentaje, 1)
-      : '0.00';
+    return precio && descuento ? calcularAhorroTotal(precio, descuento.porcentaje, 1) : '0.00';
   });
   private readonly mensajeError = inject(MensajeErrorService);
   private readonly route = inject(ActivatedRoute);
@@ -331,8 +329,12 @@ export class ProductosPage implements OnInit {
     };
   }
 
-  protected seleccionarImagen(imagen: ImagenProductoPublico): void {
-    this.imagenSeleccionada.set(imagen);
+  protected cambiarImagen(delta: number): void {
+    const images = this.producto()?.images ?? [];
+    if (images.length < 2) return;
+
+    const nextIndex = (this.indiceImagenActual() + delta + images.length) % images.length;
+    this.imagenSeleccionada.set(images[nextIndex]);
   }
 
   protected cambiarCantidad(delta: number): void {

@@ -1,9 +1,11 @@
 # Design Lila — Contexto del proyecto
 
 ## Objetivo
+
 Migrar completamente la tienda Design Lila desde WordPress a una aplicación propia, eliminando la dependencia de WordPress.
 
 ## Stack tecnológico
+
 - Frontend: Angular 21.
 - Backend: PHP 8.4.
 - Acceso a datos: PDO.
@@ -12,6 +14,7 @@ Migrar completamente la tienda Design Lila desde WordPress a una aplicación pro
 - Entorno de desarrollo: Windows + Visual Studio Code.
 
 ## Arquitectura
+
 - Angular para la tienda pública.
 - Angular para el panel administrativo.
 - API REST centralizada en PHP.
@@ -30,10 +33,11 @@ Migrar completamente la tienda Design Lila desde WordPress a una aplicación pro
 - El panel incluye un módulo local de descuentos por cantidad con reglas por producto para artículos físicos y digitales. El descuento se suma al precio vigente y se aplica a todas las unidades al alcanzar el mínimo; en productos con variantes, el umbral cuenta cada variante por separado. La regla se muestra en catálogo/detalle/carrito/checkout y el backend vuelve a calcularla al crear pedidos. La migración `20261219_create_product_quantity_discounts.sql` está pendiente de aplicación y debe ejecutarse antes de desplegar esta versión del backend.
 - El panel incluye gestión de tarifas de envío por ciudad y departamento. El catálogo DIVIPOLA contiene los 1.103 municipios oficiales; Puerto Colombia, Barranquilla, Galapa y Soledad tienen tarifa fija. Los demás destinos pueden crear pedidos con el envío marcado como pendiente de cotización y fuera del total.
 - El módulo Blog incluye panel Angular, API PHP y páginas públicas. La migración `backend/database/migrations/20261126_create_blog.sql` ya se aplicó en `designli_database`; el postflight confirmó la tabla, la FK del autor y el permiso para los roles administrativos. El editor permite crear/editar artículos, filtrarlos y paginarlos, publicar o programar, y configurar título/descripción SEO, slug, etiquetas y texto alternativo de portada. El contenido se conserva como texto plano. La portada sí se carga con `app-image-upload` y se guarda como URL de Cloudinary.
-- El panel permite cargar imágenes JPG, PNG y WebP originales (sin recomprimir), hasta 10 MiB por archivo y 25 MiB por carga. Los archivos se guardan fuera del document root y se reutilizan por URL en productos, categorías y portadas de blog. Las ofertas no tienen programación por fecha; el stock requiere el endpoint de ajustes de inventario. Los cambios no regeneran automáticamente HTML prerenderizado ni sitemap.
+- El panel permite cargar imágenes JPG, PNG y WebP originales (sin recomprimir), hasta 10 MiB por archivo y 25 MiB por solicitud. Las selecciones grandes se dividen en solicitudes; los productos no tienen un límite total de imágenes. Los archivos se guardan fuera del document root y se reutilizan por URL en productos, categorías y portadas de blog. Las ofertas no tienen programación por fecha; el stock requiere el endpoint de ajustes de inventario. Los cambios no regeneran automáticamente HTML prerenderizado ni sitemap.
 - El login administrativo utiliza la API existente con sesión por cookie HttpOnly y CSRF; las rutas administrativas requieren validar `/api/v1/auth/me`, excepto `/admin/login`. El build SSG genera HTML compilado por ruta, no por componente.
 
 ## Decisiones comerciales
+
 - Se permiten productos simples y productos con variantes.
 - Descuentos por cantidad configurables por producto; el umbral se cuenta por variante, se aplica a todas sus unidades y se acumula sobre el precio de oferta cuando no existe un precio específico de variante.
 - Los clientes pueden comprar como invitados.
@@ -45,6 +49,7 @@ Migrar completamente la tienda Design Lila desde WordPress a una aplicación pro
 - El administrador gestiona pedidos, pagos, inventario, envíos y métricas.
 
 ## Política de inventario CONFIRMADA
+
 El inventario se descuenta exclusivamente cuando el administrador aprueba el pago.
 
 - Crear pedido: no descuenta stock.
@@ -62,6 +67,7 @@ Nunca se deben descontar ambas existencias para el mismo producto.
 Cada movimiento debe quedar registrado en movimientos_inventario.
 
 ## Estados de pedidos
+
 - pendiente_pago
 - pago_confirmado
 - en_preparacion
@@ -72,12 +78,14 @@ Cada movimiento debe quedar registrado en movimientos_inventario.
 - reembolsado
 
 ## Estados de pagos
+
 - pendiente
 - reportado
 - aprobado
 - rechazado
 
 ## Base de datos
+
 Nombre: designli_database.
 
 El dump inicial del 2 de diciembre de 2026 tenía 19 tablas físicas y 2 vistas. Después se aplicaron en `designli_database` las migraciones de Blog y pedidos digitales, agregando cuatro tablas; la migración de tarifas añadió `tarifas_envio_ciudad`, y la migración DIVIPOLA añadió `municipios_colombia`, para un total de 25 tablas físicas y 2 vistas.
@@ -86,6 +94,7 @@ La usuaria confirmó que ejecutó correctamente las migraciones `20261202_create
 La migración `20261219_create_product_quantity_discounts.sql` está preparada para una nueva tabla de reglas por producto, pero **no se ha ejecutado** en ninguna base de datos.
 
 Tablas principales:
+
 - categorias
 - clientes
 - configuracion
@@ -112,6 +121,7 @@ Tablas principales:
 - pedido_descargas_eventos
 
 Vistas:
+
 - vw_inventario_productos
 - vw_pedidos_resumen
 
@@ -120,6 +130,7 @@ La usuaria confirmó que la base de datos actual no contiene una tabla `redirecc
 Las tablas comerciales todavía no tienen productos ni pedidos de prueba.
 
 ## Seguridad y reglas técnicas
+
 - Usar el proxy de staging para probar el frontend local contra el backend remoto; no configurar credenciales en el frontend ni apuntar pruebas con escritura al backend de producción.
 - Utilizar PDO y consultas preparadas.
 - Validar todos los datos en el backend.
@@ -132,18 +143,21 @@ Las tablas comerciales todavía no tienen productos ni pedidos de prueba.
 - Mantener snapshots de los productos y variantes comprados.
 
 ## Roles iniciales
+
 - Superadministrador
 - Administrador
 - Inventario
 - Ventas
 
 ## Estado del proyecto
+
 La fase de diseño y ajustes principales de la base de datos está terminada. Las migraciones de Blog, pedidos digitales, tarifas de envío y catálogo DIVIPOLA están aplicadas en `designli_database`; la usuaria confirmó que la última migración terminó correctamente. No se conectó directamente al servidor para hacer una verificación independiente.
 Las relaciones de pedidos, pagos y movimientos de inventario están verificadas.
 La política de descuento de inventario está confirmada.
 La migración SEO sigue pendiente de aprobación de URLs y redirecciones, aunque la infraestructura SSG ya está preparada. El entorno de pruebas siempre debe quedar `noindex`; el build de producción indexable no debe desplegarse hasta migrar el contenido real, conciliar los slugs con el inventario y aprobar las redirecciones. No publicar la migración ni cambiar slugs sin esa revisión.
 
 ### Avances recientes
+
 - El detalle de producto muestra el stock restante según la cantidad elegida; la nota de imagen de referencia no aparece en Insumos y materiales. La imagen de catálogo abre el producto. En el selector de variantes se muestran solo los valores de sus atributos, sin repetir sus nombres ni el nombre de variante.
 - El dashboard consulta las métricas y los productos más vendidos desde la API.
 - El blog público usa la API para listar y mostrar artículos; la sección «Nuestros Blogs» de Nosotros reutiliza el mismo listado de publicaciones. El panel incluye creación/edición, filtros, paginación, carga de portada y campos SEO. Las tarjetas del listado son uniformes y el grid tiene un ancho máximo para mantenerlas compactas. Cada artículo publicado ahora tiene HTML prerenderizado con sus metadatos, canonical y `BlogPosting`; el sitemap todavía no se actualiza automáticamente.
@@ -159,6 +173,7 @@ La migración SEO sigue pendiente de aprobación de URLs y redirecciones, aunque
 - PHP local usaba UTC y MariaDB usaba la zona horaria `SYSTEM` (reloj local UTC−5). Se configuró `APP_TIMEZONE=America/Bogota` para las solicitudes PHP; queda por comprobar y alinear la zona de la base de datos del servidor al desplegar.
 
 ## Próximos pasos pendientes
+
 - Según confirmación de la usuaria, el punto 1 del listado anterior está resuelto.
 - **Implementado en código, pendiente de validación integrada:** CRUD `delivery_type`, carga de PDF/ZIP privados, checkout físico/digital/mixto, envío y stock físico, concesión de descargas al aprobar pagos, email SMTP con reintento, descarga con límite/expiración/auditoría, y revocación al cancelar/reembolsar. Ejecutar validaciones en PHP 8.4, Composer y MariaDB antes de declarar estable el contrato.
 - Configurar SMTP primero en staging, cuando se disponga de las credenciales privadas del proveedor y una dirección de prueba; configurar producción al desplegar. Las credenciales van únicamente en el `.env` privado del servidor, nunca en el repositorio ni en el chat.
@@ -177,6 +192,7 @@ La migración SEO sigue pendiente de aprobación de URLs y redirecciones, aunque
 Ya se recibieron nuevos CSV de rendimiento y cobertura de Search Console y una copia de `.htaccess`; el período de los CSV no está indicado, el archivo de cobertura contiene conteos sin URLs y `.htaccess` no muestra reglas 301 explícitas. Para completar el mapa hacen falta confirmar el rango/filtros, obtener o copiar las URLs concretas de estados prioritarios, los metadatos individuales de Yoast y las reglas del mecanismo real de redirección. La tabla `redirecciones_seo` no existe en la base actual. No compartir credenciales ni accesos. Mantener el dominio y slugs existentes, staging `noindex`, respaldos y un mapa 1:1 de redirecciones 301 aprobado antes de migrar; no borrar ni reemplazar lo construido.
 
 ## Forma de trabajo
+
 - Trabajar paso a paso.
 - Revisar primero el código existente antes de modificarlo.
 - No recrear tablas que ya existen.

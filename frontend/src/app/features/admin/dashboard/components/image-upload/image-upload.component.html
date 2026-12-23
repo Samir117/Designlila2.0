@@ -13,13 +13,13 @@
       type="file"
       accept="image/jpeg,image/png,image/webp"
       [attr.aria-describedby]="id() + '-hint'"
-      [multiple]="maxFiles() > 1"
-      [disabled]="isUploading() || uploadedImages().length >= maxFiles()"
+      [multiple]="maxFiles() !== 1"
+      [disabled]="isUploading() || hasReachedMaxFiles()"
       (change)="handleSelection($event)"
     />
     <label
       class="image-upload__label"
-      [class.image-upload__label--disabled]="isUploading() || uploadedImages().length >= maxFiles()"
+      [class.image-upload__label--disabled]="isUploading() || hasReachedMaxFiles()"
       [attr.for]="id() + '-input'"
     >
       <span class="image-upload__icon" aria-hidden="true">
@@ -27,12 +27,18 @@
       </span>
       <span class="image-upload__copy">
         <strong class="image-upload__action">
-          @if (uploadedImages().length > 0) {
-            Imagen lista
-          } @else if (isUploading()) {
-            Subiendo imagen…
-          } @else {
+          @if (isUploading()) {
+            Subiendo imágenes…
+          } @else if (uploadedImages().length > 0) {
+            @if (hasReachedMaxFiles()) {
+              {{ maxFiles() === 1 ? 'Imagen lista' : 'Límite alcanzado' }}
+            } @else {
+              Agregar más imágenes
+            }
+          } @else if (maxFiles() === 1) {
             Selecciona una imagen
+          } @else {
+            Selecciona imágenes
           }
         </strong>
         <span class="image-upload__subtext">
@@ -45,7 +51,8 @@
       </span>
       <span class="image-upload__badge">
         @if (uploadedImages().length > 0) {
-          Cargada
+          {{ uploadedImages().length }}
+          {{ uploadedImages().length === 1 ? 'imagen cargada' : 'imágenes cargadas' }}
         } @else {
           Explorar
         }
@@ -61,7 +68,7 @@
   }
 
   @if (showUploadedImages() && uploadedImages().length > 0) {
-    <ul class="image-upload__list" aria-label="Imagen de categoría cargada" role="status">
+    <ul class="image-upload__list" aria-label="Imágenes cargadas" role="status">
       @for (image of uploadedImages(); track image.url) {
         <li class="image-upload__item">
           <img [src]="image.url" [alt]="'Vista previa de ' + image.name" />

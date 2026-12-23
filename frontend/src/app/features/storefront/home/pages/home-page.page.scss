@@ -409,6 +409,56 @@
     .reviews__container {
       grid-template-columns: 1fr;
     }
+
+    .hero-banner__art {
+      display: none;
+    }
+    .hero-banner__content {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      app-page-header {
+        text-align: center;
+      }
+    }
+    #categorias {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      app-button {
+        display: flex;
+        width: 100%;
+
+        justify-content: center;
+      }
+    }
+
+    .header-productos {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+    .historia-der {
+      text-align: center;
+      align-items: center;
+      display: flex;
+      flex-direction: column;
+      text-align: center;
+      app-button {
+        display: flex;
+        width: 100%;
+        justify-content: center;
+        align-items: center;
+      }
+    }
+    .historia-izq {
+      display: none;
+    }
   }
 
   .izq,
