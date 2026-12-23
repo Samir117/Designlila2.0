@@ -1,19 +1,16 @@
 ---
 deployment:
   tasks:
-    - export DEPLOYPATH=/home/designli/dev.designlila.com
-    - /usr/local/bin/ea-php84 -r 'echo PHP_VERSION, PHP_EOL; if (PHP_VERSION_ID < 80400) exit(1);'
+    - export DEPLOYPATH=/home/designli/dev.designlila.com/
     - /bin/test -s frontend/deploy/browser/index.csr.html
     - /bin/test -s frontend/deploy/3rdpartylicenses.txt
-    - export COMPOSER_BIN="$(command -v composer)"
-    - /bin/test -n "$COMPOSER_BIN"
-    - /bin/mkdir -p "$DEPLOYPATH/backend/public"
-    - /bin/rm -f "$DEPLOYPATH/backend/public/index.html"
-    - /bin/cp -R backend/. "$DEPLOYPATH/backend/"
-    - /bin/rm -f "$DEPLOYPATH/backend/public/db-check-temporary.php"
-    - /bin/rm -rf "$DEPLOYPATH/backend/public/frontend-hosting-probe" "$DEPLOYPATH/backend/public/angular-hosting-probe"
-    - /bin/cp -R frontend/deploy/browser/. "$DEPLOYPATH/backend/public/"
-    - /bin/cp frontend/deploy/3rdpartylicenses.txt "$DEPLOYPATH/backend/public/"
-    - /bin/test -s "$DEPLOYPATH/backend/public/index.csr.html"
-    - /usr/bin/cmp -s frontend/deploy/browser/index.csr.html "$DEPLOYPATH/backend/public/index.csr.html"
-    - (cd "$DEPLOYPATH/backend" && /usr/local/bin/ea-php84 "$COMPOSER_BIN" install --no-dev --no-interaction --prefer-dist --optimize-autoloader)
+    - /bin/mkdir -p $DEPLOYPATH/backend/public
+    - /bin/rm -f $DEPLOYPATH/backend/public/index.html
+    - /bin/cp -R backend/. $DEPLOYPATH/backend/
+    - /bin/rm -f $DEPLOYPATH/backend/public/db-check-temporary.php
+    - /bin/rm -rf $DEPLOYPATH/backend/public/frontend-hosting-probe $DEPLOYPATH/backend/public/angular-hosting-probe
+    - /bin/cp -R frontend/deploy/browser/. $DEPLOYPATH/backend/public/
+    - /bin/cp frontend/deploy/3rdpartylicenses.txt $DEPLOYPATH/backend/public/
+    - /bin/test -s $DEPLOYPATH/backend/public/index.csr.html
+    - /usr/bin/cmp -s frontend/deploy/browser/index.csr.html $DEPLOYPATH/backend/public/index.csr.html
+    - cd $DEPLOYPATH/backend && COMPOSER_BIN="$(command -v composer)" && /usr/local/bin/ea-php84 "$COMPOSER_BIN" install --no-dev --no-interaction --prefer-dist --optimize-autoloader
