@@ -96,6 +96,7 @@
 .producto-opciones {
   width: min(100%, 24rem);
   display: flex;
+  gap: 1rem;
 }
 
 .producto-compra {
@@ -193,6 +194,11 @@
     margin-block: 2rem;
     flex-direction: column;
     gap: 1.5rem;
+  }
+
+  .producto-opciones {
+    display: flex;
+    flex-direction: column;
   }
 
   .izq,
