@@ -17,10 +17,7 @@ import { MensajeErrorService } from '../../../../../core/api/mensaje-error.servi
 import { AppButtonComponent } from '../../../../../shared/components/atoms/app-button/app-button.component';
 import { AppInputComponent } from '../../../../../shared/components/atoms/app-input/app-input.component';
 import { AppSkeletonComponent } from '../../../../../shared/components/atoms/app-skeleton/app-skeleton.component';
-import {
-  AppSelectComponent,
-  type AppSelectOption,
-} from '../../../../../shared/components/atoms/app-select/app-select.component';
+import { type AppSelectOption } from '../../../../../shared/components/atoms/app-select/app-select.component';
 import { AppTextareaComponent } from '../../../../../shared/components/atoms/app-textarea/app-textarea.component';
 import { AppToggleComponent } from '../../../../../shared/components/atoms/app-toggle/app-toggle.component';
 import { AppErrorMessageComponent } from '../../../../../shared/components/molecules/app-error-message/app-error-message.component';
@@ -92,7 +89,6 @@ function crearVarianteForm(variant?: ProductoVarianteGuardada): VarianteForm {
     AppModalComponent,
     AppButtonComponent,
     AppInputComponent,
-    AppSelectComponent,
     AppTextareaComponent,
     AppToggleComponent,
     AppErrorMessageComponent,
@@ -104,6 +100,13 @@ function crearVarianteForm(variant?: ProductoVarianteGuardada): VarianteForm {
   styleUrl: './product-edit-modal.scss',
 })
 export class ProductEditModal {
+  protected toggleCategory(id: string, checked: boolean): void {
+    const control = this.form.controls.category_ids;
+    control.setValue(
+      checked ? [...control.value, id] : control.value.filter((actual) => actual !== id),
+    );
+    control.markAsDirty();
+  }
   readonly open = input(false);
   readonly producto = input<ProductoAdminListado | null>(null);
   readonly close = output<void>();
@@ -141,7 +144,7 @@ export class ProductEditModal {
         Validators.pattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
       ],
     }),
-    category_id: new FormControl('', { nonNullable: true }),
+    category_ids: new FormControl<string[]>([], { nonNullable: true }),
     short_description: new FormControl('', {
       nonNullable: true,
       validators: [Validators.maxLength(500)],
@@ -297,7 +300,7 @@ export class ProductEditModal {
       sku: value.sku.trim(),
       name: value.name.trim(),
       slug: value.slug.trim(),
-      category_id: value.category_id ? Number(value.category_id) : null,
+      category_ids: value.category_ids.map(Number),
       description: value.description.trim() || null,
       short_description: value.short_description.trim() || null,
       price: value.price.trim(),
@@ -362,7 +365,7 @@ export class ProductEditModal {
             name: product.nombre,
             sku: product.sku,
             slug: product.slug,
-            category_id: product.categoria_id === null ? '' : String(product.categoria_id),
+            category_ids: (product.category_ids ?? []).map(String),
             short_description: product.descripcion_corta ?? '',
             description: product.descripcion ?? '',
             price: product.precio,

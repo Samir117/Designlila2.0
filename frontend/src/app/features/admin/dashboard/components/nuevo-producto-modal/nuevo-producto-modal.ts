@@ -123,7 +123,7 @@ export class NuevoProductoModal {
         Validators.pattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
       ],
     }),
-    category_id: new FormControl('', { nonNullable: true }),
+    category_ids: new FormControl<string[]>([], { nonNullable: true }),
     short_description: new FormControl('', {
       nonNullable: true,
       validators: [Validators.maxLength(500)],
@@ -156,6 +156,14 @@ export class NuevoProductoModal {
     }),
     variants: new FormArray<VarianteForm>([]),
   });
+
+  protected toggleCategory(id: string, checked: boolean): void {
+    const control = this.form.controls.category_ids;
+    control.setValue(
+      checked ? [...control.value, id] : control.value.filter((actual) => actual !== id),
+    );
+    control.markAsDirty();
+  }
 
   private readonly destroyRef = inject(DestroyRef);
   private readonly imageUploader = viewChild(ImageUploadComponent);
@@ -271,7 +279,7 @@ export class NuevoProductoModal {
       name: value.name.trim(),
       slug: value.slug.trim(),
       price: value.price.trim(),
-      category_id: value.category_id ? Number(value.category_id) : null,
+      category_ids: value.category_ids.map(Number),
       description: value.description.trim() || null,
       short_description: value.short_description.trim() || null,
       sale_price: value.sale_price.trim() || null,

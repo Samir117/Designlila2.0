@@ -30,9 +30,9 @@ export interface ProductoCreacion {
   name: string;
   slug: string;
   price: MontoProductoInput;
-  category_id?: number | null;
-  description?: string | null;
+  category_ids: number[]; // antes: category_id  description?: string | null;
   short_description?: string | null;
+  description: string | null;
   sale_price?: MontoProductoInput | null;
   stock_control?: boolean;
   stock?: number;
@@ -69,7 +69,7 @@ export interface ProductoVarianteGuardada {
 /** Respuesta de creación definida como ProductDetailData en OpenAPI. */
 export interface ProductoGuardado {
   id: number;
-  categoria_id?: number | null;
+  categoria_ids?: number[] | null;
   categoria?: string | null;
   sku: string;
   nombre: string;
@@ -116,7 +116,7 @@ export interface ProductoAdminListado {
 /** Detalle completo devuelto por GET /api/v1/admin/products/{id}. */
 export interface ProductoAdminDetalle {
   id: number;
-  categoria_id: number | null;
+  category_ids: number[];
   categoria: string | null;
   sku: string;
   nombre: string;

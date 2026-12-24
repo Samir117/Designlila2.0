@@ -5,11 +5,12 @@ import {
   OnInit,
   PLATFORM_ID,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
 import {
@@ -102,26 +103,20 @@ export class ProductosPage implements OnInit {
   });
   protected readonly cargando = signal(true);
   protected readonly error = signal<string | null>(null);
-  protected readonly varianteControl = new FormControl('', { nonNullable: true });
   protected readonly varianteSeleccionadaId = signal<number | null>(null);
   protected readonly cantidad = signal(1);
   protected readonly carrito = inject(CarritoService);
   private readonly alerts = inject(AppAlertService);
-  protected readonly opcionesVariantes = computed<readonly AppSelectOption[]>(() =>
-    (this.producto()?.variants ?? []).map((variante) => {
-      const valoresAtributos = Object.values(variante.atributos)
-        .filter((valor) => valor !== null && valor !== undefined)
-        .map((valor) => String(valor).trim())
-        .filter(Boolean)
-        .join(' · ');
+  // imports: computed, effect
+  // FormControl de @angular/forms
+  // toSignal y takeUntilDestroyed de @angular/core/rxjs-interop
 
-      return {
-        value: String(variante.id),
-        label: `${valoresAtributos || variante.nombre}${variante.in_stock ? '' : ' — Agotado'}`,
-        disabled: !variante.in_stock,
-      };
-    }),
+  protected readonly materialControl = new FormControl('', { nonNullable: true });
+  protected readonly varianteControl = new FormControl(
+    { value: '', disabled: true },
+    { nonNullable: true },
   );
+
   protected readonly varianteSeleccionada = computed(() => {
     const producto = this.producto();
     const varianteId = this.varianteSeleccionadaId();
@@ -189,7 +184,7 @@ export class ProductosPage implements OnInit {
         switchMap((slug) => {
           this.producto.set(null);
           this.imagenSeleccionada.set(null);
-          this.varianteControl.setValue('');
+          this.varianteControl.reset('');
           this.varianteSeleccionadaId.set(null);
           this.cantidad.set(1);
           this.error.set(null);
@@ -214,6 +209,7 @@ export class ProductosPage implements OnInit {
       )
       .subscribe((producto) => {
         this.producto.set(producto);
+        this.crearSelectores(this.producto());
         if (producto) this.actualizarMetadatosProducto(producto);
 
         const imagenPrincipal =
@@ -225,6 +221,77 @@ export class ProductosPage implements OnInit {
       });
   }
 
+  protected readonly selectores = signal<{ nombre: string; control: FormControl<string> }[]>([]);
+  private readonly seleccion = signal<string[]>([]);
+
+  private valor(variante: { atributos: object }, nombre: string): string {
+    return String((variante.atributos as Record<string, unknown>)[nombre] ?? '').trim();
+  }
+
+  // Opciones de cada select, filtradas por lo elegido en los anteriores
+  protected readonly opcionesAtributos = computed<AppSelectOption[][]>(() => {
+    const variantes = this.producto()?.variants ?? [];
+    const selectores = this.selectores();
+    const seleccion = this.seleccion();
+
+    return selectores.map(({ nombre }, i) => {
+      const compatibles = variantes.filter((v) =>
+        selectores.slice(0, i).every((s, j) => this.valor(v, s.nombre) === seleccion[j]),
+      );
+      const valores = new Set(compatibles.map((v) => this.valor(v, nombre)).filter(Boolean));
+
+      return [...valores].map((valor) => {
+        const hayStock = compatibles.some((v) => this.valor(v, nombre) === valor && v.in_stock);
+        return {
+          value: valor,
+          label: hayStock ? valor : `${valor} — Agotado`,
+          disabled: !hayStock,
+        };
+      });
+    });
+  });
+
+  private crearSelectores(producto: ProductoDetallePublico | null): void {
+    console.log('variants', JSON.stringify(producto?.variants));
+    const nombres = [
+      ...new Set((producto?.variants ?? []).flatMap((v) => Object.keys(v.atributos))),
+    ];
+    const selectores = nombres.map((nombre, i) => ({
+      nombre,
+      control: new FormControl({ value: '', disabled: i > 0 }, { nonNullable: true }),
+    }));
+
+    selectores.forEach(({ control }, i) => {
+      control.valueChanges
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe((valor) => this.alElegir(i, valor));
+    });
+
+    this.seleccion.set([]);
+    this.selectores.set(selectores);
+  }
+
+  private alElegir(indice: number, valor: string): void {
+    const selectores = this.selectores();
+    const seleccion = [...this.seleccion().slice(0, indice), valor];
+    this.seleccion.set(seleccion);
+
+    // Limpia los siguientes y habilita solo el próximo
+    selectores.slice(indice + 1).forEach(({ control }, i) => {
+      control.reset('', { emitEvent: false });
+      if (i === 0 && valor) control.enable({ emitEvent: false });
+      else control.disable({ emitEvent: false });
+    });
+
+    const completa = seleccion.length === selectores.length && seleccion.every(Boolean);
+    const variante = completa
+      ? this.producto()?.variants.find((v) =>
+          selectores.every((s, i) => this.valor(v, s.nombre) === seleccion[i]),
+        )
+      : undefined;
+
+    this.varianteControl.setValue(variante ? String(variante.id) : '');
+  }
   private actualizarMetadatosBase(): void {
     const title = 'Producto | Tienda Design Lila';
     const description = 'Descubre productos personalizados en la tienda virtual de Design Lila.';

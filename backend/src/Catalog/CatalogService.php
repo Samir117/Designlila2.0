@@ -82,7 +82,11 @@ final class CatalogService
             $conditions[] = 'p.estado = 1';
         }
         if (isset($query['category']) && $query['category'] !== '') {
-            $conditions[] = 'c.slug = :category';
+            $conditions[] = 'EXISTS (
+                SELECT 1 FROM producto_categoria pc
+                JOIN categorias cf ON cf.id = pc.categoria_id
+                WHERE pc.producto_id = p.id AND cf.slug = :category
+            )';
             $parameters['category'] = $query['category'];
         }
         if (isset($query['search']) && $query['search'] !== '') {
@@ -146,6 +150,8 @@ final class CatalogService
             $statement->fetchAll(),
         );
 
+        $products = self::attachCategories($products, $includeDisabled);
+
         return [
             'items' => $products,
             'pagination' => ['page' => $page, 'per_page' => $perPage, 'total' => $total],
@@ -185,6 +191,7 @@ final class CatalogService
             throw new HttpException('Product not found.', 404);
         }
         $product = self::attachQuantityDiscount($product);
+        $product = self::attachCategories([$product], $includeDisabled)[0];
 
         $images = Connection::get()->prepare(
             'SELECT id, ruta, texto_alternativo, es_principal, orden
@@ -375,15 +382,7 @@ final class CatalogService
                 throw new HttpException('Inventory mode cannot be changed after product creation.', 409);
             }
 
-            $categoryId = null;
-            if (isset($data['category_id']) && $data['category_id'] !== '') {
-                $categoryId = Input::id($data, 'category_id');
-                $categoryQuery = $pdo->prepare('SELECT id FROM categorias WHERE id = :id AND estado = 1');
-                $categoryQuery->execute(['id' => $categoryId]);
-                if ($categoryQuery->fetchColumn() === false) {
-                    throw new HttpException('Selected category is not available.', 422);
-                }
-            }
+            [$categoryId, $categoryIds] = self::resolveCategories($pdo, $input, $existing);
             $sku = Input::string($data, 'sku', 80);
             $name = Input::string($data, 'name', 200);
             $slug = self::slug(Input::string($data, 'slug', 220));
@@ -472,6 +471,10 @@ final class CatalogService
                 $statement->execute($values);
             }
 
+            if ($categoryIds !== null) {
+                self::replaceProductCategories($pdo, $id, $categoryIds);
+            }
+
             if ($mode === 'simple') {
                 $oldStock = $existing === null ? 0 : (int) $existing['stock'];
                 if ($oldStock !== $stock) {
@@ -552,6 +555,7 @@ final class CatalogService
         if (!is_array($product)) {
             throw new HttpException('Product not found.', 404);
         }
+        $product = self::attachCategories([$product], true)[0];
         $images = Connection::get()->prepare(
             'SELECT id, ruta, texto_alternativo, es_principal, orden
              FROM producto_imagenes WHERE producto_id = :id ORDER BY es_principal DESC, orden, id'
@@ -590,6 +594,113 @@ final class CatalogService
         $statement->execute(['status' => (int) $active, 'id' => $id]);
 
         return ['active' => $active];
+    }
+
+    /**
+     * Devuelve la categoría principal y la lista completa.
+     * Una lista null significa que las categorías guardadas no se tocan.
+     *
+     * @return array{0: ?int, 1: ?list<int>}
+     */
+    private static function resolveCategories(PDO $pdo, array $input, ?array $existing): array
+    {
+        $current = $existing === null || $existing['categoria_id'] === null
+            ? null
+            : (int) $existing['categoria_id'];
+
+        if (array_key_exists('category_ids', $input)) {
+            $raw = $input['category_ids'];
+            if (!is_array($raw) || !array_is_list($raw) || count($raw) > 50) {
+                throw new HttpException('Categories must be a list of ids.', 422);
+            }
+        } elseif (array_key_exists('category_id', $input)) {
+            $raw = $input['category_id'] === null || $input['category_id'] === '' ? [] : [$input['category_id']];
+            // Un formulario antiguo que reenvía la misma principal no borra las demás.
+            if ($existing !== null && ($raw === [] ? null : (int) $raw[0]) === $current) {
+                return [$current, null];
+            }
+        } else {
+            return [$current, $existing === null ? [] : null];
+        }
+
+        $ids = [];
+        foreach ($raw as $value) {
+            $ids[] = Input::id(['category_id' => $value], 'category_id');
+        }
+        $ids = array_values(array_unique($ids));
+
+        $linked = [];
+        if ($existing !== null) {
+            $query = $pdo->prepare('SELECT categoria_id FROM producto_categoria WHERE producto_id = :id');
+            $query->execute(['id' => $existing['id']]);
+            $linked = array_map('intval', $query->fetchAll(PDO::FETCH_COLUMN));
+        }
+
+        $active = $pdo->prepare('SELECT 1 FROM categorias WHERE id = :id AND estado = 1');
+        foreach ($ids as $categoryId) {
+            if (in_array($categoryId, $linked, true)) {
+                continue;
+            }
+            $active->execute(['id' => $categoryId]);
+            if ($active->fetchColumn() === false) {
+                throw new HttpException('Selected category is not available.', 422);
+            }
+        }
+
+        $primary = in_array($current, $ids, true) ? $current : ($ids[0] ?? null);
+
+        return [$primary, $ids];
+    }
+
+    /** @param list<int> $categoryIds */
+    private static function replaceProductCategories(PDO $pdo, int $productId, array $categoryIds): void
+    {
+        $pdo->prepare('DELETE FROM producto_categoria WHERE producto_id = :id')->execute(['id' => $productId]);
+        $insert = $pdo->prepare(
+            'INSERT INTO producto_categoria (producto_id, categoria_id) VALUES (:product_id, :category_id)'
+        );
+        foreach ($categoryIds as $categoryId) {
+            $insert->execute(['product_id' => $productId, 'category_id' => $categoryId]);
+        }
+    }
+
+    /** @param list<array<string, mixed>> $products
+     *  @return list<array<string, mixed>>
+     */
+    private static function attachCategories(array $products, bool $includeDisabled): array
+    {
+        if ($products === []) {
+            return [];
+        }
+
+        $ids = array_map(static fn (array $product): int => (int) $product['id'], $products);
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $activeOnly = $includeDisabled ? '' : ' AND c.estado = 1';
+        $statement = Connection::get()->prepare(
+            "SELECT pc.producto_id, c.id, c.nombre, c.slug
+             FROM producto_categoria pc
+             JOIN categorias c ON c.id = pc.categoria_id
+             WHERE pc.producto_id IN ({$placeholders}){$activeOnly}
+             ORDER BY c.orden, c.nombre"
+        );
+        $statement->execute($ids);
+
+        $byProduct = [];
+        foreach ($statement->fetchAll() as $row) {
+            $byProduct[(int) $row['producto_id']][] = [
+                'id' => (int) $row['id'],
+                'nombre' => $row['nombre'],
+                'slug' => $row['slug'],
+            ];
+        }
+
+        foreach ($products as &$product) {
+            $product['categorias'] = $byProduct[(int) $product['id']] ?? [];
+            $product['category_ids'] = array_column($product['categorias'], 'id');
+        }
+        unset($product);
+
+        return $products;
     }
 
     private static function replaceProductImages(PDO $pdo, int $productId, mixed $images): void

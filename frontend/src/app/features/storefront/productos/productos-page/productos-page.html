@@ -77,14 +77,15 @@
     </p>
     } @if (producto.modo_inventario === 'variantes' && producto.variants.length > 0) {
     <div class="producto-opciones">
+      @for (selector of selectores(); track selector.control; let i = $index) {
       <app-select
-        id="product-variant"
-        label="Opciones"
-        [labelHidden]="true"
-        placeholder="Opciones"
-        [options]="opcionesVariantes()"
-        [formControl]="varianteControl"
+        [id]="'product-attr-' + i"
+        [label]="selector.nombre"
+        [placeholder]="'Selecciona ' + selector.nombre"
+        [options]="opcionesAtributos()[i]"
+        [formControl]="selector.control"
       />
+      }
     </div>
     }
 

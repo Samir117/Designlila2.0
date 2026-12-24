@@ -38,14 +38,19 @@
         [required]="true"
         [validationControl]="form.controls.slug"
       />
-      <app-select
-        id="edit-product-category"
-        label="Categoría"
-        formControlName="category_id"
-        placeholder="Sin categoría"
-        [options]="categoryOptions()"
-        [disabled]="isLoadingCategories()"
-      />
+      <fieldset class="product-edit-modal__categories" [disabled]="isLoadingCategories()">
+        <legend>Categorías</legend>
+        @for (option of categoryOptions(); track option.value) {
+        <label>
+          <input
+            type="checkbox"
+            [checked]="form.controls.category_ids.value.includes(option.value)"
+            (change)="toggleCategory(option.value, $any($event.target).checked)"
+          />
+          {{ option.label }}
+        </label>
+        }
+      </fieldset>
       <app-input
         id="edit-product-price"
         label="Precio"

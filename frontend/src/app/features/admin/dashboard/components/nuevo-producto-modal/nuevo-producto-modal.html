@@ -39,14 +39,19 @@
           [validationControl]="form.controls.slug"
         />
 
-        <app-select
-          id="product-category"
-          label="Categoría"
-          formControlName="category_id"
-          placeholder="Sin categoría"
-          hint="Solo se muestran categorías activas."
-          [options]="categoryOptions()"
-        />
+        <fieldset class="nuevo-producto__categories">
+          <legend>Categorías</legend>
+          @for (option of categoryOptions(); track option.value) {
+          <label>
+            <input
+              type="checkbox"
+              [checked]="form.controls.category_ids.value.includes(option.value)"
+              (change)="toggleCategory(option.value, $any($event.target).checked)"
+            />
+            {{ option.label }}
+          </label>
+          }
+        </fieldset>
         @if (isLoadingCategories()) {
         <app-skeleton shape="text" width="10rem" label="Cargando categorías" />
         } @if (categoryError()) {

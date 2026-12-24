@@ -22,6 +22,27 @@
   flex-direction: column;
   gap: var(--space-3);
 }
+.product-edit-modal__categories {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  border: 0;
+  padding: 0;
+  margin: 0;
+
+  legend {
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+  }
+
+  label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    cursor: pointer;
+  }
+}
 
 .product-edit-modal__variants,
 .product-edit-modal__variant-list,
