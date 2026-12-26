@@ -103,12 +103,12 @@
                   <del class="product-card__original-price">{{ producto.precio | moneda }}</del>
                 }
               </div>
-              @if (producto.descuento_cantidad; as descuento) {
+              <!-- @if (producto.descuento_cantidad; as descuento) {
                 <p class="product-card__quantity-discount">
                   Descuento por compras desde {{ descuento.cantidad_minima }} unidades de este
                   producto.
                 </p>
-              }
+              } -->
 
               <app-button
                 class="product-card__action"

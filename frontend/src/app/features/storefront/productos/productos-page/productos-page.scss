@@ -192,11 +192,40 @@
 
 @media (max-width: 768px) {
   .contenedor-padre {
-    margin-block: 2rem;
+    display: flex;
     flex-direction: column;
-    gap: 1.5rem;
+    gap: 1rem;
   }
 
+  .contenedor-padre > .izq,
+  .contenedor-padre > .der {
+    display: contents;
+  }
+
+  .contenedor-padre > .izq > *,
+  .contenedor-padre > .der > * {
+    order: 10;
+  }
+
+  .contenedor-padre > .izq > app-migajas-de-pan {
+    order: 1;
+  }
+  .contenedor-padre > .der > app-badge {
+    order: 2;
+    align-self: flex-start;
+  }
+  .contenedor-padre > .der > app-page-header:first-of-type {
+    order: 3;
+  } // título
+  .contenedor-padre > .izq > .contenedor-imagen_principal {
+    order: 4;
+  }
+  .contenedor-padre > .izq > .producto-galeria__controles {
+    order: 5;
+  }
+  .contenedor-padre > .der > .precio {
+    order: 6;
+  }
   .producto-opciones {
     display: flex;
     flex-direction: column;
