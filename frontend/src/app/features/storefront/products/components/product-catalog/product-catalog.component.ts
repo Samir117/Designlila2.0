@@ -25,10 +25,7 @@ import type {
   ProductoCatalogoPublico,
 } from '../../modelos/producto-publico.models';
 import { ProductosPublicosService } from '../../services/productos-publicos.service';
-import {
-  precioBaseVigente,
-  tieneOfertaVigente,
-} from '../../../utils/calculo-descuento-cantidad';
+import { precioBaseVigente, tieneOfertaVigente } from '../../../utils/calculo-descuento-cantidad';
 
 interface OpcionOrdenCatalogo {
   label: string;
@@ -55,7 +52,7 @@ export class ProductCatalogComponent implements OnInit, OnChanges {
   protected readonly cargandoMas = signal(false);
   protected readonly errorApi = signal<string | null>(null);
   protected readonly hayMasProductos = computed(() => this.productos().length < this.total());
-  protected readonly skeletonCards = [1, 2, 3, 4, 5, 6];
+  protected readonly skeletonCards = [1, 2, 3, 4, 5, 6, 7, 8];
   protected readonly opcionesOrden: OpcionOrdenCatalogo[] = [
     { label: 'Más recientes', value: 'newest' },
     { label: 'Nombre: A-Z', value: 'name' },
@@ -71,7 +68,7 @@ export class ProductCatalogComponent implements OnInit, OnChanges {
     return tieneOfertaVigente(producto.precio, producto.precio_oferta);
   }
 
-  private readonly productosPorPagina = 6;
+  private readonly productosPorPagina = 8;
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
   private readonly productosService = inject(ProductosPublicosService);
