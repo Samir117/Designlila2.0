@@ -56,21 +56,28 @@
     <app-page-header title="{{producto.nombre}}" />
 
     <app-page-header title="" description="{{producto.descripcion}}" />
-
     <div class="precio">
+      @if (!varianteSeleccionada() && rangoPrecios(); as rango) {
+      <p class="producto-precio">
+        {{ rango.minimo | moneda }} @if (rango.minimo !== rango.maximo) { – {{ rango.maximo | moneda
+        }} }
+      </p>
+      } @else {
+      <!-- aquí deja tu bloque de precio actual -->
+
       <span>{{ precioActual() | moneda }}</span>
       @if (descuentoCantidadAplicado()) {
       <del>{{ precioBaseActual() | moneda }}</del>
       } @else if (!varianteSeleccionada() && tieneOfertaVigente()) {
       <del>{{ producto.precio | moneda }}</del>
-      }
+      } }
     </div>
     @if (producto.descuento_cantidad; as descuento) {
     <p class="producto-descuento-cantidad" aria-live="polite">
-      @if (producto.modo_inventario === 'variantes' && !varianteSeleccionada()) { {{
-      descuento.porcentaje }}% desde {{ descuento.cantidad_minima }} unidades de cada opción. Elige
-      una para ver su precio. } @else if (descuentoCantidadAplicado()) { {{ descuento.porcentaje }}%
-      de descuento por unidad · Ahorras
+      @if (producto.modo_inventario === 'variantes' && !varianteSeleccionada()) { Descuento por
+      compras desde {{ descuento.cantidad_minima }} unidades de cada opción. Elige una para ver su
+      precio. } @else if (descuentoCantidadAplicado()) { {{ descuento.porcentaje }}% de descuento
+      por unidad · Ahorras
       <strong>{{ ahorroPorUnidad() | moneda }}</strong>
       en cada unidad. } @else { {{ descuento.porcentaje }}% de descuento desde {{
       descuento.cantidad_minima }} unidades de esta opción. }

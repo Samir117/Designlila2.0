@@ -10,7 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
 import {
@@ -71,6 +71,23 @@ export class ProductosPage implements OnInit {
   protected readonly mostrarAvisoImagen = computed(
     () => normalizarCategoria(this.producto()?.categoria ?? null) !== 'insumos y materiales',
   );
+
+  protected readonly rangoPrecios = computed(() => {
+    const producto = this.producto();
+    if (!producto || producto.modo_inventario !== 'variantes' || !producto.variants.length) {
+      return null;
+    }
+
+    const minimo = precioBaseVigente(producto.precio, producto.precio_oferta);
+    const maximo = producto.variants.reduce(
+      (mayor, variante) =>
+        variante.precio && Number(variante.precio) > Number(mayor) ? variante.precio : mayor,
+      minimo,
+    );
+
+    return { minimo, maximo };
+  });
+
   protected readonly stockRestante = computed(() => {
     const producto = this.producto();
     if (!producto || (producto.modo_inventario === 'variantes' && !this.varianteSeleccionada())) {
