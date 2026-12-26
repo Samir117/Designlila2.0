@@ -73,7 +73,7 @@
     @if (producto.descuento_cantidad; as descuento) {
     <p class="producto-descuento-cantidad" aria-live="polite">
       @if (producto.modo_inventario === 'variantes' && !varianteSeleccionada()) { Descuento por
-      compras desde {{ descuento.cantidad_minima }} unidades de cada opción. Elige una para ver su
+      compras desde {{ descuento.cantidad_minima }} unidades de este producto. Elige una para ver su
       precio. } @else if (descuentoCantidadAplicado()) { Descuento por compras desde {{
       descuento.cantidad_minima }} unidades · Ahorras
       <strong>{{ ahorroPorUnidad() | moneda }}</strong>

@@ -1,0 +1,106 @@
+@if (!oculto()) {
+  <button
+    class="boton"
+    type="button"
+    [attr.aria-label]="'Abrir carrito, ' + carrito.cantidadTotal() + ' productos'"
+    (click)="carrito.abrirPanel()"
+  >
+    <svg
+      viewBox="0 0 24 24"
+      width="26"
+      height="26"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="9" cy="21" r="1" />
+      <circle cx="20" cy="21" r="1" />
+      <path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6" />
+    </svg>
+    @if (carrito.cantidadTotal() > 0) {
+      <span class="contador">{{ carrito.cantidadTotal() }}</span>
+    }
+  </button>
+}
+
+<dialog
+  #panel
+  aria-labelledby="carrito-panel-titulo"
+  (close)="carrito.cerrarPanel()"
+  (click)="clicFuera($event)"
+>
+  <div class="panel">
+    <header>
+      <h2 id="carrito-panel-titulo">Tu carrito</h2>
+      <button
+        class="cerrar"
+        type="button"
+        aria-label="Cerrar carrito"
+        (click)="carrito.cerrarPanel()"
+      >
+        ×
+      </button>
+    </header>
+
+    @if (carrito.estaVacio()) {
+      <p class="vacio">Tu carrito está vacío.</p>
+    } @else {
+      <ul>
+        @for (
+          linea of carrito.lineas();
+          track linea.producto.id + ':' + (linea.variante?.id ?? 0)
+        ) {
+          <li>
+            @if (linea.producto.imagen) {
+              <img [src]="linea.producto.imagen" [alt]="linea.producto.nombre" />
+            } @else {
+              <span class="sin-imagen"></span>
+            }
+            <div>
+              <strong>{{ linea.producto.nombre }}</strong>
+              @if (atributos(linea); as detalle) {
+                <small>{{ detalle }}</small>
+              }
+              <span>{{ linea.subtotal | moneda }}</span>
+              <div class="cantidad">
+                <button
+                  type="button"
+                  aria-label="Quitar una unidad"
+                  [disabled]="linea.cantidad <= 1"
+                  (click)="cambiar(linea, -1)"
+                >
+                  −
+                </button>
+                <output>{{ linea.cantidad }}</output>
+                <button
+                  type="button"
+                  aria-label="Agregar una unidad"
+                  [disabled]="linea.cantidad >= maximo(linea)"
+                  (click)="cambiar(linea, 1)"
+                >
+                  +
+                </button>
+                <button class="eliminar" type="button" (click)="eliminar(linea)">Eliminar</button>
+              </div>
+            </div>
+          </li>
+        }
+      </ul>
+
+      <footer>
+        <p class="total">
+          <span>Total</span>
+          <strong>{{ carrito.total() | moneda }}</strong>
+        </p>
+        <small>El envío, si aplica, se calcula en el checkout.</small>
+        <a class="principal" routerLink="/checkout" (click)="carrito.cerrarPanel()">
+          Finalizar compra
+        </a>
+        <a routerLink="/carrito" (click)="carrito.cerrarPanel()">Ver carrito</a>
+      </footer>
+    }
+  </div>
+</dialog>

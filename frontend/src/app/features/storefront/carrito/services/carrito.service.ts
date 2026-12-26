@@ -19,6 +19,16 @@ const STORAGE_KEY = 'design-lila-carrito';
 @Injectable({ providedIn: 'root' })
 export class CarritoService {
   private readonly itemsSignal = signal<ItemCarrito[]>(this.leerCarrito());
+  private readonly panelSignal = signal(false);
+  readonly panelAbierto = this.panelSignal.asReadonly();
+
+  abrirPanel(): void {
+    this.panelSignal.set(true);
+  }
+
+  cerrarPanel(): void {
+    this.panelSignal.set(false);
+  }
 
   readonly items = this.itemsSignal.asReadonly();
   readonly lineas = computed<LineaCarrito[]>(() => {
@@ -75,7 +85,9 @@ export class CarritoService {
     ),
   );
   readonly total = computed(() =>
-    precioFormateadoDesdeCentavos(centavos(this.subtotal()) - centavos(this.descuentoCantidadTotal())),
+    precioFormateadoDesdeCentavos(
+      centavos(this.subtotal()) - centavos(this.descuentoCantidadTotal()),
+    ),
   );
   readonly estaVacio = computed(() => this.itemsSignal().length === 0);
 
@@ -139,6 +151,8 @@ export class CarritoService {
       : [...actual, item];
 
     this.actualizar(actualizados);
+    this.abrirPanel(); // línea nueva
+
     return true;
   }
 
@@ -176,9 +190,7 @@ export class CarritoService {
   }
 
   totalConEnvio(costoEnvio: string): string {
-    return precioFormateadoDesdeCentavos(
-      centavos(this.total()) + centavos(costoEnvio),
-    );
+    return precioFormateadoDesdeCentavos(centavos(this.total()) + centavos(costoEnvio));
   }
 
   private actualizar(items: ItemCarrito[]): void {
@@ -200,9 +212,9 @@ export class CarritoService {
       if (typeof localStorage === 'undefined') return [];
       const contenido: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]');
       if (!Array.isArray(contenido)) return [];
-      return contenido.map((item: unknown) => normalizarItem(item)).filter(
-        (item: ItemCarrito | null): item is ItemCarrito => item !== null,
-      );
+      return contenido
+        .map((item: unknown) => normalizarItem(item))
+        .filter((item: ItemCarrito | null): item is ItemCarrito => item !== null);
     } catch {
       return [];
     }
@@ -310,7 +322,9 @@ function normalizarStock(valor: unknown): number | null {
   return Number.isInteger(stock) && stock >= 0 ? stock : null;
 }
 
-function normalizarDescuento(valor: unknown): { porcentaje: string; cantidad_minima: number } | null {
+function normalizarDescuento(
+  valor: unknown,
+): { porcentaje: string; cantidad_minima: number } | null {
   if (!valor || typeof valor !== 'object') return null;
   const descuento = valor as Record<string, unknown>;
   const porcentaje = String(descuento['porcentaje'] ?? '');

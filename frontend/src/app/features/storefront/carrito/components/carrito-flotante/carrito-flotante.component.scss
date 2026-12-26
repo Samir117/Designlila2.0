@@ -1,0 +1,163 @@
+button {
+  font: inherit;
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+/* Ajusta bottom y right para alinearlo con el botón de WhatsApp */
+.boton {
+  position: fixed;
+  right: 1.5rem;
+  bottom: 6.5rem;
+  z-index: 900;
+  display: grid;
+  place-items: center;
+  width: 3.75rem;
+  height: 3.75rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-brand-purple);
+  color: var(--color-surface);
+  box-shadow: 0 0.5rem 1.25rem rgb(0 0 0 / 20%);
+}
+.contador {
+  position: absolute;
+  top: -0.25rem;
+  right: -0.25rem;
+  min-width: 1.4rem;
+  border-radius: 999px;
+  background: var(--color-brand-lilac);
+  color: var(--color-brand-purple);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.4rem;
+}
+
+dialog {
+  width: min(26rem, 92vw);
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+dialog::backdrop {
+  background: rgb(27 11 31 / 55%);
+}
+dialog[open] {
+  animation: entrar 0.25s ease-out;
+}
+@keyframes entrar {
+  from {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog[open] {
+    animation: none;
+  }
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+header,
+footer {
+  padding: 1rem 1.25rem;
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--color-border);
+}
+h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+.cerrar {
+  border: 0;
+  background: none;
+  font-size: 1.75rem;
+}
+.vacio {
+  padding: 1.25rem;
+}
+
+ul {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0 1.25rem;
+  list-style: none;
+}
+li {
+  display: flex;
+  gap: 0.75rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--color-border);
+}
+img,
+.sin-imagen {
+  width: 4.5rem;
+  height: 4.5rem;
+  flex-shrink: 0;
+  border-radius: 0.5rem;
+  object-fit: cover;
+  background: var(--color-canvas);
+}
+li > div {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+small {
+  color: var(--color-muted);
+}
+.cantidad {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.cantidad button {
+  min-width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.4rem;
+  background: var(--color-surface);
+}
+.cantidad .eliminar {
+  border: 0;
+  color: var(--color-error);
+}
+
+footer {
+  display: grid;
+  gap: 0.75rem;
+  border-top: 1px solid var(--color-border);
+  text-align: center;
+}
+.total {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 1.15rem;
+}
+a {
+  color: var(--color-brand-purple);
+}
+.principal {
+  padding: 0.85rem;
+  border-radius: 0.75rem;
+  background: var(--color-brand-purple);
+  color: var(--color-surface);
+  text-decoration: none;
+}
