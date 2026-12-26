@@ -226,15 +226,15 @@ export class ProductosPage implements OnInit {
       )
       .subscribe((producto) => {
         this.producto.set(producto);
-        this.crearSelectores(this.producto());
-        if (producto) this.actualizarMetadatosProducto(producto);
+        this.crearSelectores(producto);
 
-        const imagenPrincipal =
+        this.imagenSeleccionada.set(
           producto?.images.find((imagen) => imagen.es_principal === 1) ??
-          producto?.images[0] ??
-          null;
+            producto?.images[0] ??
+            null,
+        );
 
-        this.imagenSeleccionada.set(imagenPrincipal);
+        if (producto) this.actualizarMetadatosProducto(producto);
       });
   }
 
@@ -269,7 +269,7 @@ export class ProductosPage implements OnInit {
   });
 
   private crearSelectores(producto: ProductoDetallePublico | null): void {
-    console.log('variants', JSON.stringify(producto?.variants));
+    // console.log('variants', JSON.stringify(producto?.variants));
     const nombres = [
       ...new Set((producto?.variants ?? []).flatMap((v) => Object.keys(v.atributos))),
     ];
@@ -336,20 +336,19 @@ export class ProductosPage implements OnInit {
       .map((image) => absoluteSeoUrl(image.ruta))
       .filter((image): image is string => image !== null);
     const variants = producto.modo_inventario === 'variantes' ? producto.variants : [];
+    const base = precioBaseVigente(producto.precio, producto.precio_oferta);
     const offers =
       variants.length > 0
         ? variants.map((variant) =>
-            this.crearOferta(variant.precio, variant.in_stock, variant.sku, variant.nombre, url),
-          )
-        : [
             this.crearOferta(
-              producto.precio_oferta?.trim() || producto.precio,
-              producto.in_stock,
-              producto.sku,
-              producto.nombre,
+              variant.precio || base,
+              variant.in_stock,
+              variant.sku,
+              variant.nombre,
               url,
             ),
-          ];
+          )
+        : [this.crearOferta(base, producto.in_stock, producto.sku, producto.nombre, url)];
 
     this.title.setTitle(title);
     this.meta.updateTag({ name: 'description', content: description });
