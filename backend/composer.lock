@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "fd2a09405f5940134f41a94118aec614",
+    "content-hash": "bca67a2f8e9287f372b056115ee194b2",
     "packages": [
         {
             "name": "cloudinary/cloudinary_php",

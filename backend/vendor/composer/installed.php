@@ -3,11 +3,11 @@
         'name' => 'design-lila/backend',
         'pretty_version' => 'dev-main',
         'version' => 'dev-main',
-        'reference' => 'ab2a8b5a67943c761c7c454cdfe15c105c840005',
+        'reference' => '2a3ad904ad57e3ca0cbdfdfa12084c49976d1bdd',
         'type' => 'project',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
-        'dev' => false,
+        'dev' => true,
     ),
     'versions' => array(
         'cloudinary/cloudinary_php' => array(
@@ -31,7 +31,7 @@
         'design-lila/backend' => array(
             'pretty_version' => 'dev-main',
             'version' => 'dev-main',
-            'reference' => 'ab2a8b5a67943c761c7c454cdfe15c105c840005',
+            'reference' => '2a3ad904ad57e3ca0cbdfdfa12084c49976d1bdd',
             'type' => 'project',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),
