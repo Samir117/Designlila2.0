@@ -81,7 +81,7 @@ final class OrderMailer
     $dinero = static fn(mixed $valor): string => '$' . number_format((float) $valor, 0, ',', '.');
 
     $query = Connection::get()->prepare(
-      'SELECT nombre_producto, nombre_variante, cantidad, subtotal FROM detalle_pedido WHERE pedido_id = :id'
+      'SELECT nombre_producto, nombre_variante, atributos_variante, cantidad, subtotal FROM detalle_pedido WHERE pedido_id = :id'
     );
     $query->execute(['id' => $pedido['id']]);
     $items = $query->fetchAll(PDO::FETCH_ASSOC);

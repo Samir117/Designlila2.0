@@ -2,12 +2,6 @@
 
 /**
  * Plantilla de los correos de pedido.
- * Variables: $logo, $titulo, $mensaje, $pedido, $items, $esAdmin, $e, $dinero
- */
-?>
-<?php
-/**
- * Plantilla de los correos de pedido.
  *
  * @var string $logo
  * @var string $titulo
@@ -51,17 +45,40 @@
               <td style="border-bottom:1px solid #eeeeee;">
                 <?= $e($item['cantidad']) ?> × <?= $e($item['nombre_producto']) ?>
                 <?= $e($item['nombre_variante'] ?? '') ?>
+                <?php foreach ((array) json_decode((string) ($item['atributos_variante'] ?? ''), true) as $atributo => $valor): ?>
+                  <?php if (is_scalar($valor)): ?>
+                    <br><small><?= $e($atributo) ?>: <?= $e($valor) ?></small>
+                  <?php endif; ?>
+                <?php endforeach; ?>
               </td>
               <td align="right" style="border-bottom:1px solid #eeeeee;"><?= $dinero($item['subtotal']) ?></td>
             </tr>
           <?php endforeach; ?>
           <tr>
-            <td><strong>Total</strong></td>
-            <td align="right"><strong><?= $dinero($pedido['total']) ?></strong></td>
+            <td>Subtotal</td>
+            <td align="right"><?= $dinero($pedido['subtotal']) ?></td>
+          </tr>
+          <?php if ((float) $pedido['descuento'] > 0): ?>
+            <tr>
+              <td>Descuento</td>
+              <td align="right">-<?= $dinero($pedido['descuento']) ?></td>
+            </tr>
+          <?php endif; ?>
+          <?php if ((int) $pedido['requiere_envio'] === 1): ?>
+            <tr>
+              <td>Domicilio</td>
+              <td align="right">
+                <?= (int) $pedido['envio_por_cotizar'] === 1 ? 'Por cotizar' : $dinero($pedido['costo_envio']) ?>
+              </td>
+            </tr>
+          <?php endif; ?>
+          <tr>
+            <td style="border-top:2px solid #7b3294;"><strong>Total</strong></td>
+            <td align="right" style="border-top:2px solid #7b3294;"><strong><?= $dinero($pedido['total']) ?></strong></td>
           </tr>
         </table>
-        <?php if ((int) $pedido['envio_por_cotizar'] === 1): ?>
-          <p>El costo de envío está por cotizar.</p>
+        <?php if ((int) $pedido['requiere_envio'] === 1 && (int) $pedido['envio_por_cotizar'] === 1): ?>
+          <p>El total todavía no incluye el domicilio. Te confirmaremos su valor.</p>
         <?php endif; ?>
       </td>
     </tr>
