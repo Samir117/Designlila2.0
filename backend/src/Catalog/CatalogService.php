@@ -250,7 +250,7 @@ final class CatalogService
     if (isset($input['parent_id']) && $input['parent_id'] !== '') {
       $parentId = Input::id($input, 'parent_id');
       if ($id === $parentId) {
-        throw new HttpException('Una categoría no puede ser su propia padre.', 422);
+        throw new HttpException('Una categoría no puede ser su propia categoría padre.', 422);
       }
       $parent = Connection::get()->prepare('SELECT id FROM categorias WHERE id = :id AND estado = 1');
       $parent->execute(['id' => $parentId]);
@@ -390,8 +390,17 @@ final class CatalogService
         'inventory_mode' => $existing['modo_inventario'],
         'delivery_type' => $existing['tipo_entrega'],
       ], $input);
-      if ($existing !== null && isset($input['inventory_mode']) && $input['inventory_mode'] !== $existing['modo_inventario']) {
-        throw new HttpException('El modo de inventario no puede ser cambiado después de la creación del producto.', 409);
+      $toVariants = $existing !== null
+        && $existing['modo_inventario'] === 'simple'
+        && ($input['inventory_mode'] ?? null) === 'variantes';
+      if ($existing !== null && !$toVariants && isset($input['inventory_mode']) && $input['inventory_mode'] !== $existing['modo_inventario']) {
+        throw new HttpException('Un producto con variantes no se puede volver a convertir en simple.', 409);
+      }
+      if ($toVariants) {
+        $data['stock'] = 0;
+        if (!isset($input['variants'])) {
+          throw new HttpException('Un producto con variantes necesita al menos una variante.', 422);
+        }
       }
 
       [$categoryId, $categoryIds] = self::resolveCategories($pdo, $input, $existing);
@@ -403,11 +412,11 @@ final class CatalogService
       $price = Input::moneyCents($data, 'price');
       $salePrice = Input::moneyCents($data, 'sale_price', false);
       if ($salePrice !== null && $salePrice >= $price) {
-        throw new HttpException('El precio de oferta debe ser inferior al precio habitual.', 422);
+        throw new HttpException('El precio de oferta debe ser menor que el precio normal.', 422);
       }
       $deliveryType = $data['delivery_type'] ?? 'fisico';
       if (!in_array($deliveryType, ['fisico', 'digital'], true)) {
-        throw new HttpException('Tipo de entrega inválido.', 422);
+        throw new HttpException('Tipo de entrega no válido.', 422);
       }
       if ($existing !== null && $deliveryType !== $existing['tipo_entrega']) {
         $orders = $pdo->prepare(
@@ -415,12 +424,12 @@ final class CatalogService
         );
         $orders->execute(['id' => $id]);
         if ($orders->fetchColumn() !== false) {
-          throw new HttpException('El tipo de entrega no puede ser cambiado después de que el producto haya sido ordenado.', 409);
+          throw new HttpException('El tipo de entrega no se puede cambiar después de que el producto haya sido pedido.', 409);
         }
       }
       $stockControl = Input::boolean($data, 'stock_control', $deliveryType !== 'digital');
       if ($deliveryType === 'digital' && $stockControl) {
-        throw new HttpException('Los productos digitales no pueden controlar el stock.', 422);
+        throw new HttpException('Los productos digitales no pueden controlar stock.', 422);
       }
       $stock = Input::integer($data + ['stock' => 0], 'stock', 0, 4294967295);
       if ($deliveryType === 'digital') {
@@ -432,10 +441,10 @@ final class CatalogService
       $featured = Input::boolean($data, 'featured');
       $mode = $data['inventory_mode'] ?? 'simple';
       if (!in_array($mode, ['simple', 'variantes'], true)) {
-        throw new HttpException('Modo de inventario inválido.', 422);
+        throw new HttpException('Modo de inventario no válido.', 422);
       }
       if ($mode === 'variantes' && $stock !== 0) {
-        throw new HttpException('Los productos variantes no pueden almacenar stock en el producto principal.', 422);
+        throw new HttpException('Los productos con variantes no pueden guardar stock en el producto principal.', 422);
       }
 
       $values = [
@@ -487,8 +496,12 @@ final class CatalogService
         self::replaceProductCategories($pdo, $id, $categoryIds);
       }
 
-      if ($mode === 'simple') {
+      // Al convertir, el stock del producto pasa a 0 y queda registrado el movimiento.
+      if ($mode === 'simple' || $toVariants) {
         $oldStock = $existing === null ? 0 : (int) $existing['stock'];
+        if ($toVariants) {
+          $stock = 0;
+        }
         if ($oldStock !== $stock) {
           self::recordProductStockMovement($pdo, $id, $userId, $oldStock, $stock);
         }
@@ -512,18 +525,18 @@ final class CatalogService
 
       if (isset($input['variants'])) {
         if ($mode !== 'variantes') {
-          throw new HttpException('Solo los productos variantes pueden contener variantes.', 422);
+          throw new HttpException('Solo los productos con variantes pueden incluir variantes.', 422);
         }
         self::saveProductVariants($pdo, $id, $input['variants'], $existing !== null, $userId);
       } elseif ($mode === 'variantes' && $existing === null) {
-        throw new HttpException('Los productos variantes requieren al menos una variante.', 422);
+        throw new HttpException('Un producto con variantes necesita al menos una variante.', 422);
       }
 
       if ($mode === 'variantes') {
         $variantCount = $pdo->prepare('SELECT COUNT(*) FROM producto_variantes WHERE producto_id = :id AND estado = 1');
         $variantCount->execute(['id' => $id]);
         if ((int) $variantCount->fetchColumn() < 1) {
-          throw new HttpException('Los productos variantes requieren al menos una variante activa.', 422);
+          throw new HttpException('Un producto con variantes necesita al menos una variante activa.', 422);
         }
       }
 
@@ -598,7 +611,7 @@ final class CatalogService
   public static function setProductActive(int $id, array $input): array
   {
     if (!array_key_exists('active', $input)) {
-      throw new HttpException('La propiedad active es requerida.', 422);
+      throw new HttpException('El campo active es obligatorio.', 422);
     }
     $active = Input::boolean($input, 'active');
     self::getAdminProduct($id);
@@ -623,7 +636,7 @@ final class CatalogService
     if (array_key_exists('category_ids', $input)) {
       $raw = $input['category_ids'];
       if (!is_array($raw) || !array_is_list($raw) || count($raw) > 50) {
-        throw new HttpException('Las categorías deben ser una lista de IDs.', 422);
+        throw new HttpException('Las categorías deben ser una lista de identificadores.', 422);
       }
     } elseif (array_key_exists('category_id', $input)) {
       $raw = $input['category_id'] === null || $input['category_id'] === '' ? [] : [$input['category_id']];
@@ -826,7 +839,7 @@ final class CatalogService
       if (isset($variant['id'])) {
         $variantId = Input::id($variant, 'id');
         if (!$updating || !in_array($variantId, $existingIds, true) || isset($seenIds[$variantId])) {
-          throw new HttpException('El ID de la variante no pertenece a este producto.', 422);
+          throw new HttpException('El identificador de la variante no pertenece a este producto.', 422);
         }
         $newStock = Input::integer($variant + ['stock' => $existingStocks[$variantId]], 'stock', 0, 4294967295);
         $seenIds[$variantId] = true;
@@ -901,7 +914,7 @@ final class CatalogService
   private static function slug(string $slug): string
   {
     if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $slug)) {
-      throw new HttpException('El slug debe contener letras minúsculas, números y guiones simples.', 422);
+      throw new HttpException('El slug solo puede contener letras minúsculas, números y guiones simples.', 422);
     }
 
     return $slug;
@@ -943,7 +956,7 @@ final class CatalogService
       return $path;
     }
 
-    throw new HttpException('Las rutas de imagen deben ser URLs relativas al sitio o URLs HTTPS de Cloudinary.', 422);
+    throw new HttpException('Las rutas de las imágenes deben ser URL relativas del sitio o URL HTTPS de Cloudinary.', 422);
   }
 
   private static function decimal(mixed $value, string $field, int $scale, bool $nullable): ?string
@@ -956,7 +969,7 @@ final class CatalogService
     }
     $pattern = '/^(0|[1-9][0-9]{0,6})(?:\.([0-9]{1,' . $scale . '}))?$/D';
     if (!preg_match($pattern, (string) $value)) {
-      throw new HttpException("La columna {$field} tiene un formato decimal inválido.", 422);
+      throw new HttpException("El campo {$field} tiene un formato decimal no válido.", 422);
     }
 
     return (string) $value;
@@ -981,7 +994,7 @@ final class CatalogService
     }
     $parsed = filter_var($value, FILTER_VALIDATE_INT);
     if ($parsed === false || $parsed < 1 || $parsed > $max) {
-      throw new HttpException('Valor de paginación inválido.', 422);
+      throw new HttpException('Valor de paginación no válido.', 422);
     }
 
     return $parsed;

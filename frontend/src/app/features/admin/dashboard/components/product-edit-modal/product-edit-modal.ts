@@ -100,6 +100,16 @@ function crearVarianteForm(variant?: ProductoVarianteGuardada): VarianteForm {
   styleUrl: './product-edit-modal.scss',
 })
 export class ProductEditModal {
+  /**
+   *
+   */
+  protected convertirAVariantes(): void {
+    this.detalle.update((actual) =>
+      actual ? { ...actual, modo_inventario: 'variantes' } : actual,
+    );
+    this.addVariant();
+  }
+
   protected toggleCategory(id: string, checked: boolean): void {
     const control = this.form.controls.category_ids;
     control.setValue(

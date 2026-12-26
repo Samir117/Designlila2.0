@@ -112,6 +112,19 @@
     </div>
 
     <div class="product-edit-modal__toggles">
+      @if (detalle()?.modo_inventario === 'simple') {
+      <div>
+        <app-button
+          label="Convertir a producto con variantes"
+          icon="plus"
+          type="button"
+          variant="outline"
+          (click)="convertirAVariantes()"
+        />
+        <p>Al guardar, el stock actual pasará a 0 y deberás repartirlo entre las variantes.</p>
+      </div>
+      }
+
       <app-toggle
         id="edit-product-stock-control"
         label="Controlar stock"
