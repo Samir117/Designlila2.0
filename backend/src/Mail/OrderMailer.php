@@ -92,7 +92,7 @@ final class OrderMailer
     $plantilla = static function (bool $esAdmin) use ($logo, $titulo, $mensaje, $pedido, $items, $e, $dinero): string {
       ob_start();
       try {
-        require dirname(__DIR__, 2) . '/templates/email/pedido.php';
+        require dirname(__DIR__, 2) . '/templates/email/' . ($esAdmin ? 'pedido-admin.php' : 'pedido.php');
         return (string) ob_get_contents();
       } finally {
         ob_end_clean();
