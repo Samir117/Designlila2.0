@@ -23,32 +23,30 @@
           description="Imagenes de referencia · Personalización según el diseño elegido."
         />
       </div>
+      } @if (producto.images.length > 1) {
+      <nav class="producto-galeria__controles" aria-label="Navegar por las imágenes del producto">
+        <button
+          class="producto-galeria__control"
+          type="button"
+          aria-label="Ver imagen anterior"
+          (click)="cambiarImagen(-1)"
+        >
+          <span aria-hidden="true">‹</span>
+        </button>
+        <span class="producto-galeria__contador" aria-live="polite">
+          {{ indiceImagenActual() + 1 }} / {{ producto.images.length }}
+        </span>
+        <button
+          class="producto-galeria__control"
+          type="button"
+          aria-label="Ver imagen siguiente"
+          (click)="cambiarImagen(1)"
+        >
+          <span aria-hidden="true">›</span>
+        </button>
+      </nav>
       }
     </div>
-
-    @if (producto.images.length > 1) {
-    <nav class="producto-galeria__controles" aria-label="Navegar por las imágenes del producto">
-      <button
-        class="producto-galeria__control"
-        type="button"
-        aria-label="Ver imagen anterior"
-        (click)="cambiarImagen(-1)"
-      >
-        <span aria-hidden="true">‹</span>
-      </button>
-      <span class="producto-galeria__contador" aria-live="polite">
-        {{ indiceImagenActual() + 1 }} / {{ producto.images.length }}
-      </span>
-      <button
-        class="producto-galeria__control"
-        type="button"
-        aria-label="Ver imagen siguiente"
-        (click)="cambiarImagen(1)"
-      >
-        <span aria-hidden="true">›</span>
-      </button>
-    </nav>
-    }
   </div>
   <div class="der">
     <app-badge label="Producto {{producto.tipo_entrega}}" variant="lila" />
