@@ -43,22 +43,19 @@
               <p class="carrito-item__detalle">{{ descripcionLinea(linea) }}</p>
               <p class="carrito-item__precio">
                 @if (linea.descuentoPorcentaje) {
-                  <del>{{ linea.precioUnitario | moneda }}</del>
-                  <strong>{{ linea.precioUnitarioFinal | moneda }}</strong>
-                } @else {
-                  {{ linea.precioUnitario | moneda }}
-                }
+                <del>{{ linea.precioUnitario | moneda }}</del>
+                <strong>{{ linea.precioUnitarioFinal | moneda }}</strong>
+                } @else { {{ linea.precioUnitario | moneda }} }
               </p>
               @if (linea.descuentoPorcentaje) {
-                <p class="carrito-item__descuento">
-                  {{ linea.descuentoPorcentaje }}% de descuento · Ahorras
-                  <strong>{{ linea.ahorroTotal | moneda }}</strong>
-                </p>
+              <p class="carrito-item__descuento">
+                Con esta compra · Ahorras
+                <strong>{{ linea.ahorroTotal | moneda }}</strong>
+              </p>
               } @else if (linea.producto.descuentoCantidad; as descuento) {
-                <p class="carrito-item__descuento">
-                  {{ descuento.porcentaje }}% desde {{ descuento.cantidad_minima }} unidades de esta
-                  opción.
-                </p>
+              <p class="carrito-item__descuento">
+                Descuento desde {{ descuento.cantidad_minima }} unidades de esta opción.
+              </p>
               }
               <div class="carrito-item__controles">
                 <div
@@ -124,22 +121,19 @@
               <p class="carrito-item__detalle">{{ descripcionLinea(linea) }}</p>
               <p class="carrito-item__precio">
                 @if (linea.descuentoPorcentaje) {
-                  <del>{{ linea.precioUnitario | moneda }}</del>
-                  <strong>{{ linea.precioUnitarioFinal | moneda }}</strong>
-                } @else {
-                  {{ linea.precioUnitario | moneda }}
-                }
+                <del>{{ linea.precioUnitario | moneda }}</del>
+                <strong>{{ linea.precioUnitarioFinal | moneda }}</strong>
+                } @else { {{ linea.precioUnitario | moneda }} }
               </p>
               @if (linea.descuentoPorcentaje) {
-                <p class="carrito-item__descuento">
-                  {{ linea.descuentoPorcentaje }}% de descuento · Ahorras
-                  <strong>{{ linea.ahorroTotal | moneda }}</strong>
-                </p>
+              <p class="carrito-item__descuento">
+                Con esta compra · Ahorras
+                <strong>{{ linea.ahorroTotal | moneda }}</strong>
+              </p>
               } @else if (linea.producto.descuentoCantidad; as descuento) {
-                <p class="carrito-item__descuento">
-                  {{ descuento.porcentaje }}% desde {{ descuento.cantidad_minima }} unidades de esta
-                  opción.
-                </p>
+              <p class="carrito-item__descuento">
+                Descuento desde {{ descuento.cantidad_minima }} unidades de esta opción.
+              </p>
               }
               <div class="carrito-item__controles">
                 <div
@@ -187,10 +181,10 @@
           <dd>{{ carrito.subtotal() | moneda }}</dd>
         </div>
         @if (carrito.descuentoCantidadTotal() !== '0.00') {
-          <div class="carrito-resumen__ahorro">
-            <dt>Descuento por cantidad</dt>
-            <dd>−{{ carrito.descuentoCantidadTotal() | moneda }}</dd>
-          </div>
+        <div class="carrito-resumen__ahorro">
+          <dt>Descuento por cantidad</dt>
+          <dd>−{{ carrito.descuentoCantidadTotal() | moneda }}</dd>
+        </div>
         }
       </dl>
 

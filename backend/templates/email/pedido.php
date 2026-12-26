@@ -43,8 +43,13 @@
           <?php foreach ($items as $item): ?>
             <tr>
               <td style="border-bottom:1px solid #eeeeee;">
-                <?= $e($item['cantidad']) ?> × <?= $e($item['nombre_producto']) ?>
-                <?= $e($item['nombre_variante'] ?? '') ?>
+                <?php
+                $variante = trim((string) ($item['nombre_variante'] ?? ''));
+                $nombre = $variante !== '' && strcasecmp($variante, 'Opciones') !== 0
+                  ? $variante
+                  : $item['nombre_producto'];
+                ?>
+                <?= $e($item['cantidad']) ?> × <?= $e($nombre) ?>
                 <?php foreach ((array) json_decode((string) ($item['atributos_variante'] ?? ''), true) as $atributo => $valor): ?>
                   <?php if (is_scalar($valor)): ?>
                     <br><small><?= $e($atributo) ?>: <?= $e($valor) ?></small>
