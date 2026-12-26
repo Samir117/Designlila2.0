@@ -124,6 +124,7 @@
     max-width: none;
     padding: 1.5rem 1.25rem 2rem;
     background: var(--color-lilac-wash);
+    text-align: center;
   }
 
   .body {
@@ -136,6 +137,13 @@
   .der,
   .header {
     width: 100%;
+  }
+
+  .titulo {
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 
   .contact {

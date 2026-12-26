@@ -86,11 +86,28 @@
     gap: 2.5rem;
     margin-block-end: 4rem;
   }
+  .productos-header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
 
   .contenedor-pasos {
     gap: 1.5rem;
     margin-block: 3rem;
     padding: 2rem 1.25rem;
+    align-items: center;
+    justify-content: center;
+    display: flex;
+    flex-direction: column;
+    text-align: center;
+  }
+  .paso3 {
+    justify-content: center;
+    align-items: center;
+    display: flex;
+    flex-direction: column;
   }
 
   .contenedor-body {
