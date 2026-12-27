@@ -105,7 +105,18 @@
           >
             −
           </button>
-          <output aria-live="polite">{{ cantidad() }}</output>
+          <input
+            #campo
+            type="number"
+            inputmode="numeric"
+            min="1"
+            [max]="cantidadMaxima()"
+            [value]="cantidad()"
+            aria-label="Cantidad"
+            (change)="fijarCantidad(campo)"
+            (focus)="campo.select()"
+            (keydown.enter)="campo.blur()"
+          />
           <button
             type="button"
             aria-label="Aumentar cantidad"

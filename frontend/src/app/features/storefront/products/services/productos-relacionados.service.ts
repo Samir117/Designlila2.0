@@ -26,7 +26,7 @@ export class ProductosRelacionadosService {
           })
           .pipe(
             map((productos) =>
-              productos.items.filter((producto) => producto.id !== productoId).slice(0, 4),
+              productos.items.filter((producto) => producto.id !== productoId).slice(0, 5),
             ),
           );
       }),

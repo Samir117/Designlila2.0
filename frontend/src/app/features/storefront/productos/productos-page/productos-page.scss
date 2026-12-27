@@ -248,3 +248,18 @@
   gap: 3rem;
   margin-block: 3rem;
 }
+
+.selector-cantidad input {
+  width: 4rem;
+  border: 0;
+  background: transparent;
+  text-align: center;
+  font: inherit;
+  appearance: textfield;
+
+  &::-webkit-inner-spin-button,
+  &::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+}

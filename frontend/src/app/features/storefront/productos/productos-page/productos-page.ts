@@ -67,6 +67,19 @@ import type { MigajaDePan } from '../../../../shared/modelos/migajas-de-pan.mode
   ],
 })
 export class ProductosPage implements OnInit {
+  // El carrito admite máximo 99 unidades por producto
+  protected readonly cantidadMaxima = computed(() => {
+    const stock = this.stockDisponible();
+    return stock === null ? 99 : Math.max(1, Math.min(99, stock));
+  });
+
+  protected fijarCantidad(campo: HTMLInputElement): void {
+    const escrita = Math.floor(Number(campo.value)) || 1;
+    const cantidad = Math.min(this.cantidadMaxima(), Math.max(1, escrita));
+    this.cantidad.set(cantidad);
+    campo.value = String(cantidad); // corrige lo que se ve en el campo
+  }
+
   protected readonly producto = signal<ProductoDetallePublico | null>(null);
   protected readonly mostrarAvisoImagen = computed(
     () => normalizarCategoria(this.producto()?.categoria ?? null) !== 'insumos y materiales',
