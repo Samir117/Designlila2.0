@@ -146,33 +146,40 @@
   }
 }
 
-@media (max-width: 900px) {
-  .related-products__grid {
-    align-items: center;
-    display: grid;
-    grid-template-columns: repeat(1, minmax(0, 1fr));
-    justify-items: center;
-  }
-}
 @media (max-width: 480px) {
   .product-card__content {
     padding: 0.75rem;
   }
+}
+
+// Carrusel en móvil: dos productos a la vez
+@media (max-width: 900px) {
   .related-products__grid {
-    align-items: center;
-    display: grid;
-    grid-template-columns: repeat(1, minmax(0, 1fr));
-    justify-items: center;
+    display: flex;
+    gap: 0.75rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .related-products__grid::-webkit-scrollbar {
+    display: none;
+  }
+
+  .related-products__item {
+    flex: 0 0 calc((100% - 0.75rem) / 2);
+  }
+
+  .related-products__item:nth-child(odd) {
+    scroll-snap-align: start;
+  }
+
+  // Solo el ancho: la tarjeta se ajusta a su mitad de pantalla
+  .product-card {
+    width: 100%;
   }
 }
-@media (max-width: 360px) {
-  .related-products__grid {
-    align-items: center;
-    display: grid;
-    grid-template-columns: repeat(1, minmax(0, 1fr));
-    justify-items: center;
-  }
-}
+
 @media (prefers-reduced-motion: reduce) {
   .product-card__image {
     transition: none;

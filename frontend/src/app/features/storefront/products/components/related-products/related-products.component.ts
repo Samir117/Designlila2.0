@@ -5,9 +5,12 @@ import {
   OnChanges,
   PLATFORM_ID,
   SimpleChanges,
+  ElementRef,
+  afterNextRender,
   inject,
   input,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -23,7 +26,13 @@ import { ProductosRelacionadosService } from '../../services/productos-relaciona
 @Component({
   selector: 'app-related-products',
   standalone: true,
-  imports: [RouterLink, AppButtonComponent, AppErrorMessageComponent, AppSkeletonComponent, MonedaPipe],
+  imports: [
+    RouterLink,
+    AppButtonComponent,
+    AppErrorMessageComponent,
+    AppSkeletonComponent,
+    MonedaPipe,
+  ],
   templateUrl: './related-products.component.html',
   styleUrl: './related-products.component.scss',
 })
@@ -40,6 +49,41 @@ export class RelatedProductsComponent implements OnChanges {
   private readonly destroyRef = inject(DestroyRef);
   private readonly productosRelacionados = inject(ProductosRelacionadosService);
   private readonly mensajeError = inject(MensajeErrorService);
+
+  private readonly carrusel = viewChild<ElementRef<HTMLUListElement>>('carrusel');
+  private ultimaInteraccion = 0;
+
+  constructor() {
+    // Solo se ejecuta en el navegador
+    afterNextRender(() => {
+      const intervalo = setInterval(() => this.avanzar(), 4000);
+      this.destroyRef.onDestroy(() => clearInterval(intervalo));
+    });
+  }
+
+  protected pausar(): void {
+    this.ultimaInteraccion = Date.now();
+  }
+
+  private avanzar(): void {
+    const lista = this.carrusel()?.nativeElement;
+    if (
+      !lista ||
+      document.hidden ||
+      Date.now() - this.ultimaInteraccion < 6000 ||
+      !matchMedia('(max-width: 900px)').matches ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
+
+    const enElFinal = lista.scrollLeft + lista.clientWidth >= lista.scrollWidth - 5;
+    const separacion = parseFloat(getComputedStyle(lista).columnGap) || 0;
+    lista.scrollTo({
+      left: enElFinal ? 0 : lista.scrollLeft + lista.clientWidth + separacion,
+      behavior: 'smooth',
+    });
+  }
 
   ngOnChanges(changes: SimpleChanges): void {
     if ((changes['categoriaId'] || changes['productoId']) && isPlatformBrowser(this.platformId)) {
