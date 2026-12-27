@@ -1,48 +1,48 @@
-:host {
-  display: grid;
-  gap: 0.5rem;
-  font-family: inherit;
-  color: var(--color-ink);
-}
+// :host {
+//   display: grid;
+//   gap: 0.5rem;
+//   font-family: inherit;
+//   color: var(--color-ink);
+// }
 
-label {
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 600;
-}
+// label {
+//   font: inherit;
+//   font-size: 0.875rem;
+//   font-weight: 600;
+// }
 
-.barra {
-  display: flex;
-  gap: 0.5rem;
-}
+// .barra {
+//   display: flex;
+//   gap: 0.5rem;
+// }
 
-button,
-textarea {
-  font-family: inherit;
-  font-size: 0.875rem;
-}
+// button,
+// textarea {
+//   font-family: inherit;
+//   font-size: 0.875rem;
+// }
 
-button {
-  padding: 0.4rem 0.75rem;
-  border: 1px solid var(--color-border);
-  border-radius: 0.5rem;
-  background: var(--color-brand-lilac);
-  color: var(--color-brand-purple);
-  cursor: pointer;
-}
+// button {
+//   padding: 0.4rem 0.75rem;
+//   border: 1px solid var(--color-border);
+//   border-radius: 0.5rem;
+//   background: var(--color-brand-lilac);
+//   color: var(--color-brand-purple);
+//   cursor: pointer;
+// }
 
-textarea {
-  box-sizing: border-box;
-  width: 100%;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--color-border);
-  border-radius: 0.75rem;
-  background: var(--color-surface);
-  color: var(--color-ink);
-  resize: vertical;
-}
+// textarea {
+//   box-sizing: border-box;
+//   width: 100%;
+//   padding: 0.75rem 1rem;
+//   border: 1px solid var(--color-border);
+//   border-radius: 0.75rem;
+//   background: var(--color-surface);
+//   color: var(--color-ink);
+//   resize: vertical;
+// }
 
-textarea:focus-visible {
-  outline: 2px solid var(--color-brand-purple);
-  outline-offset: 1px;
-}
+// textarea:focus-visible {
+//   outline: 2px solid var(--color-brand-purple);
+//   outline-offset: 1px;
+// }
