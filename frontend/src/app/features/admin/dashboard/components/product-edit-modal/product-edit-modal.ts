@@ -33,7 +33,7 @@ import type {
 import { CategoriasService } from '../../services/categorias.service';
 import { ImageUploadComponent } from '../image-upload/image-upload.component';
 import { ProductosService } from '../../services/productos.service';
-
+import { EditorTextoComponent } from '../../../../../shared/components/molecules/editor-texto/editor-texto';
 type VarianteAtributoForm = FormGroup<{
   key: FormControl<string>;
   value: FormControl<string>;
@@ -86,6 +86,7 @@ function crearVarianteForm(variant?: ProductoVarianteGuardada): VarianteForm {
   selector: 'app-product-edit-modal',
   standalone: true,
   imports: [
+    EditorTextoComponent,
     AppModalComponent,
     AppButtonComponent,
     AppInputComponent,

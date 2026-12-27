@@ -1,0 +1,29 @@
+:host {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.barra {
+  display: flex;
+  gap: 0.5rem;
+}
+
+button {
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-brand-lilac);
+  color: var(--color-brand-purple);
+  font: inherit;
+  cursor: pointer;
+}
+
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  font: inherit;
+  resize: vertical;
+}

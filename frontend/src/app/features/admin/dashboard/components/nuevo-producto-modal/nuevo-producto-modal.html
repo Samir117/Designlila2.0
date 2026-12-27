@@ -65,12 +65,10 @@
           placeholder="Resumen para las tarjetas de producto"
           [validationControl]="form.controls.short_description"
         />
-        <app-textarea
-          id="product-description"
+        <app-editor-texto
+          inputId="product-description"
           label="Descripción"
           formControlName="description"
-          placeholder="Describe los detalles del producto"
-          [rows]="4"
         />
       </div>
     </section>

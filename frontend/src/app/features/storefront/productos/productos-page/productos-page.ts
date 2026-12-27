@@ -51,12 +51,13 @@ import { AppAlertService } from '../../../../shared/services/app-alert.service';
 import { RelatedProductsComponent } from '../../products/components/related-products/related-products.component';
 import { MigajasDePanComponent } from '../../../../shared/components/molecules/migajas-de-pan/migajas-de-pan.component';
 import type { MigajaDePan } from '../../../../shared/modelos/migajas-de-pan.models';
-
+import { TextoFormatoComponent } from '../../../../shared/components/molecules/texto-formato/texto-formato';
 @Component({
   selector: 'app-productos-page',
   templateUrl: './productos-page.html',
   styleUrl: './productos-page.scss',
   imports: [
+    TextoFormatoComponent,
     AppPageHeaderComponent,
     MonedaPipe,
     AppBadgeComponent,

@@ -53,7 +53,7 @@
 
     <app-page-header title="{{producto.nombre}}" />
 
-    <app-page-header title="" description="{{producto.descripcion}}" />
+    <app-texto-formato [texto]="producto.descripcion" />
     <div class="precio">
       @if (!varianteSeleccionada() && rangoPrecios(); as rango) {
       <p class="producto-precio">

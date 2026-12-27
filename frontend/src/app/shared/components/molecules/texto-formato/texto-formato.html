@@ -1,0 +1,21 @@
+@for (bloque of bloques(); track $index) { @if (bloque.lista) {
+<ul>
+  @for (linea of bloque.lineas; track $index) {
+  <li>
+    @for (parte of linea; track $index) { @if ($odd) {
+    <strong>{{ parte }}</strong>
+    } @else {
+    <span>{{ parte }}</span>
+    } }
+  </li>
+  }
+</ul>
+} @else {
+<p>
+  @for (parte of bloque.lineas[0]; track $index) { @if ($odd) {
+  <strong>{{ parte }}</strong>
+  } @else {
+  <span>{{ parte }}</span>
+  } }
+</p>
+} }

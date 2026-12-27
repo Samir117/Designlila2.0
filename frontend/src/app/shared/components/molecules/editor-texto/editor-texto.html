@@ -1,0 +1,16 @@
+<label [for]="inputId()">{{ label() }}</label>
+
+<div class="barra">
+  <button type="button" [disabled]="deshabilitado()" (click)="negrita(area)"><b>Negrita</b></button>
+  <button type="button" [disabled]="deshabilitado()" (click)="vinetas(area)">• Viñetas</button>
+</div>
+
+<textarea
+  #area
+  rows="6"
+  [id]="inputId()"
+  [value]="valor()"
+  [disabled]="deshabilitado()"
+  (input)="cambiar(area.value)"
+  (blur)="tocado()"
+></textarea>
