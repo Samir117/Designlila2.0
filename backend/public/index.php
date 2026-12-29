@@ -21,6 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $requestPath === '/docs/openapi.json
 
 use DesignLila\Config\Env;
 use DesignLila\Database\Connection;
+use DesignLila\Database\UniqueConstraintConflict;
 use DesignLila\Blog\BlogService;
 use DesignLila\Catalog\CatalogService;
 use DesignLila\Http\ApiRoutes;
@@ -177,6 +178,10 @@ try {
 } catch (PDOException $exception) {
     error_log((string) $exception);
     if ((string) $exception->getCode() === '23000') {
+        $conflictMessage = UniqueConstraintConflict::message(Connection::get(), $exception);
+        if ($conflictMessage !== null) {
+            JsonResponse::error($conflictMessage, 409);
+        }
         JsonResponse::error('The requested change conflicts with existing data.', 409);
     }
     JsonResponse::error('Database operation failed.', 500);

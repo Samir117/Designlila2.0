@@ -140,7 +140,7 @@ Todas las respuestas JSON siguen este formato:
 { "success": true, "data": {} }
 ```
 
-Los errores usan `success: false` y `error.message`; algunas respuestas incluyen `error.details`. Se usan códigos HTTP como 401 (sesión), 403 (CSRF/permisos), 404, 409 (conflicto de estado o datos), 422 (validación) y 503 (servicio temporalmente no disponible). Los montos se envían y devuelven como cadenas decimales para evitar errores de precisión.
+Los errores usan `success: false` y `error.message`; algunas respuestas incluyen `error.details`. Los conflictos por valores duplicados identifican en `error.message` el campo o combinación de campos que ya existe. Se usan códigos HTTP como 401 (sesión), 403 (CSRF/permisos), 404, 409 (conflicto de estado o datos), 422 (validación) y 503 (servicio temporalmente no disponible). Los montos se envían y devuelven como cadenas decimales para evitar errores de precisión.
 
 La tienda y el API deben compartir origen en producción. Las sesiones administrativas usan cookie `HttpOnly`, `SameSite=Strict` y Secure en HTTPS; no se habilita CORS abierto.
 
