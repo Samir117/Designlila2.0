@@ -42,6 +42,11 @@ describe('CategoryGridComponent', () => {
 
     expect(element.querySelector('img')?.getAttribute('src')).toBe(categoria.imagen);
     expect(element.querySelector('h3')?.textContent).toContain(categoria.nombre);
+    expect(
+      element
+        .querySelector('.category-grid__list')
+        ?.classList.contains('category-grid__list--moving'),
+    ).toBe(false);
     expect(element.querySelector('.category-card__link')?.getAttribute('href')).toBe(
       `/categorias/${categoria.slug}`,
     );
@@ -50,20 +55,28 @@ describe('CategoryGridComponent', () => {
     );
   });
 
-  it('repite las categorías disponibles hasta completar los espacios visibles', () => {
+  it('desplaza una sola fila y clona sus tarjetas para un ciclo continuo', () => {
     const categorias = [categoria, { ...categoria, id: 2, nombre: 'Cuadernos', slug: 'cuadernos' }];
     categoriasPublicas.listarActivas.mockReturnValueOnce(of(categorias));
     fixture = TestBed.createComponent(CategoryGridComponent);
     fixture.detectChanges();
 
-    const elementos = fixture.nativeElement.querySelectorAll('.category-card__link');
+    const list = fixture.nativeElement.querySelector(
+      '.category-grid__list--carousel',
+    ) as HTMLUListElement;
+    const elementos = Array.from(
+      fixture.nativeElement.querySelectorAll('.category-card__link'),
+    ) as HTMLAnchorElement[];
 
-    expect(elementos).toHaveLength(6);
+    expect(list.classList.contains('category-grid__list--moving')).toBe(true);
+    expect(elementos).toHaveLength(4);
     expect(
-      Array.from(elementos, (elemento: Element) =>
+      elementos.map((elemento) =>
         elemento.querySelector('.category-card__title')?.textContent?.trim(),
       ),
-    ).toEqual(['Agendas', 'Cuadernos', 'Agendas', 'Cuadernos', 'Agendas', 'Cuadernos']);
+    ).toEqual(['Agendas', 'Cuadernos', 'Agendas', 'Cuadernos']);
+    expect(elementos[2].tabIndex).toBe(-1);
+    expect(elementos[2].closest('li')?.getAttribute('aria-hidden')).toBe('true');
   });
 
   it('muestra únicamente las subcategorías del padre sin repetir tarjetas', () => {

@@ -35,20 +35,26 @@
     </p>
   } @else {
     <div class="category-grid__viewport" [class.category-grid__viewport--static]="!carousel()">
-      <ul class="category-grid__list" [class.category-grid__list--carousel]="carousel()">
-        @for (categoria of categoriasVisibles(); track $index) {
-          <li>
+      <ul
+        class="category-grid__list"
+        [class.category-grid__list--carousel]="carousel()"
+        [class.category-grid__list--moving]="animarCarrusel()"
+        [style.--category-carousel-duration]="duracionCarrusel()"
+      >
+        @for (item of elementosCarrusel(); track item.clave) {
+          <li [attr.aria-hidden]="item.clon ? 'true' : null">
             <a
               class="category-card__link"
-              [routerLink]="['/categorias', categoria.slug]"
-              [attr.aria-label]="'Ver categoría ' + categoria.nombre"
+              [routerLink]="['/categorias', item.categoria.slug]"
+              [attr.aria-label]="'Ver categoría ' + item.categoria.nombre"
+              [attr.tabindex]="item.clon ? -1 : null"
             >
               <article class="category-card">
-                @if (categoria.imagen) {
+                @if (item.categoria.imagen) {
                   <img
                     class="category-card__image"
-                    [src]="categoria.imagen"
-                    [alt]="'Imagen de ' + categoria.nombre"
+                    [src]="item.categoria.imagen"
+                    [alt]="'Imagen de ' + item.categoria.nombre"
                     loading="lazy"
                     decoding="async"
                   />
@@ -59,10 +65,10 @@
                   ></div>
                 }
 
-                <h3 class="category-card__title">{{ categoria.nombre }}</h3>
+                <h3 class="category-card__title">{{ item.categoria.nombre }}</h3>
 
-                @if (categoria.descripcion) {
-                  <p class="category-card__description">{{ categoria.descripcion }}</p>
+                @if (item.categoria.descripcion) {
+                  <p class="category-card__description">{{ item.categoria.descripcion }}</p>
                 }
               </article>
             </a>
