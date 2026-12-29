@@ -16,7 +16,10 @@ import {
 import { MensajeErrorService } from '../../../../core/api/mensaje-error.service';
 import { AppButtonComponent } from '../../../../shared/components/atoms/app-button/app-button.component';
 import { AppInputComponent } from '../../../../shared/components/atoms/app-input/app-input.component';
-import { AppSelectComponent, type AppSelectOption } from '../../../../shared/components/atoms/app-select/app-select.component';
+import {
+  AppSelectComponent,
+  type AppSelectOption,
+} from '../../../../shared/components/atoms/app-select/app-select.component';
 import { AppCardComponent } from '../../../../shared/components/molecules/app-card/app-card.component';
 import { AppErrorMessageComponent } from '../../../../shared/components/molecules/app-error-message/app-error-message.component';
 import { AppPaginationComponent } from '../../../../shared/components/molecules/app-pagination/app-pagination.component';
@@ -82,8 +85,7 @@ export class DescuentosCantidadComponent implements OnInit {
   protected readonly cargandoTabla = signal(false);
   protected readonly paginaTabla = signal(1);
   protected readonly totalProductosConDescuento = signal(0);
-  protected readonly totalPaginasTabla = () =>
-    Math.ceil(this.totalProductosConDescuento() / 10);
+  protected readonly totalPaginasTabla = () => Math.ceil(this.totalProductosConDescuento() / 10);
   protected readonly columnasTabla = ['Producto', 'SKU', 'Unidades mínimas', 'Descuento'];
 
   private readonly destroyRef = inject(DestroyRef);
@@ -114,6 +116,12 @@ export class DescuentosCantidadComponent implements OnInit {
       this.percentageControl.invalid ||
       this.minimumQuantityControl.invalid
     ) {
+      return;
+    }
+    if (producto.precio_por_cantidad?.length) {
+      this.error.set(
+        'Este producto ya tiene precios por cantidad aplicados. Desactívalos en el módulo Precios por cantidad para configurar un descuento por porcentaje.',
+      );
       return;
     }
 
@@ -244,7 +252,7 @@ export class DescuentosCantidadComponent implements OnInit {
         this.opcionesProductos.set(
           response.items.map((producto) => ({
             value: String(producto.id),
-            label: `${producto.nombre} · ${producto.sku}${producto.descuento_cantidad ? ` · ${producto.descuento_cantidad.porcentaje}% activo` : ''}`,
+            label: `${producto.nombre} · ${producto.sku}${producto.descuento_cantidad ? ` · ${producto.descuento_cantidad.porcentaje}% activo` : ''}${producto.precio_por_cantidad?.length ? ' · precio por cantidad activo' : ''}`,
           })),
         );
         const selectedId = this.productControl.value;

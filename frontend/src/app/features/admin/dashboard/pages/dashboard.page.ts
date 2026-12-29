@@ -18,12 +18,14 @@ import { HomeBannerManagementComponent } from '../components/home-banner-managem
 import { CategoriaManagement } from '../components/categoria-management/categoria-management';
 import { GestionarUsuarios } from '../components/gestionar-usuarios/gestionar-usuarios';
 import { DescuentosCantidadComponent } from '../../quantity-discounts/components/descuentos-cantidad.component';
+import { PreciosCantidadComponent } from '../../quantity-price-tiers/components/precios-cantidad.component';
 
 type AdminSection =
   | 'dashboard'
   | 'usuarios'
   | 'productos'
   | 'descuentos'
+  | 'precios_por_cantidad'
   | 'blogs'
   | 'pedidos'
   | 'digitales'
@@ -50,6 +52,7 @@ type AdminSection =
     CategoriaManagement,
     GestionarUsuarios,
     DescuentosCantidadComponent,
+    PreciosCantidadComponent,
   ],
   templateUrl: './dashboard.page.html',
   styleUrl: './dashboard.page.scss',
@@ -76,6 +79,7 @@ export class DashboardPage {
       case 'digitales':
         return this.hasPermission('productos.ver');
       case 'descuentos':
+      case 'precios_por_cantidad':
         return this.hasPermission('productos.editar');
       case 'blogs':
         return this.hasPermission('blog.gestionar');

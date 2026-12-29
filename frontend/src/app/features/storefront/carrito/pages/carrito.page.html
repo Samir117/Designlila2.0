@@ -42,12 +42,18 @@
               </a>
               <p class="carrito-item__detalle">{{ descripcionLinea(linea) }}</p>
               <p class="carrito-item__precio">
-                @if (linea.descuentoPorcentaje) {
+                @if (linea.descuentoPorcentaje || linea.precioPorCantidadAplicado) {
+                @if (linea.mostrarPrecioBase) {
                 <del>{{ linea.precioUnitario | moneda }}</del>
+                }
                 <strong>{{ linea.precioUnitarioFinal | moneda }}</strong>
-                } @else { {{ linea.precioUnitario | moneda }} }
+                } @else { {{ linea.precioUnitarioFinal | moneda }} }
               </p>
-              @if (linea.descuentoPorcentaje) {
+              @if (linea.precioPorCantidadAplicado) {
+              <p class="carrito-item__descuento">
+                Precio por unidad aplicado según el tramo de cantidad.
+              </p>
+              } @else if (linea.descuentoPorcentaje) {
               <p class="carrito-item__descuento">
                 Con esta compra · Ahorras
                 <strong>{{ linea.ahorroTotal | moneda }}</strong>
@@ -121,12 +127,18 @@
               </a>
               <p class="carrito-item__detalle">{{ descripcionLinea(linea) }}</p>
               <p class="carrito-item__precio">
-                @if (linea.descuentoPorcentaje) {
+                @if (linea.descuentoPorcentaje || linea.precioPorCantidadAplicado) {
+                @if (linea.mostrarPrecioBase) {
                 <del>{{ linea.precioUnitario | moneda }}</del>
+                }
                 <strong>{{ linea.precioUnitarioFinal | moneda }}</strong>
-                } @else { {{ linea.precioUnitario | moneda }} }
+                } @else { {{ linea.precioUnitarioFinal | moneda }} }
               </p>
-              @if (linea.descuentoPorcentaje) {
+              @if (linea.precioPorCantidadAplicado) {
+              <p class="carrito-item__descuento">
+                Precio por unidad aplicado según el tramo de cantidad.
+              </p>
+              } @else if (linea.descuentoPorcentaje) {
               <p class="carrito-item__descuento">
                 Con esta compra · Ahorras
                 <strong>{{ linea.ahorroTotal | moneda }}</strong>

@@ -110,6 +110,26 @@ describe('ProductosPage', () => {
     expect(fixture.nativeElement.textContent).toContain('Ahorras');
   });
 
+  it('actualiza el precio mostrado al alcanzar el tramo por cantidad', () => {
+    producto.precio_por_cantidad = [
+      { cantidad_desde: 1, cantidad_hasta: 2, precio_unitario: '10000.00' },
+      { cantidad_desde: 3, cantidad_hasta: null, precio_unitario: '8000.00' },
+    ];
+    parametrosRuta.next(convertToParamMap({ slug: 'producto-con-precios-por-cantidad' }));
+    fixture.detectChanges();
+
+    const aumentar = fixture.nativeElement.querySelector(
+      '[aria-label="Aumentar cantidad"]',
+    ) as HTMLButtonElement;
+    aumentar.click();
+    aumentar.click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.precio span')?.textContent).toContain('8.000');
+    expect(fixture.nativeElement.textContent).toContain('3 o más unidades');
+    expect(fixture.nativeElement.textContent).toContain('8.000 c/u');
+  });
+
   it('incluye Product con precio y disponibilidad en JSON-LD', () => {
     const schemaScript = document.getElementById('page-structured-data');
     const schema = JSON.parse(schemaScript?.textContent ?? '{}');

@@ -1,0 +1,213 @@
+<section class="quantity-prices">
+  <app-card>
+    <app-page-header
+      title="Precios por cantidad"
+      description="Configura el precio unitario que se aplica a todas las unidades de cada tramo."
+    />
+    <div class="quantity-prices__search">
+      <app-input
+        id="tier-product-search"
+        label="Buscar producto"
+        placeholder="Nombre o SKU"
+        icon="search"
+        [formControl]="searchControl"
+      />
+      <app-select
+        id="tier-product"
+        label="Producto"
+        placeholder="Selecciona un producto"
+        [options]="opcionesProductos()"
+        [formControl]="productControl"
+        [required]="true"
+        [disabled]="cargando()"
+      />
+    </div>
+    @if (submitted() && productControl.invalid) {
+      <p class="quantity-prices__field-error" role="alert">Selecciona un producto.</p>
+    }
+
+    @if (cargando()) {
+      <p class="quantity-prices__status" role="status">Cargando productos…</p>
+    }
+    @if (error()) {
+      <app-error-message [message]="error()!" />
+    }
+    @if (!cargando() && productos().length === 0 && !error()) {
+      <p class="quantity-prices__status">
+        No se encontraron productos. Prueba con otro nombre o SKU.
+      </p>
+    }
+
+    @if (productoSeleccionado(); as producto) {
+      <div class="quantity-prices__selected">
+        <div>
+          <p class="quantity-prices__eyebrow">{{ producto.sku }}</p>
+          <h2>{{ producto.nombre }}</h2>
+        </div>
+        <p class="quantity-prices__current-price">
+          Precio actual:
+          <strong>{{ precioActual(producto) | moneda }}</strong>
+        </p>
+      </div>
+
+      @if (producto.descuento_cantidad) {
+        <div class="quantity-prices__conflict" role="alert">
+          <strong>Este producto ya tiene un descuento por porcentaje aplicado.</strong>
+          Desactívalo en
+          <b>Descuentos por cantidad</b>
+          para configurar estos precios. Los dos tipos de regla no pueden estar activos a la vez.
+        </div>
+      }
+
+      <form
+        class="quantity-prices__form"
+        [formGroup]="form"
+        (submit)="$event.preventDefault(); guardar()"
+        novalidate
+      >
+        <div class="quantity-prices__form-heading">
+          <div>
+            <h3>Tramos de precio unitario</h3>
+            <p>Empieza en 1 unidad, mantén los tramos consecutivos y deja el último Hasta vacío.</p>
+          </div>
+        </div>
+
+        <div class="quantity-prices__tiers" formArrayName="tramos">
+          @for (tramo of tramos.controls; track $index; let index = $index) {
+            <div class="quantity-prices__tier" [formGroupName]="index">
+              <p class="quantity-prices__from">
+                Desde
+                <strong>{{ desde(index) ?? '—' }}</strong>
+                unidades
+              </p>
+              <app-input
+                [id]="'tier-quantity-to-' + index"
+                label="Hasta unidades"
+                type="number"
+                min="1"
+                max="999"
+                step="1"
+                hint="Vacío significa sin límite; solo para el último tramo."
+                formControlName="hasta"
+                [validationControl]="tramo.controls.hasta"
+                [submitted]="submitted()"
+              />
+              <app-input
+                [id]="'tier-unit-price-' + index"
+                label="Precio por unidad"
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder="Ej. 2500"
+                formControlName="precio"
+                [validationControl]="tramo.controls.precio"
+                [submitted]="submitted()"
+                [required]="true"
+              />
+              <app-button
+                label=""
+                variant="soft"
+                [iconOnly]="true"
+                icon="trash-2"
+                [ariaLabel]="'Quitar tramo ' + (index + 1)"
+                type="button"
+                [disabled]="tramos.length <= 1"
+                (click)="quitarTramo(index)"
+              />
+            </div>
+          }
+        </div>
+        @if (validacionTramos()) {
+          <p class="quantity-prices__field-error" role="alert">{{ validacionTramos() }}</p>
+        }
+
+        <div class="quantity-prices__actions">
+          <app-button
+            label="Agregar tramo"
+            icon="plus"
+            type="button"
+            variant="outline"
+            [disabled]="!puedeAgregarTramo()"
+            (click)="agregarTramo()"
+          />
+          <app-button
+            type="submit"
+            [label]="guardando() ? 'Guardando…' : 'Guardar precios'"
+            [loading]="guardando()"
+            [disabled]="guardando() || cargando() || !!producto.descuento_cantidad"
+          />
+          @if (producto.precio_por_cantidad.length > 0) {
+            <app-button
+              type="button"
+              variant="soft"
+              [label]="quitando() ? 'Quitando…' : 'Quitar precios por cantidad'"
+              [loading]="quitando()"
+              [disabled]="quitando() || guardando()"
+              (click)="quitarReglas()"
+            />
+          }
+        </div>
+      </form>
+    }
+  </app-card>
+
+  <app-card>
+    <div class="quantity-prices__table-heading">
+      <div>
+        <h2>Productos con precios por cantidad</h2>
+        <p>Reglas activas: {{ totalProductosConReglas() }}</p>
+      </div>
+    </div>
+    @if (cargandoTabla()) {
+      <p class="quantity-prices__status" role="status">Cargando reglas…</p>
+    }
+    @if (errorTabla()) {
+      <app-error-message [message]="errorTabla()!" />
+    }
+    <div class="quantity-prices__table-scroll">
+      <app-table [columns]="columnasTabla">
+        @if (!cargandoTabla() && !errorTabla() && productosConReglas().length === 0) {
+          <tr>
+            <td [attr.colspan]="columnasTabla.length">
+              <span role="status">Aún no hay productos con precios por cantidad.</span>
+            </td>
+          </tr>
+        }
+        @for (producto of productosConReglas(); track producto.id) {
+          <tr>
+            <td>{{ producto.nombre }}</td>
+            <td>{{ producto.sku }}</td>
+            <td>
+              <ul class="quantity-prices__table-tiers">
+                @for (tramo of producto.precio_por_cantidad; track tramo.cantidad_desde) {
+                  <li>
+                    @if (tramo.cantidad_hasta === null) {
+                      <span>{{ tramo.cantidad_desde }} o más</span>
+                    } @else {
+                      <span>{{ tramo.cantidad_desde }}–{{ tramo.cantidad_hasta }}</span>
+                    }
+                    <strong>{{ tramo.precio_unitario | moneda }} c/u</strong>
+                  </li>
+                }
+              </ul>
+            </td>
+          </tr>
+        }
+      </app-table>
+    </div>
+    @if (totalPaginasTabla() > 1) {
+      <nav
+        class="quantity-prices__pagination"
+        aria-label="Paginación de productos con precios por cantidad"
+      >
+        <app-pagination
+          [currentPage]="paginaTabla()"
+          [totalPages]="totalPaginasTabla()"
+          ariaLabel="Paginación de productos con precios por cantidad"
+          (pageChange)="cambiarPaginaTabla($event)"
+        />
+        <span>Página {{ paginaTabla() }} de {{ totalPaginasTabla() }}</span>
+      </nav>
+    }
+  </app-card>
+</section>

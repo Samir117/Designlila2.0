@@ -31,6 +31,18 @@ final class QuantityDiscountService
         $pdo->beginTransaction();
         try {
             self::lockProduct($pdo, $productId);
+            $tierQuery = $pdo->prepare(
+                'SELECT 1 FROM producto_precios_cantidad
+                 WHERE producto_id = :product_id LIMIT 1 FOR UPDATE'
+            );
+            $tierQuery->execute(['product_id' => $productId]);
+            if ($tierQuery->fetchColumn() !== false) {
+                throw new HttpException(
+                    'Este producto ya tiene precios por cantidad aplicados. Desactívalos en el módulo Precios por cantidad para configurar un descuento por porcentaje.',
+                    409,
+                );
+            }
+
             $statement = $pdo->prepare(
                 'INSERT INTO producto_descuentos_cantidad (producto_id, porcentaje, cantidad_minima)
                  VALUES (:product_id, :percentage, :minimum_quantity)

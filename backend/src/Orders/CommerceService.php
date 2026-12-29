@@ -98,6 +98,16 @@ final class CommerceService
             $discountCents = 0;
             $snapshots = [];
             $quantityDiscounts = [];
+            $quantityPriceTiers = [];
+            $quantitiesByVariant = [];
+            foreach ($normalizedItems as $normalizedItem) {
+                if ($normalizedItem['type'] !== 'catalog') {
+                    continue;
+                }
+                $quantityKey = $normalizedItem['product_id'] . ':' . ($normalizedItem['variant_id'] ?? 0);
+                $quantitiesByVariant[$quantityKey] =
+                    ($quantitiesByVariant[$quantityKey] ?? 0) + $normalizedItem['quantity'];
+            }
 
             foreach ($normalizedItems as $item) {
                 if ($item['type'] === 'custom') {
@@ -147,6 +157,21 @@ final class CommerceService
                     $discountQuery->execute(['product_id' => $productId]);
                     $discount = $discountQuery->fetch();
                     $quantityDiscounts[$productId] = is_array($discount) ? $discount : null;
+
+                    $tierQuery = $pdo->prepare(
+                        'SELECT cantidad_desde, cantidad_hasta, precio_unitario
+                         FROM producto_precios_cantidad
+                         WHERE producto_id = :product_id
+                         ORDER BY cantidad_desde FOR UPDATE'
+                    );
+                    $tierQuery->execute(['product_id' => $productId]);
+                    $quantityPriceTiers[$productId] = $tierQuery->fetchAll();
+                    if ($quantityDiscounts[$productId] !== null && $quantityPriceTiers[$productId] !== []) {
+                        throw new HttpException(
+                            'Este producto tiene reglas de precio y descuento por cantidad incompatibles. Contacta a la tienda.',
+                            409,
+                        );
+                    }
                 }
 
                 $variant = null;
@@ -179,6 +204,13 @@ final class CommerceService
                     throw new HttpException('A variant was provided for a simple product.', 422);
                 }
 
+                $quantityKey = $productId . ':' . ($variant === null ? 0 : (int) $variant['id']);
+                $quantity = $quantitiesByVariant[$quantityKey] ?? $item['quantity'];
+                $tierPrice = self::quantityTierPrice($quantityPriceTiers[$productId], $quantity);
+                if ($tierPrice !== null) {
+                    $unitCents = Input::centsFromDatabase($tierPrice);
+                }
+
                 if ($product['tipo_entrega'] === 'digital') {
                     $filesQuery = $pdo->prepare(
                         'SELECT 1 FROM producto_archivos_digitales
@@ -208,6 +240,8 @@ final class CommerceService
                 $subtotalCents += $lineCents;
                 $quantityDiscount = $quantityDiscounts[$productId];
                 if (
+                    $tierPrice === null
+                    &&
                     is_array($quantityDiscount)
                     && $item['quantity'] >= (int) $quantityDiscount['cantidad_minima']
                 ) {
@@ -1303,11 +1337,11 @@ final class CommerceService
             if (isset($item['variant_id']) && $item['variant_id'] !== '') {
                 $variantId = Input::id($item, 'variant_id');
             }
-            $quantity = Input::integer($item, 'quantity', 1, 99);
+            $quantity = Input::integer($item, 'quantity', 1, 999);
             $key = $productId . ':' . ($variantId ?? 0);
             if (isset($catalogItems[$key])) {
                 $catalogItems[$key]['quantity'] += $quantity;
-                if ($catalogItems[$key]['quantity'] > 99) {
+                if ($catalogItems[$key]['quantity'] > 999) {
                     throw new HttpException('Combined item quantity exceeds the allowed limit.', 422);
                 }
             } else {
@@ -1326,6 +1360,21 @@ final class CommerceService
         );
 
         return [...array_values($catalogItems), ...$customItems];
+    }
+
+    /** @param list<array<string, mixed>> $tiers */
+    private static function quantityTierPrice(array $tiers, int $quantity): ?string
+    {
+        foreach ($tiers as $tier) {
+            if (
+                $quantity >= (int) $tier['cantidad_desde']
+                && ($tier['cantidad_hasta'] === null || $quantity <= (int) $tier['cantidad_hasta'])
+            ) {
+                return (string) $tier['precio_unitario'];
+            }
+        }
+
+        return null;
     }
 
     private static function productPriceCents(array $product): int

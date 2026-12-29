@@ -598,6 +598,7 @@
         ],
         "summary": "Consultar un producto por slug",
         "operationId": "getPublicProduct",
+        "description": "Incluye descuento_cantidad o precio_por_cantidad cuando están configurados; estas reglas no pueden coexistir. Los rangos de precios aplican por variante de forma independiente.",
         "parameters": [
           {
             "name": "slug",
@@ -1411,6 +1412,182 @@
         "responses": {
           "200": {
             "description": "Descuento eliminado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/DeletedData"
+                        }
+                      },
+                      "required": [
+                        "data"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/quantity-price-tiers": {
+      "get": {
+        "tags": [
+          "Administración · Catálogo"
+        ],
+        "summary": "Listar productos para configurar precios por cantidad",
+        "operationId": "listProductsForQuantityPriceTiers",
+        "description": "Permiso requerido: productos.editar. Incluye productos físicos y digitales, activos e inactivos. Usa tiered_only=1 para obtener únicamente productos con tramos.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PerPage"
+          },
+          {
+            "$ref": "#/components/parameters/Search"
+          },
+          {
+            "name": "tiered_only",
+            "in": "query",
+            "description": "Con valor 1, devuelve únicamente productos que tienen precios por cantidad.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Solicitud exitosa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/AdminProductListData"
+                        }
+                      },
+                      "required": [
+                        "data"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/products/{id}/quantity-price-tiers": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "put": {
+        "tags": [
+          "Administración · Catálogo"
+        ],
+        "summary": "Guardar precios por cantidad de un producto",
+        "operationId": "saveProductQuantityPriceTiers",
+        "description": "Permiso requerido: productos.editar. Los rangos son consecutivos desde 1, el último queda abierto y el máximo por producto/variante es 999. No coexiste con un descuento porcentual.",
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuantityPriceTiersInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Precios guardados.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/UpdatedData"
+                        }
+                      },
+                      "required": [
+                        "data"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Administración · Catálogo"
+        ],
+        "summary": "Quitar precios por cantidad de un producto",
+        "operationId": "deleteProductQuantityPriceTiers",
+        "description": "Permiso requerido: productos.editar. La operación es idempotente.",
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Precios eliminados.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4478,7 +4655,8 @@
           "quantity": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 99
+            "maximum": 999,
+            "description": "Cantidad por producto/variante; líneas repetidas de la misma opción se suman hasta 999."
           }
         }
       },
@@ -4757,7 +4935,8 @@
           "quantity": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 99
+            "maximum": 99,
+            "description": "Límite de unidades para una línea personalizada de pedido manual."
           },
           "delivery_type": {
             "type": "string",
@@ -5613,6 +5792,75 @@
           "minimum_quantity"
         ]
       },
+      "QuantityPriceTier": {
+        "type": "object",
+        "properties": {
+          "cantidad_desde": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999
+          },
+          "cantidad_hasta": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 999,
+            "description": "Límite inclusivo; null indica que el tramo no tiene límite superior."
+          },
+          "precio_unitario": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,9})(\\.[0-9]{1,2})?$"
+          }
+        },
+        "required": [
+          "cantidad_desde",
+          "cantidad_hasta",
+          "precio_unitario"
+        ]
+      },
+      "QuantityPriceTiersInput": {
+        "type": "object",
+        "properties": {
+          "tiers": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "description": "Rangos consecutivos que comienzan en 1 y terminan con quantity_to null.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "quantity_from": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 999
+                },
+                "quantity_to": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1,
+                  "maximum": 999
+                },
+                "unit_price": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,9})(\\.[0-9]{1,2})?$"
+                }
+              },
+              "required": [
+                "quantity_from",
+                "quantity_to",
+                "unit_price"
+              ]
+            }
+          }
+        },
+        "required": [
+          "tiers"
+        ]
+      },
       "PublicProduct": {
         "type": "object",
         "properties": {
@@ -5677,6 +5925,12 @@
               }
             ]
           },
+          "precio_por_cantidad": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuantityPriceTier"
+            }
+          },
           "controlar_stock": {
             "type": "integer"
           },
@@ -5739,7 +5993,8 @@
           "modo_inventario",
           "tipo_entrega",
           "in_stock",
-          "descuento_cantidad"
+          "descuento_cantidad",
+          "precio_por_cantidad"
         ]
       },
       "AdminProduct": {
@@ -5799,6 +6054,12 @@
                 "type": "null"
               }
             ]
+          },
+          "precio_por_cantidad": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuantityPriceTier"
+            }
           },
           "controlar_stock": {
             "type": "integer"
@@ -5870,7 +6131,8 @@
           "destacado",
           "modo_inventario",
           "tipo_entrega",
-          "descuento_cantidad"
+          "descuento_cantidad",
+          "precio_por_cantidad"
         ]
       },
       "PublicProductListData": {
@@ -5967,6 +6229,12 @@
               }
             ]
           },
+          "precio_por_cantidad": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuantityPriceTier"
+            }
+          },
           "controlar_stock": {
             "type": "integer"
           },
@@ -6044,6 +6312,7 @@
           "stock",
           "in_stock",
           "descuento_cantidad",
+          "precio_por_cantidad",
           "images",
           "variants",
           "categoria_ids"
@@ -6102,6 +6371,22 @@
               "string",
               "null"
             ]
+          },
+          "descuento_cantidad": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuantityDiscount"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "precio_por_cantidad": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuantityPriceTier"
+            }
           },
           "stock": {
             "type": "integer"
@@ -6188,6 +6473,8 @@
           "destacado",
           "modo_inventario",
           "tipo_entrega",
+          "descuento_cantidad",
+          "precio_por_cantidad",
           "images",
           "variants",
           "digital_files",

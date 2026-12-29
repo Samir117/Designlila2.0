@@ -1,3 +1,18 @@
+import type { TramoPrecioCantidad } from '../modelos/precio-cantidad.models';
+
+export function buscarTramoPrecioCantidad(
+  tramos: readonly TramoPrecioCantidad[] | null | undefined,
+  cantidad: number,
+): TramoPrecioCantidad | null {
+  return (
+    tramos?.find(
+      (tramo) =>
+        cantidad >= tramo.cantidad_desde &&
+        (tramo.cantidad_hasta === null || cantidad <= tramo.cantidad_hasta),
+    ) ?? null
+  );
+}
+
 export function calcularPrecioConDescuento(precio: string, porcentaje: string): string {
   const precioCents = centavos(precio);
   const porcentajeBasisPoints = porcentajeEnPuntosBase(porcentaje);

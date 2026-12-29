@@ -11,6 +11,7 @@ use DesignLila\Blog\BlogService;
 use DesignLila\Catalog\CatalogService;
 use DesignLila\Catalog\DigitalFileService;
 use DesignLila\Catalog\QuantityDiscountService;
+use DesignLila\Catalog\QuantityPricingService;
 use DesignLila\Media\ImageStorageService;
 use DesignLila\Orders\CommerceService;
 use DesignLila\Orders\DigitalDownloadsService;
@@ -164,6 +165,23 @@ final class ApiRoutes
     $router->get('/api/v1/admin/quantity-discounts', static function () use ($authorize): never {
       $authorize('productos.editar');
       JsonResponse::success(CatalogService::listProducts(Request::query(), true, true));
+    });
+
+    $router->get('/api/v1/admin/quantity-price-tiers', static function () use ($authorize): never {
+      $authorize('productos.editar');
+      JsonResponse::success(CatalogService::listProducts(Request::query(), true, true));
+    });
+
+    $router->put('/api/v1/admin/products/{id}/quantity-price-tiers', static function (array $params) use ($authorize): never {
+      $authorize('productos.editar');
+      JsonResponse::success(
+        QuantityPricingService::save(self::routeId($params), Request::json()),
+      );
+    });
+
+    $router->delete('/api/v1/admin/products/{id}/quantity-price-tiers', static function (array $params) use ($authorize): never {
+      $authorize('productos.editar');
+      JsonResponse::success(QuantityPricingService::delete(self::routeId($params)));
     });
 
     $router->put('/api/v1/admin/products/{id}/quantity-discount', static function (array $params) use ($authorize): never {

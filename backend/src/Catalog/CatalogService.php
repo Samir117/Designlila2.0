@@ -101,6 +101,12 @@ final class CatalogService
     if (($query['discounted_only'] ?? null) === '1') {
       $conditions[] = 'dpc.producto_id IS NOT NULL';
     }
+    if (($query['tiered_only'] ?? null) === '1') {
+      $conditions[] = 'EXISTS (
+                SELECT 1 FROM producto_precios_cantidad ppc
+                WHERE ppc.producto_id = p.id
+            )';
+    }
 
     $where = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
     $sorts = [
@@ -150,6 +156,7 @@ final class CatalogService
     );
 
     $products = self::attachCategories($products, $includeDisabled);
+    $products = self::attachQuantityPrices($products);
 
     return [
       'items' => $products,
@@ -191,6 +198,7 @@ final class CatalogService
     }
     $product = self::attachQuantityDiscount($product);
     $product = self::attachCategories([$product], $includeDisabled)[0];
+    $product = self::attachQuantityPrices([$product])[0];
 
     $images = Connection::get()->prepare(
       'SELECT id, ruta, texto_alternativo, es_principal, orden
@@ -234,6 +242,45 @@ final class CatalogService
     unset($product['descuento_cantidad_porcentaje'], $product['descuento_cantidad_minima']);
 
     return $product;
+  }
+
+  /** @param list<array<string, mixed>> $products
+   *  @return list<array<string, mixed>>
+   */
+  private static function attachQuantityPrices(array $products): array
+  {
+    if ($products === []) {
+      return [];
+    }
+
+    $productIds = array_map(static fn(array $product): int => (int) $product['id'], $products);
+    $placeholders = implode(',', array_fill(0, count($productIds), '?'));
+    $statement = Connection::get()->prepare(
+      "SELECT producto_id, cantidad_desde, cantidad_hasta, precio_unitario
+       FROM producto_precios_cantidad
+       WHERE producto_id IN ({$placeholders})
+       ORDER BY producto_id, cantidad_desde"
+    );
+    $statement->execute($productIds);
+
+    $tiersByProduct = [];
+    foreach ($statement->fetchAll() as $tier) {
+      $productId = (int) $tier['producto_id'];
+      $tiersByProduct[$productId][] = [
+        'cantidad_desde' => (int) $tier['cantidad_desde'],
+        'cantidad_hasta' => $tier['cantidad_hasta'] === null
+          ? null
+          : (int) $tier['cantidad_hasta'],
+        'precio_unitario' => (string) $tier['precio_unitario'],
+      ];
+    }
+
+    foreach ($products as &$product) {
+      $product['precio_por_cantidad'] = $tiersByProduct[(int) $product['id']] ?? [];
+    }
+    unset($product);
+
+    return $products;
   }
 
   /** @return array<string, mixed> */

@@ -46,7 +46,7 @@ export class CarritoFlotanteComponent {
   }
 
   protected maximo(linea: LineaCarrito): number {
-    return Math.min(99, linea.stockMaximo ?? 99);
+    return Math.min(999, linea.stockMaximo ?? 999);
   }
 
   protected cambiar(linea: LineaCarrito, delta: number): void {

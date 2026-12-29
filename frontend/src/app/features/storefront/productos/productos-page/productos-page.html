@@ -64,7 +64,9 @@
       <!-- aquí deja tu bloque de precio actual -->
 
       <span>{{ precioActual() | moneda }}</span>
-      @if (descuentoCantidadAplicado()) {
+      @if (mostrarPrecioBasePorCantidad()) {
+      <del>{{ precioBaseActual() | moneda }}</del>
+      } @else if (descuentoCantidadAplicado()) {
       <del>{{ precioBaseActual() | moneda }}</del>
       } @else if (!varianteSeleccionada() && tieneOfertaVigente()) {
       <del>{{ producto.precio | moneda }}</del>
@@ -80,6 +82,25 @@
       en cada unidad. } @else { Descuento por compras desde {{ descuento.cantidad_minima }} unidades
       de esta opción. }
     </p>
+    } @if (producto.precio_por_cantidad?.length) {
+    <section class="producto-precios-cantidad" aria-labelledby="precios-cantidad-titulo">
+      <h2 id="precios-cantidad-titulo">Precio por cantidad</h2>
+      <ul>
+        @for (tramo of producto.precio_por_cantidad; track tramo.cantidad_desde) {
+        <li>
+          @if (tramo.cantidad_hasta === null) {
+          <span>{{ tramo.cantidad_desde }} o más unidades</span>
+          } @else {
+          <span>{{ tramo.cantidad_desde }}–{{ tramo.cantidad_hasta }} unidades</span>
+          }
+          <strong>{{ tramo.precio_unitario | moneda }} c/u</strong>
+        </li>
+        }
+      </ul>
+      @if (producto.modo_inventario === 'variantes') {
+      <p>Las unidades se cuentan por cada variante; no se suman entre tallas o colores distintos.</p>
+      }
+    </section>
     } @if (producto.modo_inventario === 'variantes' && producto.variants.length > 0) {
     <div class="producto-opciones">
       @for (selector of selectores(); track selector.control; let i = $index) {

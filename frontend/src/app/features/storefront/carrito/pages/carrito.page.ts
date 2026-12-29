@@ -76,7 +76,7 @@ export class CarritoPage implements OnInit {
   }
 
   protected maximaCantidad(linea: LineaCarrito): number {
-    return Math.min(99, linea.stockMaximo ?? 99);
+    return Math.min(999, linea.stockMaximo ?? 999);
   }
 
   protected descripcionLinea(linea: LineaCarrito): string {

@@ -48,6 +48,53 @@ describe('CarritoService quantity discounts', () => {
     expect(carrito.descuentoCantidadTotal()).toBe('300.00');
   });
 
+  it('applies a tier price to all units and evaluates each variant independently', () => {
+    const producto = crearProducto();
+    producto.descuento_cantidad = null;
+    producto.precio_por_cantidad = [
+      { cantidad_desde: 1, cantidad_hasta: 2, precio_unitario: '1000.00' },
+      { cantidad_desde: 3, cantidad_hasta: null, precio_unitario: '750.00' },
+    ];
+    const tallaM = crearVariante(11);
+    const tallaL = crearVariante(12);
+
+    carrito.agregar(producto, 2, tallaM);
+    carrito.agregar(producto, 2, tallaL);
+
+    expect(carrito.lineas().map((linea) => linea.precioUnitarioFinal)).toEqual([
+      '1000.00',
+      '1000.00',
+    ]);
+
+    carrito.agregar(producto, 1, tallaM);
+
+    expect(carrito.lineas()).toMatchObject([
+      {
+        cantidad: 3,
+        precioUnitarioFinal: '750.00',
+        precioPorCantidadAplicado: true,
+        ahorroTotal: '0.00',
+        subtotal: '2250.00',
+      },
+      {
+        cantidad: 2,
+        precioUnitarioFinal: '1000.00',
+        precioPorCantidadAplicado: true,
+        subtotal: '2000.00',
+      },
+    ]);
+    expect(carrito.total()).toBe('4250.00');
+  });
+
+  it('caps catalog quantities at 999 units', () => {
+    const producto = crearProducto();
+    producto.modo_inventario = 'simple';
+
+    expect(carrito.agregar(producto, 1000, null)).toBe(true);
+    expect(carrito.items()[0].cantidad).toBe(999);
+    expect(carrito.cambiarCantidad(producto.id, null, 1000)).toBe(false);
+  });
+
   it('stacks the quantity discount on the current sale price', () => {
     const producto = crearProducto();
     producto.modo_inventario = 'simple';

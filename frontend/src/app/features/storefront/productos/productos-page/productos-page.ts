@@ -25,8 +25,10 @@ import {
 } from 'rxjs';
 import type { ImagenProductoPublico, ProductoDetallePublico } from '../modelos/productos.models';
 import {
+  buscarTramoPrecioCantidad,
   calcularAhorroTotal,
   calcularPrecioConDescuento,
+  centavosDesdePrecio,
   precioBaseVigente,
   tieneOfertaVigente as calcularTieneOfertaVigente,
 } from '../../utils/calculo-descuento-cantidad';
@@ -68,10 +70,10 @@ import { TextoFormatoComponent } from '../../../../shared/components/molecules/t
   ],
 })
 export class ProductosPage implements OnInit {
-  // El carrito admite máximo 99 unidades por producto
+  // El carrito admite hasta 999 unidades por producto o variante.
   protected readonly cantidadMaxima = computed(() => {
     const stock = this.stockDisponible();
-    return stock === null ? 99 : Math.max(1, Math.min(99, stock));
+    return stock === null ? 999 : Math.max(1, Math.min(999, stock));
   });
 
   protected fijarCantidad(campo: HTMLInputElement): void {
@@ -166,9 +168,20 @@ export class ProductosPage implements OnInit {
     const producto = this.producto();
     return producto ? calcularTieneOfertaVigente(producto.precio, producto.precio_oferta) : false;
   });
-  protected readonly descuentoCantidadAplicado = computed(() => {
+  protected readonly precioPorCantidadAplicado = computed(() => {
     const producto = this.producto();
     if (!producto || (producto.modo_inventario === 'variantes' && !this.varianteSeleccionada())) {
+      return null;
+    }
+    return buscarTramoPrecioCantidad(producto.precio_por_cantidad, this.cantidad());
+  });
+  protected readonly descuentoCantidadAplicado = computed(() => {
+    const producto = this.producto();
+    if (
+      !producto ||
+      producto.precio_por_cantidad?.length ||
+      (producto.modo_inventario === 'variantes' && !this.varianteSeleccionada())
+    ) {
       return null;
     }
 
@@ -178,7 +191,18 @@ export class ProductosPage implements OnInit {
   protected readonly precioActual = computed(() => {
     const precio = this.precioBaseActual();
     const descuento = this.descuentoCantidadAplicado();
+    const precioPorCantidad = this.precioPorCantidadAplicado();
+    if (precioPorCantidad) return precioPorCantidad.precio_unitario;
     return precio && descuento ? calcularPrecioConDescuento(precio, descuento.porcentaje) : precio;
+  });
+  protected readonly mostrarPrecioBasePorCantidad = computed(() => {
+    const precioBase = this.precioBaseActual();
+    const precioPorCantidad = this.precioPorCantidadAplicado();
+    return (
+      !!precioBase &&
+      !!precioPorCantidad &&
+      centavosDesdePrecio(precioPorCantidad.precio_unitario) < centavosDesdePrecio(precioBase)
+    );
   });
   protected readonly ahorroPorUnidad = computed(() => {
     const precio = this.precioBaseActual();

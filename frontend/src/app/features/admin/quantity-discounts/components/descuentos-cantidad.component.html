@@ -50,6 +50,15 @@
         </p>
       </div>
 
+      @if (producto.precio_por_cantidad?.length) {
+        <div class="quantity-discounts__conflict" role="alert">
+          Este producto ya tiene precios por cantidad aplicados. Desactívalos en
+          <b>Precios por cantidad</b>
+          para configurar un descuento por porcentaje. Los dos tipos de regla no pueden estar
+          activos a la vez.
+        </div>
+      }
+
       <form class="quantity-discounts__form" (submit)="$event.preventDefault(); guardar()">
         <app-input
           id="discount-percentage"
@@ -89,7 +98,7 @@
             type="submit"
             [label]="guardando() ? 'Guardando…' : 'Guardar descuento'"
             [loading]="guardando()"
-            [disabled]="guardando() || cargando()"
+            [disabled]="guardando() || cargando() || !!producto.precio_por_cantidad?.length"
           />
           @if (producto.descuento_cantidad) {
             <app-button

@@ -94,6 +94,44 @@
   font-weight: 600;
 }
 
+.producto-precios-cantidad {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.85rem 1rem;
+  border-left: 3px solid var(--palette-purple);
+  background: var(--color-lila);
+  font-size: 0.85rem;
+}
+
+.producto-precios-cantidad h2,
+.producto-precios-cantidad p {
+  margin: 0;
+}
+
+.producto-precios-cantidad h2 {
+  color: var(--palette-purple);
+  font-size: 0.95rem;
+}
+
+.producto-precios-cantidad ul {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.producto-precios-cantidad li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.producto-precios-cantidad p {
+  color: var(--color-muted);
+  font-size: 0.78rem;
+}
+
 .producto-opciones {
   width: min(100%, 24rem);
   display: flex;

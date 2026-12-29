@@ -32,6 +32,13 @@
                 [active]="menuSelected() === 'descuentos'"
                 (activate)="selectSection('descuentos')"
               />
+              } @if (canAccessSection('precios_por_cantidad')) {
+              <app-navigation-item
+                label="Precios por cantidad"
+                icon="badge-dollar-sign"
+                [active]="menuSelected() === 'precios_por_cantidad'"
+                (activate)="selectSection('precios_por_cantidad')"
+              />
               } @if (canAccessSection('blogs')) {
               <app-navigation-item
                 label="Gestionar Blogs"
@@ -107,6 +114,8 @@
       <app-products-management />
       } @case ('descuentos') {
       <app-descuentos-cantidad />
+      } @case ('precios_por_cantidad') {
+      <app-precios-cantidad />
       } @case ('blogs') {
       <app-blogs-management />
       } @case ('pedidos') {

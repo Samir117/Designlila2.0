@@ -1,4 +1,5 @@
 import type { DescuentoCantidadProducto } from '../../modelos/descuento-cantidad.models';
+import type { TramoPrecioCantidad } from '../../modelos/precio-cantidad.models';
 
 export interface ProductoPublico {
   id: number;
@@ -10,6 +11,7 @@ export interface ProductoPublico {
   precio: string;
   precio_oferta?: string | null;
   descuento_cantidad?: DescuentoCantidadProducto | null;
+  precio_por_cantidad?: TramoPrecioCantidad[];
   destacado: number;
   imagen: string | null;
 }

@@ -1,6 +1,6 @@
 # Frontend Design Lila
 
-Frontend Angular 21 con componentes standalone, TypeScript estricto, SCSS y rutas diferidas. La tienda incluye catálogo, detalle de producto, carrito, checkout y blog público. El panel incluye inicio de sesión con sesión/CSRF, métricas del dashboard, gestión de productos/categorías/tarifas, descuentos por cantidad, pedidos y artículos del blog. La pantalla de gestión de productos digitales sigue siendo un marcador; las validaciones integradas y los pendientes SEO están registrados en [`../CONTEXTO_PROYECTO.md`](../CONTEXTO_PROYECTO.md).
+Frontend Angular 21 con componentes standalone, TypeScript estricto, SCSS y rutas diferidas. La tienda incluye catálogo, detalle de producto, carrito, checkout y blog público. El panel incluye inicio de sesión con sesión/CSRF, métricas del dashboard, gestión de productos/categorías/tarifas, descuentos y precios por cantidad, pedidos y artículos del blog. La pantalla de gestión de productos digitales sigue siendo un marcador; las validaciones integradas y los pendientes SEO están registrados en [`../CONTEXTO_PROYECTO.md`](../CONTEXTO_PROYECTO.md).
 
 ## Desarrollo
 
@@ -94,6 +94,12 @@ La búsqueda requiere permiso `productos.ver`; registrar requiere `pedidos.gesti
 ## Descuentos por cantidad
 
 En **Descuentos por cantidad**, busca un producto y configura un porcentaje (0,01–99,99 %) y un mínimo de 2–99 unidades. Al alcanzar el mínimo, el descuento se aplica a todas las unidades de esa opción y se acumula sobre el precio vigente. En productos con variantes, el mínimo se cuenta por cada variante por separado. La regla funciona con productos físicos y digitales, se valida de nuevo en el backend al crear pedidos y se refleja en el detalle, el carrito y el checkout. Las reglas se guardan en la base de datos y no requieren un build nuevo; antes de desplegar la API hay que aplicar la migración pendiente descrita en [`../backend/README.md`](../backend/README.md).
+
+### Precios por cantidad
+
+En **Precios por cantidad**, selecciona un producto y define rangos consecutivos con su precio unitario; por ejemplo, 1–11 unidades a $4.000, 12–99 a $2.500 y desde 100 a $2.200. Cada rango se aplica a todas las unidades que califican. En productos con variantes, cada opción cuenta por separado: 6 unidades de talla S y 6 de talla M no alcanzan juntas el tramo de 12. El máximo es 999 unidades por producto/variante.
+
+El primer tramo comienza en 1 y el último se deja sin límite superior. El precio se muestra en el detalle del producto y se actualiza al cambiar la cantidad; el carrito y el pedido aplican el precio de acuerdo con la cantidad acumulada de la misma variante. Los descuentos porcentuales y los precios por tramo no pueden coexistir en un producto: elimina manualmente la regla anterior en su módulo antes de guardar otra. La API valida de nuevo el precio al crear el pedido. Para habilitarlo en una base de datos, primero revisa y aplica, con respaldo y autorización, la migración pendiente indicada en [`../backend/README.md`](../backend/README.md); no se ejecuta automáticamente.
 
 ## Crear productos con variantes
 

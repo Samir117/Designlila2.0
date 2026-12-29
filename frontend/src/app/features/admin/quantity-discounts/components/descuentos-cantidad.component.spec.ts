@@ -69,9 +69,7 @@ describe('DescuentosCantidadComponent', () => {
   });
 
   it('envía la regla al guardar un producto seleccionado', async () => {
-    const select = fixture.nativeElement.querySelector(
-      'app-select select',
-    ) as HTMLSelectElement;
+    const select = fixture.nativeElement.querySelector('app-select select') as HTMLSelectElement;
     expect(Array.from(select.options).some((option) => option.value === '8')).toBe(true);
     expect(select.disabled).toBe(false);
     select.value = '8';
@@ -91,5 +89,30 @@ describe('DescuentosCantidadComponent', () => {
     expect(alerts.success).toHaveBeenCalledWith(
       'El descuento por cantidad se guardó correctamente.',
     );
+  });
+
+  it('bloquea el descuento porcentual si el producto tiene precios por cantidad', async () => {
+    respuesta.items[0] = {
+      ...respuesta.items[0],
+      precio_por_cantidad: [
+        { cantidad_desde: 1, cantidad_hasta: null, precio_unitario: '20000.00' },
+      ],
+    };
+    fixture.detectChanges();
+    const select = fixture.nativeElement.querySelector('app-select select') as HTMLSelectElement;
+    select.value = '8';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain(
+      'Este producto ya tiene precios por cantidad aplicados.',
+    );
+    const saveButton = Array.from(
+      fixture.nativeElement.querySelectorAll('app-button button') as NodeListOf<HTMLButtonElement>,
+    ).find((button) => button.textContent?.includes('Guardar descuento')) as HTMLButtonElement;
+    expect(saveButton.disabled).toBe(true);
+    saveButton.click();
+    expect(api.guardar).not.toHaveBeenCalled();
   });
 });
