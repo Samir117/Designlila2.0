@@ -146,11 +146,11 @@
       </div>
 
       @if (form.controls.inventory_mode.value === 'variantes') {
-      <div class="nuevo-producto__variants" formArrayName="variants">
+      <div class="nuevo-producto__variants">
         <div class="nuevo-producto__variants-header">
           <div>
             <h4>Variantes del producto</h4>
-            <p>Agrega un registro por combinación, por ejemplo cada talla o color.</p>
+            <p>Genera combinaciones de atributos y después ajusta cada variante si lo necesitas.</p>
           </div>
           <app-button
             label="Agregar variante"
@@ -161,66 +161,154 @@
           />
         </div>
 
-        @for (variant of variants.controls; track $index; let index = $index) {
-        <fieldset class="nuevo-producto__variant" [formGroupName]="index">
-          <legend>Variante {{ index + 1 }}</legend>
-          <div class="nuevo-producto__grid nuevo-producto__grid--variant">
-            <app-input
-              [id]="'variant-sku-' + index"
-              label="SKU de variante"
-              formControlName="sku"
-              [required]="true"
-              [validationControl]="variant.controls.sku"
-            />
-            <app-input
-              [id]="'variant-name-' + index"
-              label="Nombre"
-              formControlName="name"
-              placeholder="Ej.: Talla M"
-              [required]="true"
-              [validationControl]="variant.controls.name"
-            />
-            <app-input
-              [id]="'variant-attribute-name-' + index"
-              label="Atributo"
-              formControlName="attributeName"
-              placeholder="Ej.: talla"
-            />
-            <app-input
-              [id]="'variant-attribute-value-' + index"
-              label="Valor del atributo"
-              formControlName="attributeValue"
-              placeholder="Ej.: M"
-            />
-            <app-input
-              [id]="'variant-price-' + index"
-              label="Precio propio (opcional)"
-              type="number"
-              formControlName="price"
-              placeholder="Usa el precio del producto"
-              [validationControl]="variant.controls.price"
-            />
-            @if ( form.controls.stock_control.value && form.controls.delivery_type.value ===
-            'fisico' ) {
-            <app-input
-              [id]="'variant-stock-' + index"
-              label="Stock"
-              type="number"
-              formControlName="stock"
-              [min]="'0'"
-              [validationControl]="variant.controls.stock"
-            />
+        <section class="nuevo-producto__variant-builder" aria-labelledby="variant-builder-title">
+          <div>
+            <h5 id="variant-builder-title">Crear combinaciones automáticamente</h5>
+            <p class="nuevo-producto__hint">
+              Escribe las opciones separadas por coma, punto y coma o en líneas distintas. Por
+              ejemplo: Material «Lino, Algodón» y Talla «S, M, L». Se crearán todas las
+              combinaciones, hasta 100 variantes en total.
+            </p>
+          </div>
+          <div class="nuevo-producto__variant-dimensions" formArrayName="variantDimensions">
+            @for (dimension of variantDimensions.controls; track $index; let index = $index) {
+            <div class="nuevo-producto__variant-dimension" [formGroupName]="index">
+              <app-input
+                [id]="'variant-dimension-name-' + index"
+                label="Atributo"
+                formControlName="name"
+                placeholder="Ej.: Material"
+              />
+              <app-textarea
+                [id]="'variant-dimension-values-' + index"
+                label="Opciones"
+                formControlName="values"
+                placeholder="Ej.: Lino, Algodón"
+                [rows]="2"
+              />
+              <app-button
+                label=""
+                variant="soft"
+                [iconOnly]="true"
+                icon="trash-2"
+                [ariaLabel]="'Quitar atributo ' + (index + 1)"
+                type="button"
+                [disabled]="variantDimensions.length <= 1"
+                (click)="removeVariantDimension(index)"
+              />
+            </div>
             }
           </div>
-          <app-button
-            label="Eliminar variante"
-            icon="trash-2"
-            type="button"
-            variant="soft"
-            (click)="removeVariant(index)"
-          />
-        </fieldset>
-        } @if (variantError()) {
+          <div class="nuevo-producto__variant-builder-actions">
+            <app-button
+              label="Agregar atributo"
+              icon="plus"
+              type="button"
+              variant="soft"
+              (click)="addVariantDimension()"
+            />
+            <app-button
+              label="Agregar combinaciones"
+              icon="plus"
+              type="button"
+              variant="outline"
+              (click)="generateVariantCombinations()"
+            />
+          </div>
+          @if (variantMessage()) {
+          <p class="nuevo-producto__hint" role="status">{{ variantMessage() }}</p>
+          }
+        </section>
+
+        <ng-container formArrayName="variants">
+          @for (variant of variants.controls; track $index; let index = $index) {
+          <fieldset class="nuevo-producto__variant" [formGroupName]="index">
+            <legend>Variante {{ index + 1 }}</legend>
+            <div class="nuevo-producto__grid nuevo-producto__grid--variant">
+              <app-input
+                [id]="'variant-sku-' + index"
+                label="SKU de variante"
+                formControlName="sku"
+                [required]="true"
+                [validationControl]="variant.controls.sku"
+              />
+              <app-input
+                [id]="'variant-name-' + index"
+                label="Nombre"
+                formControlName="name"
+                placeholder="Ej.: Talla M"
+                [required]="true"
+                [validationControl]="variant.controls.name"
+              />
+              <app-input
+                [id]="'variant-price-' + index"
+                label="Precio propio (opcional)"
+                type="number"
+                formControlName="price"
+                placeholder="Usa el precio del producto"
+                [validationControl]="variant.controls.price"
+              />
+              @if ( form.controls.stock_control.value && form.controls.delivery_type.value ===
+              'fisico' ) {
+              <app-input
+                [id]="'variant-stock-' + index"
+                label="Stock"
+                type="number"
+                formControlName="stock"
+                [min]="'0'"
+                [validationControl]="variant.controls.stock"
+              />
+              }
+            </div>
+            <div class="nuevo-producto__variant-attributes" formArrayName="attributes">
+              <div class="nuevo-producto__variant-attributes-header">
+                <h5>Atributos</h5>
+                <app-button
+                  label="Agregar atributo"
+                  icon="plus"
+                  type="button"
+                  variant="soft"
+                  (click)="addVariantAttribute(variant)"
+                />
+              </div>
+              @for (attribute of variant.controls.attributes.controls; track $index; let
+              attributeIndex = $index) {
+              <div class="nuevo-producto__variant-attribute" [formGroupName]="attributeIndex">
+                <app-input
+                  [id]="'variant-attribute-name-' + index + '-' + attributeIndex"
+                  label="Atributo"
+                  formControlName="key"
+                  placeholder="Ej.: material"
+                />
+                <app-input
+                  [id]="'variant-attribute-value-' + index + '-' + attributeIndex"
+                  label="Valor"
+                  formControlName="value"
+                  placeholder="Ej.: Lino"
+                />
+                <app-button
+                  label=""
+                  variant="soft"
+                  [iconOnly]="true"
+                  icon="trash-2"
+                  [ariaLabel]="'Quitar atributo ' + (attributeIndex + 1)"
+                  type="button"
+                  (click)="removeVariantAttribute(variant, attributeIndex)"
+                />
+              </div>
+              }
+            </div>
+            <app-button
+              label="Eliminar variante"
+              icon="trash-2"
+              type="button"
+              variant="soft"
+              (click)="removeVariant(index)"
+            />
+          </fieldset>
+          }
+        </ng-container>
+        @if (variantError()) {
         <p class="nuevo-producto__error" role="alert">{{ variantError() }}</p>
         }
       </div>

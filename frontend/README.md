@@ -95,6 +95,14 @@ La búsqueda requiere permiso `productos.ver`; registrar requiere `pedidos.gesti
 
 En **Descuentos por cantidad**, busca un producto y configura un porcentaje (0,01–99,99 %) y un mínimo de 2–99 unidades. Al alcanzar el mínimo, el descuento se aplica a todas las unidades de esa opción y se acumula sobre el precio vigente. En productos con variantes, el mínimo se cuenta por cada variante por separado. La regla funciona con productos físicos y digitales, se valida de nuevo en el backend al crear pedidos y se refleja en el detalle, el carrito y el checkout. Las reglas se guardan en la base de datos y no requieren un build nuevo; antes de desplegar la API hay que aplicar la migración pendiente descrita en [`../backend/README.md`](../backend/README.md).
 
+## Crear productos con variantes
+
+Al elegir **Producto con variantes**, el formulario permite generar combinaciones de atributos en vez de registrar cada variante desde cero. De forma inicial aparecen **Material** y **Talla**; agrega o elimina atributos según el producto y escribe sus opciones separadas por comas, punto y coma o saltos de línea. Por ejemplo, 5 materiales y 10 tallas producen 50 variantes.
+
+**Agregar combinaciones** calcula el producto cartesiano de las opciones, crea un SKU derivado del SKU del producto (`BOL-001-001`, `BOL-001-002`, etc.) y asigna como nombre los valores de sus atributos. Las combinaciones ya presentes no se repiten; cada nueva fila se puede ajustar individualmente antes de guardar, incluido su SKU, nombre, precio, stock y atributos. La API admite hasta 100 variantes por producto; el formulario valida ese límite antes de enviar. El stock generado inicia en cero.
+
+Al editar un producto, **Visibilidad y SEO** presenta el título meta y la descripción meta devueltos por el detalle administrativo. Al guardar, ambos campos se incluyen en la actualización con el resto de los datos.
+
 ## Paleta y componentes reutilizables
 
 Los colores de marca están centralizados en [`src/styles/tokens/_colors.scss`](./src/styles/tokens/_colors.scss) como variables CSS disponibles globalmente:

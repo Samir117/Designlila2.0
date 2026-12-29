@@ -36,24 +36,52 @@ import { EditorTextoComponent } from '../../../../../shared/components/molecules
 type VarianteForm = FormGroup<{
   sku: FormControl<string>;
   name: FormControl<string>;
-  attributeName: FormControl<string>;
-  attributeValue: FormControl<string>;
   price: FormControl<string>;
   stock: FormControl<string>;
+  attributes: FormArray<VarianteAtributoForm>;
 }>;
 
-function crearFormularioVariante(): VarianteForm {
+type VarianteAtributoForm = FormGroup<{
+  key: FormControl<string>;
+  value: FormControl<string>;
+}>;
+
+type VarianteDimensionForm = FormGroup<{
+  name: FormControl<string>;
+  values: FormControl<string>;
+}>;
+
+function crearFormularioAtributo(key = '', value = ''): VarianteAtributoForm {
   return new FormGroup({
-    sku: new FormControl('', {
+    key: new FormControl(key, { nonNullable: true }),
+    value: new FormControl(value, { nonNullable: true }),
+  });
+}
+
+function crearFormularioDimension(name = '', values = ''): VarianteDimensionForm {
+  return new FormGroup({
+    name: new FormControl(name, { nonNullable: true }),
+    values: new FormControl(values, { nonNullable: true }),
+  });
+}
+
+function crearFormularioVariante(
+  sku = '',
+  name = '',
+  attributes: Record<string, string> = {},
+): VarianteForm {
+  const variantAttributes = Object.entries(attributes).map(([key, value]) =>
+    crearFormularioAtributo(key, value),
+  );
+  return new FormGroup({
+    sku: new FormControl(sku, {
       nonNullable: true,
       validators: [Validators.required, Validators.maxLength(80)],
     }),
-    name: new FormControl('', {
+    name: new FormControl(name, {
       nonNullable: true,
       validators: [Validators.required, Validators.maxLength(150)],
     }),
-    attributeName: new FormControl('', { nonNullable: true }),
-    attributeValue: new FormControl('', { nonNullable: true }),
     price: new FormControl('', {
       nonNullable: true,
       validators: [Validators.pattern(/^(0|[1-9][0-9]{0,9})(\.[0-9]{1,2})?$/)],
@@ -62,7 +90,21 @@ function crearFormularioVariante(): VarianteForm {
       nonNullable: true,
       validators: [Validators.pattern(/^\d+$/)],
     }),
+    attributes: new FormArray(
+      variantAttributes.length ? variantAttributes : [crearFormularioAtributo()],
+    ),
   });
+}
+
+function claveAtributos(attributes: Record<string, string>): string {
+  return JSON.stringify(
+    Object.entries(attributes)
+      .map(
+        ([key, value]) =>
+          [key.trim().toLocaleLowerCase(), value.trim().toLocaleLowerCase()] as [string, string],
+      )
+      .sort(([keyA], [keyB]) => String(keyA).localeCompare(String(keyB))),
+  );
 }
 
 @Component({
@@ -95,6 +137,7 @@ export class NuevoProductoModal {
   protected readonly categoryError = signal<string | null>(null);
   protected readonly submitError = signal<string | null>(null);
   protected readonly variantError = signal('');
+  protected readonly variantMessage = signal('');
   protected readonly categoryOptions = signal<readonly AppSelectOption[]>([]);
   protected readonly uploadedImages = signal<ImagenSubida[]>([]);
   protected readonly coverImageUrl = signal<string | null>(null);
@@ -155,6 +198,10 @@ export class NuevoProductoModal {
       nonNullable: true,
       validators: [Validators.maxLength(320)],
     }),
+    variantDimensions: new FormArray<VarianteDimensionForm>([
+      crearFormularioDimension('Material'),
+      crearFormularioDimension('Talla'),
+    ]),
     variants: new FormArray<VarianteForm>([]),
   });
 
@@ -202,6 +249,10 @@ export class NuevoProductoModal {
     return this.form.controls.variants;
   }
 
+  protected get variantDimensions(): FormArray<VarianteDimensionForm> {
+    return this.form.controls.variantDimensions;
+  }
+
   protected closeModal(): void {
     if (!this.isSaving() && !this.isUploadingImages()) this.close.emit();
   }
@@ -218,15 +269,151 @@ export class NuevoProductoModal {
   }
 
   protected addVariant(): void {
-    if (this.variants.length >= 100) return;
+    if (this.variants.length >= 100) {
+      this.variantError.set('El producto admite hasta 100 variantes en total.');
+      return;
+    }
     this.variants.push(crearFormularioVariante());
     this.actualizarControlesStock(this.form.controls.stock_control.value);
     this.variantError.set('');
+    this.variantMessage.set('');
   }
 
   protected removeVariant(index: number): void {
     this.variants.removeAt(index);
     this.variantError.set('');
+    this.variantMessage.set('');
+  }
+
+  protected addVariantDimension(): void {
+    this.variantDimensions.push(crearFormularioDimension());
+    this.variantError.set('');
+  }
+
+  protected removeVariantDimension(index: number): void {
+    this.variantDimensions.removeAt(index);
+    this.variantError.set('');
+  }
+
+  protected addVariantAttribute(variant: VarianteForm): void {
+    variant.controls.attributes.push(crearFormularioAtributo());
+  }
+
+  protected removeVariantAttribute(variant: VarianteForm, index: number): void {
+    variant.controls.attributes.removeAt(index);
+  }
+
+  protected generateVariantCombinations(): void {
+    this.variantError.set('');
+    this.variantMessage.set('');
+
+    const dimensions: Array<{ name: string; values: string[] }> = [];
+    for (const dimension of this.variantDimensions.controls) {
+      const name = dimension.controls.name.value.trim();
+      const rawValues = dimension.controls.values.value.trim();
+      if (!name && !rawValues) continue;
+      if (!name || !rawValues) {
+        this.variantError.set('Completa el nombre y las opciones de cada atributo.');
+        return;
+      }
+      if (name.length > 150) {
+        this.variantError.set('El nombre de cada atributo no puede superar 150 caracteres.');
+        return;
+      }
+
+      const uniqueValues = new Map<string, string>();
+      rawValues
+        .split(/[,\n;]+/)
+        .map((value) => value.trim())
+        .filter(Boolean)
+        .forEach((value) => uniqueValues.set(value.toLocaleLowerCase(), value));
+      const values = [...uniqueValues.values()];
+      if (values.length === 0) {
+        this.variantError.set(`Escribe al menos una opción para «${name}».`);
+        return;
+      }
+      dimensions.push({ name, values });
+    }
+
+    if (dimensions.length === 0) {
+      this.variantError.set('Agrega al menos un atributo y sus opciones para generar variantes.');
+      return;
+    }
+
+    const attributeNames = new Set<string>();
+    for (const dimension of dimensions) {
+      const normalizedName = dimension.name.toLocaleLowerCase();
+      if (attributeNames.has(normalizedName)) {
+        this.variantError.set('Cada atributo debe tener un nombre diferente.');
+        return;
+      }
+      attributeNames.add(normalizedName);
+    }
+
+    const combinationCount = dimensions.reduce(
+      (count, dimension) => count * dimension.values.length,
+      1,
+    );
+    if (combinationCount > 100) {
+      this.variantError.set('La combinación supera el límite de 100 variantes del producto.');
+      return;
+    }
+
+    const combinations = dimensions.reduce<Record<string, string>[]>(
+      (current, dimension) =>
+        current.flatMap((combination) =>
+          dimension.values.map((value) => ({ ...combination, [dimension.name]: value })),
+        ),
+      [{}],
+    );
+    const existingCombinations = new Set(
+      this.variants.controls.map((variant) => claveAtributos(this.readVariantAttributes(variant))),
+    );
+    const newCombinations = combinations.filter(
+      (combination) => !existingCombinations.has(claveAtributos(combination)),
+    );
+    if (newCombinations.length + this.variants.length > 100) {
+      this.variantError.set('El producto admite hasta 100 variantes en total.');
+      return;
+    }
+    if (newCombinations.length === 0) {
+      this.variantMessage.set('Todas esas combinaciones ya están en la lista.');
+      return;
+    }
+
+    const baseSku = this.form.controls.sku.value.trim();
+    if (!baseSku) {
+      this.variantError.set(
+        'Escribe primero el SKU del producto para generar los SKU de variante.',
+      );
+      return;
+    }
+    const usedSkus = new Set(
+      this.variants.controls.map((variant) =>
+        variant.controls.sku.value.trim().toLocaleLowerCase(),
+      ),
+    );
+    let nextNumber = 1;
+    for (const combination of newCombinations) {
+      let sku = this.crearSkuVariante(baseSku, nextNumber);
+      while (usedSkus.has(sku.toLocaleLowerCase())) {
+        nextNumber += 1;
+        sku = this.crearSkuVariante(baseSku, nextNumber);
+      }
+      usedSkus.add(sku.toLocaleLowerCase());
+      this.variants.push(
+        crearFormularioVariante(
+          sku,
+          Object.values(combination).join(' / ').slice(0, 150),
+          combination,
+        ),
+      );
+      nextNumber += 1;
+    }
+    this.actualizarControlesStock(this.form.controls.stock_control.value);
+    this.variantMessage.set(
+      `Se agregaron ${newCombinations.length} variantes. Puedes ajustar cada SKU, precio, stock y atributo.`,
+    );
   }
 
   protected onImagesUploaded(images: ImagenSubida[]): void {
@@ -251,6 +438,7 @@ export class NuevoProductoModal {
   protected submit(): void {
     this.submitError.set(null);
     this.variantError.set('');
+    this.variantMessage.set('');
     this.form.markAllAsTouched();
     if (this.form.invalid || this.isSaving() || this.isUploadingImages()) return;
 
@@ -260,20 +448,36 @@ export class NuevoProductoModal {
       return;
     }
 
-    const variants: ProductoVarianteInput[] = this.variants.controls.map((variant) => {
+    const variants: ProductoVarianteInput[] = [];
+    for (const variant of this.variants.controls) {
       const item = variant.getRawValue();
-      const attributes =
-        item.attributeName.trim() && item.attributeValue.trim()
-          ? { [item.attributeName.trim()]: item.attributeValue.trim() }
-          : {};
-      return {
+      const attributes: Record<string, string> = {};
+      for (const attribute of variant.controls.attributes.controls) {
+        const key = attribute.controls.key.value.trim();
+        const attributeValue = attribute.controls.value.value.trim();
+        if (!key && !attributeValue) continue;
+        if (!key || !attributeValue) {
+          this.variantError.set('Completa el nombre y el valor de cada atributo.');
+          return;
+        }
+        if (
+          Object.keys(attributes).some(
+            (existing) => existing.toLocaleLowerCase() === key.toLocaleLowerCase(),
+          )
+        ) {
+          this.variantError.set('Cada variante debe tener nombres de atributos únicos.');
+          return;
+        }
+        attributes[key] = attributeValue;
+      }
+      variants.push({
         sku: item.sku.trim(),
         name: item.name.trim(),
         attributes,
         price: item.price.trim() || null,
         stock: value.stock_control ? Number(item.stock || 0) : 0,
-      };
-    });
+      });
+    }
 
     const product: ProductoCreacion = {
       sku: value.sku.trim(),
@@ -343,13 +547,33 @@ export class NuevoProductoModal {
   private resetForm(): void {
     this.form.reset();
     this.variants.clear();
+    this.variantDimensions.clear();
+    this.variantDimensions.push(crearFormularioDimension('Material'));
+    this.variantDimensions.push(crearFormularioDimension('Talla'));
     this.actualizarControlesStock(this.form.controls.stock_control.value);
     this.uploadedImages.set([]);
     this.coverImageUrl.set(null);
     this.isUploadingImages.set(false);
     this.submitError.set(null);
     this.variantError.set('');
+    this.variantMessage.set('');
     this.imageUploader()?.reset();
+  }
+
+  private readVariantAttributes(variant: VarianteForm): Record<string, string> {
+    const attributes: Record<string, string> = {};
+    for (const attribute of variant.controls.attributes.controls) {
+      const key = attribute.controls.key.value.trim();
+      const value = attribute.controls.value.value.trim();
+      if (key && value) attributes[key] = value;
+    }
+    return attributes;
+  }
+
+  private crearSkuVariante(baseSku: string, number: number): string {
+    const suffix = `-${String(number).padStart(3, '0')}`;
+    const prefix = (baseSku || 'VAR').slice(0, 80 - suffix.length).replace(/[-\s]+$/, '');
+    return `${prefix}${suffix}`;
   }
 
   private actualizarControlesStock(enabled: boolean): void {

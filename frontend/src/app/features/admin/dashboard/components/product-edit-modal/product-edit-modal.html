@@ -95,6 +95,13 @@
         label="Descripción"
         formControlName="description"
       />
+    </div>
+
+    <section class="product-edit-modal__seo" aria-labelledby="edit-product-seo-title">
+      <div>
+        <h3 id="edit-product-seo-title">Visibilidad y SEO</h3>
+        <p>Estos datos se cargan desde el producto y se actualizan al guardar los cambios.</p>
+      </div>
       <app-input
         id="edit-product-meta-title"
         label="Título meta"
@@ -108,7 +115,7 @@
         [rows]="3"
         [maxLength]="320"
       />
-    </div>
+    </section>
 
     <div class="product-edit-modal__toggles">
       @if (detalle()?.modo_inventario === 'simple') {

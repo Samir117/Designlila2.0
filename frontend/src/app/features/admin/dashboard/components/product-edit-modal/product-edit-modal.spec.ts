@@ -37,11 +37,12 @@ describe('ProductEditModal', () => {
 
   const detail: ProductoAdminDetalle = {
     ...product,
+    category_ids: [],
     descripcion: null,
     descripcion_corta: null,
     peso: null,
-    meta_title: null,
-    meta_description: null,
+    meta_title: 'Camisa de lino | Design Lila',
+    meta_description: 'Camisa de lino en varios colores y tallas.',
     updated_at: null,
     images: [],
     variants: [
@@ -122,6 +123,32 @@ describe('ProductEditModal', () => {
     expect(attributeValueInput?.value).toBe('Lila');
   });
 
+  it('loads saved meta fields and keeps them in the product update', async () => {
+    const fields = Array.from(
+      fixture.nativeElement.querySelectorAll('input, textarea') as NodeListOf<
+        HTMLInputElement | HTMLTextAreaElement
+      >,
+    );
+    expect(fields.find((field) => field.id === 'edit-product-meta-title')?.value).toBe(
+      'Camisa de lino | Design Lila',
+    );
+    expect(fields.find((field) => field.id === 'edit-product-meta-description')?.value).toBe(
+      'Camisa de lino en varios colores y tallas.',
+    );
+
+    const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(productsService.editarProducto.mock.calls[0][1]).toEqual(
+      expect.objectContaining({
+        meta_title: 'Camisa de lino | Design Lila',
+        meta_description: 'Camisa de lino en varios colores y tallas.',
+      }),
+    );
+  });
+
   it('submits existing variant IDs with their available stock', async () => {
     const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
@@ -142,7 +169,9 @@ describe('ProductEditModal', () => {
         ],
       }),
     );
-    expect(productsService.editarProducto.mock.calls[0][1].variants[0]).not.toHaveProperty('minimum_stock');
+    expect(productsService.editarProducto.mock.calls[0][1].variants[0]).not.toHaveProperty(
+      'minimum_stock',
+    );
   });
 
   it('preserves variant stock when stock control is disabled', async () => {

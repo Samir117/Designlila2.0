@@ -21,6 +21,28 @@
   flex-direction: column;
   gap: var(--space-3);
 }
+
+.product-edit-modal__seo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.product-edit-modal__seo h3 {
+  margin: 0;
+  color: var(--color-ink, #30283a);
+}
+
+.product-edit-modal__seo p {
+  margin: var(--space-1) 0 0;
+  color: var(--color-ink-muted, #716a79);
+  font-size: 0.875rem;
+}
+
+.product-edit-modal__seo > div {
+  grid-column: 1 / -1;
+}
+
 .product-edit-modal__categories {
   grid-column: 1 / -1;
   display: flex;
@@ -175,6 +197,7 @@
 
 @media (max-width: 48rem) {
   .product-edit-modal__fields,
+  .product-edit-modal__seo,
   .product-edit-modal__toggles,
   .product-edit-modal__variant-fields,
   .product-edit-modal__variant-attribute-list {
