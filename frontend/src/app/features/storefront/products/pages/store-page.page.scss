@@ -6,6 +6,9 @@
 #categorias {
   text-align: center;
   align-items: center;
+  .categorias-grid {
+    width: 100%;
+  }
   app-button {
     display: flex;
 
