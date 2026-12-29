@@ -43,7 +43,7 @@ export class CategoryGridComponent implements OnInit {
     () => this.carousel() && this.categoriasVisibles().length > 1,
   );
   protected readonly duracionCarrusel = computed(
-    () => `${Math.max(20, this.categoriasVisibles().length * 15)}s`,
+    () => `${Math.max(20, this.categoriasVisibles().length * 10)}s`,
   );
   protected readonly elementosCarrusel = computed<CategoriaCarruselItem[]>(() => {
     const categorias = this.categoriasVisibles();
