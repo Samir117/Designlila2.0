@@ -11,14 +11,12 @@
   align-items: center;
   app-button {
     display: flex;
-    width: 100%;
 
     justify-content: center;
   }
 }
 
 .categorias-header {
-  margin-top: 5rem;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -27,6 +25,7 @@
 
 .categorias-header app-page-header {
   width: 50%;
+  text-align: left;
 }
 
 @media (max-width: 760px) {
@@ -66,8 +65,8 @@
 .contendor-productos {
   display: flex;
   flex-direction: column;
-  gap: 5rem;
-  margin-block-end: 10rem;
+  gap: 2rem;
+  margin-block: 5rem;
 }
 
 .store-end {
