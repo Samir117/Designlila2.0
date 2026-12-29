@@ -8,10 +8,17 @@ import { ProductCatalogComponent } from '../components/product-catalog/product-c
 import { AppPageHeaderComponent } from '../../../../shared/components/organisms/app-page-header/app-page-header.component';
 import { AppButtonComponent } from '../../../../shared/components/atoms/app-button/app-button.component';
 import { WhatsAppContactService } from '../../services/whatsapp-contact.service';
+import { CategoryGridComponent } from '../../categories/components/category-grid/category-grid.component';
 @Component({
   selector: 'app-store-page',
   standalone: true,
-  imports: [ProductCatalogComponent, AppPageHeaderComponent, AppButtonComponent, RouterLink],
+  imports: [
+    ProductCatalogComponent,
+    AppPageHeaderComponent,
+    AppButtonComponent,
+    RouterLink,
+    CategoryGridComponent,
+  ],
   templateUrl: './store-page.page.html',
   styleUrl: './store-page.page.scss',
 })
@@ -42,6 +49,10 @@ export class StorePage implements OnInit {
 
   protected abrirProducto(producto: ProductoPublico): void {
     void this.router.navigate(['/productos', producto.slug]);
+  }
+
+  protected abrirCategorias(): void {
+    void this.router.navigate(['/categorias']);
   }
 
   contactar(): void {

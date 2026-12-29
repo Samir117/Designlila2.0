@@ -3,6 +3,49 @@
   background-color: #fff;
 }
 
+#categorias {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  app-button {
+    display: flex;
+    width: 100%;
+
+    justify-content: center;
+  }
+}
+
+.categorias-header {
+  margin-top: 5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+}
+
+.categorias-header app-page-header {
+  width: 50%;
+}
+
+@media (max-width: 760px) {
+  .banner-footer {
+    margin-top: 1.5rem;
+  }
+
+  .categorias-header {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 1.25rem;
+    margin-block: 3rem 1.5rem;
+  }
+
+  .categorias-header app-page-header {
+    width: 100%;
+  }
+}
+
 .store-banner {
   display: flex;
   flex-direction: column;
