@@ -106,12 +106,15 @@
         id="edit-product-meta-title"
         label="Título meta"
         formControlName="meta_title"
+        [required]="true"
         [validationControl]="form.controls.meta_title"
       />
       <app-textarea
         id="edit-product-meta-description"
         label="Descripción meta"
         formControlName="meta_description"
+        [required]="true"
+        [validationControl]="form.controls.meta_description"
         [rows]="3"
         [maxLength]="320"
       />

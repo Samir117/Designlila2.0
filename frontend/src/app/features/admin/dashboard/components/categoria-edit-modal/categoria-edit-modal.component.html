@@ -40,15 +40,31 @@
         id="edit-meta-title"
         label="Título meta"
         formControlName="meta_title"
+        [required]="true"
         [validationControl]="form.controls.meta_title"
       />
       <app-input
         id="edit-meta-description"
         label="Descripción meta"
         formControlName="meta_description"
+        [required]="true"
         [validationControl]="form.controls.meta_description"
       />
     </div>
+    @if (tieneSubcategorias()) {
+      <p class="categoria-edit-modal__hint" role="status">
+        Esta categoría tiene subcategorías y debe mantenerse como categoría principal.
+      </p>
+    } @else {
+      <app-select
+        id="edit-categoria-padre"
+        label="Categoría padre (opcional)"
+        placeholder="Categoría principal"
+        [options]="opcionesCategoriasPadre()"
+        [formControl]="form.controls.parent_id"
+        hint="Al elegir una categoría, esta quedará como su subcategoría."
+      />
+    }
     <app-toggle
       id="edit-category-active"
       label="Swicth Categoria"

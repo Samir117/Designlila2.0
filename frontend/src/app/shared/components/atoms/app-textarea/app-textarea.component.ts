@@ -1,5 +1,7 @@
-import { Component, computed, forwardRef, input, signal } from '@angular/core';
+import { Component, computed, effect, forwardRef, input, signal } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import type { AbstractControl } from '@angular/forms';
+import { getValidationMessage } from '../../../forms/validation-message';
 
 @Component({
   selector: 'app-textarea',
@@ -20,6 +22,8 @@ export class AppTextareaComponent implements ControlValueAccessor {
   readonly placeholder = input('');
   readonly hint = input('');
   readonly error = input<string | null>(null);
+  readonly validationControl = input<AbstractControl | null>(null);
+  readonly submitted = input(false);
   readonly required = input(false);
   readonly disabled = input(false);
   readonly readOnly = input(false);
@@ -29,15 +33,39 @@ export class AppTextareaComponent implements ControlValueAccessor {
   protected readonly value = signal('');
   protected readonly formDisabled = signal(false);
   protected readonly isDisabled = computed(() => this.disabled() || this.formDisabled());
+  private readonly validationRevision = signal(0);
+  protected readonly displayedError = computed(() => {
+    this.validationRevision();
+    const providedError = this.error();
+    if (providedError) return providedError;
+
+    const control = this.validationControl();
+    if (!control || !control.invalid || (!control.touched && !this.submitted())) return null;
+
+    return getValidationMessage(control.errors, this.label());
+  });
   protected readonly messageId = computed(() =>
-    this.error() ? `${this.id()}-error` : `${this.id()}-hint`,
+    this.displayedError() ? `${this.id()}-error` : `${this.id()}-hint`,
   );
   protected readonly describedBy = computed(() =>
-    this.error() || this.hint() ? this.messageId() : null,
+    this.displayedError() || this.hint() ? this.messageId() : null,
   );
 
   private onChange: (value: string) => void = () => {};
   private onTouched: () => void = () => {};
+
+  constructor() {
+    effect((onCleanup) => {
+      const control = this.validationControl();
+      if (!control) return;
+
+      const subscription = control.events.subscribe(() => {
+        this.validationRevision.update((revision) => revision + 1);
+      });
+
+      onCleanup(() => subscription.unsubscribe());
+    });
+  }
 
   writeValue(value: unknown): void {
     this.value.set(typeof value === 'string' ? value : value == null ? '' : String(value));

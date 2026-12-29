@@ -224,6 +224,32 @@ describe('ProductEditModal', () => {
     );
   });
 
+  it('explains which required SEO fields are missing before saving', () => {
+    const fields = Array.from(
+      fixture.nativeElement.querySelectorAll('input, textarea') as NodeListOf<
+        HTMLInputElement | HTMLTextAreaElement
+      >,
+    );
+    for (const id of ['edit-product-meta-title', 'edit-product-meta-description']) {
+      const field = fields.find((candidate) => candidate.id === id);
+      if (!field) throw new Error(`Missing field: ${id}`);
+      field.value = '   ';
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+
+    expect(
+      fixture.nativeElement.querySelector('#edit-product-meta-title-error')?.textContent,
+    ).toContain('Título meta es obligatorio.');
+    expect(
+      fixture.nativeElement.querySelector('#edit-product-meta-description-error')?.textContent,
+    ).toContain('Descripción meta es obligatorio.');
+    expect(productsService.editarProducto).not.toHaveBeenCalled();
+  });
+
   it('submits existing variant IDs with their available stock', async () => {
     const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));

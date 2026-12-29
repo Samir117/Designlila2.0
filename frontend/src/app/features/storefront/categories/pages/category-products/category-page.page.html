@@ -1,10 +1,15 @@
 <main class="category-page storefront-container" [attr.aria-busy]="cargando()">
+  @if (categoriaPadre(); as padre) {
+  <a class="category-page__back" [routerLink]="['/categorias', padre.slug]">
+    <span aria-hidden="true">←</span>
+    Volver a {{ padre.nombre }}
+  </a>
+  } @else {
   <a class="category-page__back" [routerLink]="['/']" fragment="categorias">
     <span aria-hidden="true">←</span>
     Volver a categorías
   </a>
-
-  @if (cargando()) {
+  } @if (cargando()) {
   <section class="category-page__hero category-page__hero--loading" aria-label="Cargando categoría">
     <app-skeleton shape="rectangle" height="14rem" />
     <div class="category-page__loading-copy">
@@ -42,6 +47,24 @@
       />
     </div>
   </section>
+
+  @if (subcategorias().length > 0) {
+  <section
+    class="category-page__subcategories"
+    [attr.aria-label]="'Subcategorías de ' + categoria.nombre"
+  >
+    <app-page-header
+      eyebrow="SUBCATEGORÍAS"
+      title="Explora por categoría"
+      [description]="'Encuentra lo que buscas dentro de ' + categoria.nombre + '.'"
+    />
+    <app-category-grid
+      [parentId]="categoria.id"
+      [carousel]="false"
+      [categoriasIniciales]="categoriasActivas()"
+    />
+  </section>
+  }
 
   <app-product-catalog
     [categorySlug]="categoria.slug"

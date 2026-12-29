@@ -14,6 +14,7 @@
             formControlName="ciudad"
             type="text"
             [required]="true"
+            [validationControl]="formularioTarifa.controls.ciudad"
             id="city"
             label="Ciudad"
           />
@@ -21,6 +22,7 @@
             formControlName="departamento"
             type="text"
             [required]="true"
+            [validationControl]="formularioTarifa.controls.departamento"
             id="department"
             label="Departamento"
           />
@@ -28,17 +30,14 @@
             formControlName="costoEnvio"
             type="number"
             [required]="true"
+            [validationControl]="formularioTarifa.controls.costoEnvio"
             id="shipping_cost"
             label="Costo de Envio"
           />
         </div>
       </form>
 
-      <app-button
-        [disabled]="formularioTarifa.invalid"
-        (click)="ingresarTarifa()"
-        label="Ingresar Tarifa"
-      />
+      <app-button (click)="ingresarTarifa()" label="Ingresar Tarifa" />
     </div>
   </div>
 </app-card>

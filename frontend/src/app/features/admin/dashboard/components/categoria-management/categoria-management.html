@@ -8,7 +8,7 @@
       />
     </div>
     <div class="contenedor-body">
-      <form [formGroup]="form" (ngSubmit)="guardar()">
+      <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
         <div class="three-columns">
           <app-input
             id="nombre"
@@ -57,14 +57,26 @@
             id="meta_title"
             label="Titulo meta"
             formControlName="meta_title"
+            [required]="true"
+            [validationControl]="form.controls.meta_title"
           ></app-input>
           <app-input
             hint="Aqui va la descripcion SEO"
             id="meta_description"
             label="Meta Descripción"
             formControlName="meta_description"
+            [required]="true"
+            [validationControl]="form.controls.meta_description"
           ></app-input>
         </div>
+        <app-select
+          id="categoria-padre"
+          label="Categoría padre (opcional)"
+          placeholder="Crear como categoría principal"
+          [options]="opcionesCategoriasPadre()"
+          [formControl]="form.controls.parent_id"
+          hint="Al elegir una categoría, esta se creará como subcategoría."
+        />
 
         <div class="footer">
           <app-button
@@ -97,6 +109,7 @@
         <tr>
           <td>{{ i + 1 }}</td>
           <td>{{ categoria.nombre }}</td>
+          <td>{{ nombreCategoriaPadre(categoria) }}</td>
           <td>{{ categoria.slug }}</td>
           <td>{{ categoria.descripcion || '—' }}</td>
           <td>{{ categoria.meta_title || '—' }}</td>
@@ -128,6 +141,7 @@
 <app-categoria-edit-modal
   [open]="editando()"
   [categoria]="categoriaEnEdicion()"
+  [categorias]="categorias()"
   (close)="cerrarEdicion()"
   (saved)="categoriaActualizada($event)"
 />

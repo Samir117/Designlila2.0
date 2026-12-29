@@ -22,6 +22,7 @@ import { AppTextareaComponent } from '../../../../../shared/components/atoms/app
 import { AppToggleComponent } from '../../../../../shared/components/atoms/app-toggle/app-toggle.component';
 import { AppErrorMessageComponent } from '../../../../../shared/components/molecules/app-error-message/app-error-message.component';
 import { AppModalComponent } from '../../../../../shared/components/molecules/app-modal/app-modal.component';
+import { requiredTextValidator } from '../../../../../shared/forms/required-text.validator';
 import type { ImagenSubida } from '../../modelos/imagen.models';
 import type {
   ProductoAdminDetalle,
@@ -208,10 +209,13 @@ export class ProductEditModal {
     stock_control: new FormControl(true, { nonNullable: true }),
     featured: new FormControl(false, { nonNullable: true }),
     active: new FormControl(false, { nonNullable: true }),
-    meta_title: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(255)] }),
+    meta_title: new FormControl('', {
+      nonNullable: true,
+      validators: [requiredTextValidator, Validators.maxLength(255)],
+    }),
     meta_description: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.maxLength(320)],
+      validators: [requiredTextValidator, Validators.maxLength(320)],
     }),
     variants: new FormArray<VarianteForm>([]),
     variantDimensions: new FormArray<VarianteDimensionForm>([

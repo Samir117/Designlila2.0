@@ -100,8 +100,11 @@
 .category-grid__viewport {
   width: 100%;
   min-width: 0;
-  min-height: 1000px;
   overflow: hidden;
+}
+
+.category-grid__viewport--static {
+  min-height: 0;
 }
 @keyframes category-enter {
   from {

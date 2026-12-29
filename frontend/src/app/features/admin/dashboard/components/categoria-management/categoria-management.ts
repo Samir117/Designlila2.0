@@ -1,4 +1,4 @@
-import { Component, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { MensajeErrorService } from '../../../../../core/api/mensaje-error.service';
@@ -15,6 +15,11 @@ import type { CategoriaGuardada } from '../../modelos/categoria.models';
 import { AppBadgeComponent } from '../../../../../shared/components/atoms/app-badge/app-badge.component';
 import { CategoriaEditModalComponent } from '../categoria-edit-modal/categoria-edit-modal.component';
 import { AppAlertService } from '../../../../../shared/services/app-alert.service';
+import {
+  AppSelectComponent,
+  type AppSelectOption,
+} from '../../../../../shared/components/atoms/app-select/app-select.component';
+import { requiredTextValidator } from '../../../../../shared/forms/required-text.validator';
 @Component({
   selector: 'app-categoria-management',
   imports: [
@@ -22,6 +27,7 @@ import { AppAlertService } from '../../../../../shared/services/app-alert.servic
     AppButtonComponent,
     AppCardComponent,
     AppInputComponent,
+    AppSelectComponent,
     ImageUploadComponent,
     ReactiveFormsModule,
     AppTableComponent,
@@ -38,11 +44,19 @@ export class CategoriaManagement {
     slug: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     description: new FormControl('', { nonNullable: true }),
     image: new FormControl('', { nonNullable: true }),
-    meta_title: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    meta_description: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    parent_id: new FormControl('', { nonNullable: true }),
+    meta_title: new FormControl('', {
+      nonNullable: true,
+      validators: [requiredTextValidator, Validators.maxLength(255)],
+    }),
+    meta_description: new FormControl('', {
+      nonNullable: true,
+      validators: [requiredTextValidator, Validators.maxLength(320)],
+    }),
   });
   protected readonly columnasCategorias = [
     'Nombre',
+    'Categoría padre',
     'Slug',
     'Descripcion',
     'Titulo Meta',
@@ -57,6 +71,14 @@ export class CategoriaManagement {
   protected readonly editando = signal(false);
   private readonly imageUploader = viewChild(ImageUploadComponent);
   protected readonly categorias = signal<CategoriaGuardada[]>([]);
+  protected readonly opcionesCategoriasPadre = computed<readonly AppSelectOption[]>(() =>
+    this.categorias()
+      .filter((categoria) => categoria.categoria_padre_id === null && categoria.estado === 1)
+      .map((categoria) => ({
+        value: String(categoria.id),
+        label: categoria.nombre,
+      })),
+  );
   protected readonly cargandoCategorias = signal(false);
   private readonly categoriasService = inject(CategoriasService);
   private readonly mensajeError = inject(MensajeErrorService);
@@ -89,6 +111,7 @@ export class CategoriaManagement {
         meta_title: value.meta_title.trim() || null,
         image: value.image || null,
         meta_description: value.meta_description.trim() || null,
+        parent_id: value.parent_id ? Number(value.parent_id) : null,
       })
       .pipe(finalize(() => this.isSaving.set(false)))
       .subscribe({
@@ -100,6 +123,13 @@ export class CategoriaManagement {
         },
         error: (error: unknown) => this.errorMessage.set(this.mensajeError.obtener(error)),
       });
+  }
+
+  protected nombreCategoriaPadre(categoria: CategoriaGuardada): string {
+    if (categoria.categoria_padre_id === null) return '—';
+    return (
+      this.categorias().find((item) => item.id === categoria.categoria_padre_id)?.nombre ?? '—'
+    );
   }
 
   protected abrirEdicion(categoria: CategoriaGuardada): void {
@@ -114,7 +144,9 @@ export class CategoriaManagement {
   }
 
   protected categoriaActualizada(actualizada: CategoriaGuardada): void {
-    this.categorias.update((lista) => lista.map((item) => item.id === actualizada.id ? actualizada : item));
+    this.categorias.update((lista) =>
+      lista.map((item) => (item.id === actualizada.id ? actualizada : item)),
+    );
     this.cerrarEdicion();
     this.alerts.success('La categoría se actualizó correctamente.');
   }

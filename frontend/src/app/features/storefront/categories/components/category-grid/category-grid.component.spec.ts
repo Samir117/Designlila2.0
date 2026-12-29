@@ -51,10 +51,7 @@ describe('CategoryGridComponent', () => {
   });
 
   it('repite las categorías disponibles hasta completar los espacios visibles', () => {
-    const categorias = [
-      categoria,
-      { ...categoria, id: 2, nombre: 'Cuadernos', slug: 'cuadernos' },
-    ];
+    const categorias = [categoria, { ...categoria, id: 2, nombre: 'Cuadernos', slug: 'cuadernos' }];
     categoriasPublicas.listarActivas.mockReturnValueOnce(of(categorias));
     fixture = TestBed.createComponent(CategoryGridComponent);
     fixture.detectChanges();
@@ -67,6 +64,33 @@ describe('CategoryGridComponent', () => {
         elemento.querySelector('.category-card__title')?.textContent?.trim(),
       ),
     ).toEqual(['Agendas', 'Cuadernos', 'Agendas', 'Cuadernos', 'Agendas', 'Cuadernos']);
+  });
+
+  it('muestra únicamente las subcategorías del padre sin repetir tarjetas', () => {
+    const subcategorias = [
+      {
+        ...categoria,
+        id: 2,
+        categoria_padre_id: 1,
+        nombre: 'Agendas escolares',
+        slug: 'escolares',
+      },
+      { ...categoria, id: 3, categoria_padre_id: 1, nombre: 'Agendas de oficina', slug: 'oficina' },
+      { ...categoria, id: 4, categoria_padre_id: null, nombre: 'Cuadernos', slug: 'cuadernos' },
+    ];
+    fixture = TestBed.createComponent(CategoryGridComponent);
+    fixture.componentRef.setInput('parentId', 1);
+    fixture.componentRef.setInput('carousel', false);
+    fixture.componentRef.setInput('categoriasIniciales', subcategorias);
+    fixture.detectChanges();
+
+    const links = fixture.nativeElement.querySelectorAll('.category-card__link');
+
+    expect(links).toHaveLength(2);
+    expect(fixture.nativeElement.textContent).toContain('Agendas escolares');
+    expect(fixture.nativeElement.textContent).toContain('Agendas de oficina');
+    expect(fixture.nativeElement.textContent).not.toContain('Cuadernos');
+    expect(categoriasPublicas.listarActivas).not.toHaveBeenCalled();
   });
 
   it('muestra el estado vacío cuando no hay categorías activas', () => {

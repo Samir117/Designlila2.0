@@ -87,6 +87,20 @@ describe('NuevoProductoModal', () => {
     expect(fixture.nativeElement.querySelector('#product-stock')).not.toBeNull();
   });
 
+  it('marks SEO fields required and explains when they are missing', () => {
+    const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('#product-meta-title-error')?.textContent).toContain(
+      'Título meta es obligatorio.',
+    );
+    expect(
+      fixture.nativeElement.querySelector('#product-meta-description-error')?.textContent,
+    ).toContain('Descripción meta es obligatorio.');
+    expect(productsService.crearProducto).not.toHaveBeenCalled();
+  });
+
   it('generates the full product of material and size options without duplicating combinations', () => {
     const getField = (id: string) =>
       Array.from(
@@ -135,6 +149,8 @@ describe('NuevoProductoModal', () => {
     setValue('product-name', 'Bolso');
     setValue('product-slug', 'bolso');
     setValue('product-price', '50000');
+    setValue('product-meta-title', 'Bolso de lino');
+    setValue('product-meta-description', 'Bolso de lino hecho a mano.');
     const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     fixture.detectChanges();

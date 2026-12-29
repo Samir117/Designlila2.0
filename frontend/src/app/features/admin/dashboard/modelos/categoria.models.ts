@@ -5,6 +5,7 @@ export interface CategoriaCreacion {
   image: string | null;
   meta_title: string | null;
   meta_description: string | null;
+  parent_id: number | null;
 }
 
 export interface CategoriaEdicion extends CategoriaCreacion {

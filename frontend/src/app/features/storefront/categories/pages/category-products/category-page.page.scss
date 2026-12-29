@@ -44,6 +44,12 @@
   background: var(--palette-lilac-light);
 }
 
+.category-page__subcategories {
+  display: grid;
+  gap: 0.75rem;
+  margin-block: 2rem;
+}
+
 .category-page__image {
   display: block;
   width: 100%;

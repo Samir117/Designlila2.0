@@ -13,6 +13,7 @@ import { AppPageHeaderComponent } from '../../../../../shared/components/organis
 import { ResultadoTarifaEnvio } from '../../modelos/tarifasEnvio.models';
 import { TarifasEnvioService } from '../../services/tarifasEnvio.service';
 import { MonedaPipe } from '../../../../../shared/pipes/moneda.pipe';
+import { requiredTextValidator } from '../../../../../shared/forms/required-text.validator';
 
 @Component({
   selector: 'app-shipping-rates',
@@ -51,11 +52,11 @@ export class ShippingRatesComponent implements OnInit {
   protected readonly formularioTarifa = new FormGroup({
     ciudad: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.maxLength(100)],
+      validators: [requiredTextValidator, Validators.maxLength(100)],
     }),
     departamento: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.maxLength(100)],
+      validators: [requiredTextValidator, Validators.maxLength(100)],
     }),
     costoEnvio: new FormControl('', {
       nonNullable: true,

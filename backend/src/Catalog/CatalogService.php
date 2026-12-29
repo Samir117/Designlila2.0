@@ -299,10 +299,25 @@ final class CatalogService
       if ($id === $parentId) {
         throw new HttpException('Una categoría no puede ser su propia categoría padre.', 422);
       }
-      $parent = Connection::get()->prepare('SELECT id FROM categorias WHERE id = :id AND estado = 1');
+      $parent = Connection::get()->prepare(
+        'SELECT id FROM categorias
+         WHERE id = :id AND estado = 1 AND categoria_padre_id IS NULL'
+      );
       $parent->execute(['id' => $parentId]);
       if ($parent->fetchColumn() === false) {
-        throw new HttpException('La categoría padre no está disponible.', 422);
+        throw new HttpException('La categoría padre debe ser una categoría principal activa.', 422);
+      }
+      if ($id !== null) {
+        $children = Connection::get()->prepare(
+          'SELECT 1 FROM categorias WHERE categoria_padre_id = :id LIMIT 1'
+        );
+        $children->execute(['id' => $id]);
+        if ($children->fetchColumn() !== false) {
+          throw new HttpException(
+            'Una categoría que ya tiene subcategorías no puede convertirse en subcategoría.',
+            422,
+          );
+        }
       }
     }
 

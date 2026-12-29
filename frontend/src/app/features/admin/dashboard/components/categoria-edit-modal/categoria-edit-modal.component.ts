@@ -1,4 +1,13 @@
-import { Component, effect, inject, input, output, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { MensajeErrorService } from '../../../../../core/api/mensaje-error.service';
@@ -10,6 +19,11 @@ import type { ImagenSubida } from '../../modelos/imagen.models';
 import { CategoriasService } from '../../services/categorias.service';
 import { ImageUploadComponent } from '../image-upload/image-upload.component';
 import { AppToggleComponent } from '../../../../../shared/components/atoms/app-toggle/app-toggle.component';
+import {
+  AppSelectComponent,
+  type AppSelectOption,
+} from '../../../../../shared/components/atoms/app-select/app-select.component';
+import { requiredTextValidator } from '../../../../../shared/forms/required-text.validator';
 
 @Component({
   selector: 'app-categoria-edit-modal',
@@ -18,6 +32,7 @@ import { AppToggleComponent } from '../../../../../shared/components/atoms/app-t
     AppModalComponent,
     AppButtonComponent,
     AppInputComponent,
+    AppSelectComponent,
     AppToggleComponent,
     ImageUploadComponent,
     ReactiveFormsModule,
@@ -28,6 +43,7 @@ import { AppToggleComponent } from '../../../../../shared/components/atoms/app-t
 export class CategoriaEditModalComponent {
   readonly open = input(false);
   readonly categoria = input<CategoriaGuardada | null>(null);
+  readonly categorias = input<CategoriaGuardada[]>([]);
   readonly close = output<void>();
   readonly saved = output<CategoriaGuardada>();
 
@@ -42,9 +58,31 @@ export class CategoriaEditModalComponent {
     slug: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     description: new FormControl('', { nonNullable: true }),
     image: new FormControl('', { nonNullable: true }),
-    meta_title: new FormControl('', { nonNullable: true }),
-    meta_description: new FormControl('', { nonNullable: true }),
+    parent_id: new FormControl('', { nonNullable: true }),
+    meta_title: new FormControl('', {
+      nonNullable: true,
+      validators: [requiredTextValidator, Validators.maxLength(255)],
+    }),
+    meta_description: new FormControl('', {
+      nonNullable: true,
+      validators: [requiredTextValidator, Validators.maxLength(320)],
+    }),
     active: new FormControl(false, { nonNullable: true }),
+  });
+  protected readonly tieneSubcategorias = computed(() => {
+    const categoria = this.categoria();
+    return (
+      !!categoria && this.categorias().some((item) => item.categoria_padre_id === categoria.id)
+    );
+  });
+  protected readonly opcionesCategoriasPadre = computed<readonly AppSelectOption[]>(() => {
+    const categoria = this.categoria();
+    if (!categoria || this.tieneSubcategorias()) return [];
+    return this.categorias()
+      .filter(
+        (item) => item.id !== categoria.id && item.categoria_padre_id === null && item.estado === 1,
+      )
+      .map((item) => ({ value: String(item.id), label: item.nombre }));
   });
 
   constructor() {
@@ -57,6 +95,8 @@ export class CategoriaEditModalComponent {
         slug: categoria.slug,
         description: categoria.descripcion ?? '',
         image: categoria.imagen ?? '',
+        parent_id:
+          categoria.categoria_padre_id === null ? '' : String(categoria.categoria_padre_id),
         meta_title: categoria.meta_title ?? '',
         meta_description: categoria.meta_description ?? '',
         active: categoria.estado === 1,
@@ -94,6 +134,7 @@ export class CategoriaEditModalComponent {
       meta_title: value.meta_title.trim() || null,
       meta_description: value.meta_description.trim() || null,
       active: value.active,
+      parent_id: value.parent_id ? Number(value.parent_id) : null,
     };
 
     this.isSaving.set(true);

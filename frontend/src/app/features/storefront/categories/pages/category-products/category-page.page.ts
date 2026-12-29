@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -20,6 +20,7 @@ import { AppSkeletonComponent } from '../../../../../shared/components/atoms/app
 import { AppErrorMessageComponent } from '../../../../../shared/components/molecules/app-error-message/app-error-message.component';
 import { AppPageHeaderComponent } from '../../../../../shared/components/organisms/app-page-header/app-page-header.component';
 import { ProductCatalogComponent } from '../../../products/components/product-catalog/product-catalog.component';
+import { CategoryGridComponent } from '../../components/category-grid/category-grid.component';
 import type { ProductoCatalogoPublico } from '../../../products/modelos/producto-publico.models';
 import type { CategoriaPublica } from '../../modelos/categoria-publica.models';
 import { CategoriasPublicasService } from '../../services/categorias-publicas.service';
@@ -34,12 +35,26 @@ import { CategoriasPublicasService } from '../../services/categorias-publicas.se
     AppErrorMessageComponent,
     AppPageHeaderComponent,
     ProductCatalogComponent,
+    CategoryGridComponent,
   ],
   templateUrl: './category-page.page.html',
   styleUrl: './category-page.page.scss',
 })
 export class CategoryPage implements OnInit {
   protected readonly categoria = signal<CategoriaPublica | null>(null);
+  protected readonly categoriasActivas = signal<CategoriaPublica[]>([]);
+  protected readonly subcategorias = computed(() => {
+    const categoria = this.categoria();
+    return categoria
+      ? this.categoriasActivas().filter((item) => item.categoria_padre_id === categoria.id)
+      : [];
+  });
+  protected readonly categoriaPadre = computed(() => {
+    const categoria = this.categoria();
+    return categoria?.categoria_padre_id
+      ? (this.categoriasActivas().find((item) => item.id === categoria.categoria_padre_id) ?? null)
+      : null;
+  });
   protected readonly cargando = signal(true);
   protected readonly errorApi = signal<string | null>(null);
 
@@ -66,6 +81,7 @@ export class CategoryPage implements OnInit {
       .pipe(
         switchMap((slug) => {
           this.categoria.set(null);
+          this.categoriasActivas.set([]);
           this.errorApi.set(null);
 
           if (!slug) {
@@ -76,7 +92,10 @@ export class CategoryPage implements OnInit {
           this.cargando.set(true);
 
           return this.categoriasService.listarActivas().pipe(
-            map((categorias) => categorias.find((categoria) => categoria.slug === slug) ?? null),
+            map((categorias) => {
+              this.categoriasActivas.set(categorias);
+              return categorias.find((categoria) => categoria.slug === slug) ?? null;
+            }),
             catchError((error: unknown) => {
               this.errorApi.set(
                 this.mensajeError.obtener(error, {

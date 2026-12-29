@@ -25,11 +25,17 @@
       <app-error-message [message]="errorApi()" />
       <app-button label="Reintentar" size="small" variant="outline" (click)="cargarCategorias()" />
     </div>
-  } @else if (categorias().length === 0) {
-    <p class="category-grid__status" role="status">Aún no hay categorías disponibles.</p>
+  } @else if (categoriasVisibles().length === 0) {
+    <p class="category-grid__status" role="status">
+      @if (parentId() === null) {
+        Aún no hay categorías disponibles.
+      } @else {
+        Aún no hay subcategorías en esta categoría.
+      }
+    </p>
   } @else {
-    <div class="category-grid__viewport">
-      <ul class="category-grid__list category-grid__list--carousel">
+    <div class="category-grid__viewport" [class.category-grid__viewport--static]="!carousel()">
+      <ul class="category-grid__list" [class.category-grid__list--carousel]="carousel()">
         @for (categoria of categoriasVisibles(); track $index) {
           <li>
             <a

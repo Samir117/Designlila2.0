@@ -1057,7 +1057,7 @@
         ],
         "summary": "Crear categoría",
         "operationId": "createCategory",
-        "description": "Permiso requerido: categorias.gestionar.",
+        "description": "Permiso requerido: categorias.gestionar. parent_id es opcional y debe apuntar a una categoría principal activa. Solo se admite un nivel de subcategorías.",
         "security": [
           {
             "csrfToken": []
@@ -1109,7 +1109,7 @@
         "tags": ["Administración · Catálogo"],
         "summary": "Actualizar categoría",
         "operationId": "updateCategory",
-        "description": "Permiso requerido: categorias.gestionar. El estado de la categoría se conserva; usa PATCH para activarla o desactivarla.",
+        "description": "Permiso requerido: categorias.gestionar. El estado de la categoría se conserva; usa PATCH para activarla o desactivarla. parent_id puede ser null para una categoría principal o una categoría principal activa; solo se admite un nivel.",
         "security": [{ "csrfToken": [] }],
         "requestBody": { "$ref": "#/components/requestBodies/Category" },
         "responses": {
@@ -4284,7 +4284,8 @@
               "string",
               "null"
             ],
-            "minimum": 1
+            "minimum": 1,
+            "description": "Opcional. ID de una categoría principal activa para crear una subcategoría; no admite categorías que ya sean subcategorías."
           },
           "meta_title": {
             "type": [
@@ -4314,7 +4315,11 @@
           "slug": { "type": "string", "maxLength": 180 },
           "description": { "type": ["string", "null"], "maxLength": 65535 },
           "image": { "type": ["string", "null"], "maxLength": 2048 },
-          "parent_id": { "type": ["integer", "string", "null"], "minimum": 1 },
+          "parent_id": {
+            "type": ["integer", "string", "null"],
+            "minimum": 1,
+            "description": "Opcional. ID de una categoría principal activa; la jerarquía admite un solo nivel."
+          },
           "meta_title": { "type": ["string", "null"], "maxLength": 255 },
           "meta_description": { "type": ["string", "null"], "maxLength": 320 },
           "active": {

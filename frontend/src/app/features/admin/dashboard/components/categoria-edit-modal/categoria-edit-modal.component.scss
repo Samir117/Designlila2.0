@@ -27,6 +27,12 @@
   color: #a32121;
 }
 
+.categoria-edit-modal__hint {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
 @media (max-width: 48rem) {
   .categoria-edit-modal__fields {
     grid-template-columns: minmax(0, 1fr);
