@@ -12,25 +12,25 @@ Encuentra todo en una sola tienda y reúne tus favoritos en un mismo carrito."
     </div>
   </div>
 
+  <div class="storefront-container" id="categorias">
+    <div class="categorias-header">
+      <app-page-header
+        title="Descubre nuestras categorías"
+        description="Cada categoría responde a una necesidad distinta: organizar tu día, decorar una celebración o encontrar el regalo exacto."
+      />
+      <app-button (click)="abrirCategorias()" label="Ver todas las categorías"></app-button>
+    </div>
+    <div class="categorias-grid">
+      <app-category-grid />
+    </div>
+  </div>
+
   <div class="contendor-productos">
     <div class="productos-header">
       <app-page-header
         title="Todos los productos"
         description="Una sola tienda. Dos formas de recibir lo que te inspira."
       ></app-page-header>
-    </div>
-
-    <div class="storefront-container" id="categorias">
-      <div class="categorias-header">
-        <app-page-header
-          title="Descubre nuestras categorías"
-          description="Cada categoría responde a una necesidad distinta: organizar tu día, decorar una celebración o encontrar el regalo exacto."
-        />
-        <app-button (click)="abrirCategorias()" label="Ver todas las categorías"></app-button>
-      </div>
-      <div class="categorias-grid">
-        <app-category-grid />
-      </div>
     </div>
 
     <div class="contenedor-lista">
