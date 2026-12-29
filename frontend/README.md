@@ -101,6 +101,8 @@ Al elegir **Producto con variantes**, el formulario permite generar combinacione
 
 **Agregar combinaciones** calcula el producto cartesiano de las opciones, crea un SKU derivado del SKU del producto (`BOL-001-001`, `BOL-001-002`, etc.) y asigna como nombre los valores de sus atributos. Las combinaciones ya presentes no se repiten; cada nueva fila se puede ajustar individualmente antes de guardar, incluido su SKU, nombre, precio, stock y atributos. La API admite hasta 100 variantes por producto; el formulario valida ese límite antes de enviar. El stock generado inicia en cero.
 
+Al editar un producto con variantes, el mismo generador aparece encima de la lista de variantes. Sus atributos y opciones se precargan a partir de las variantes activas; puedes ampliar o cambiar las opciones y agregar las combinaciones faltantes. Las variantes existentes conservan su identificador y stock, mientras que las nuevas reciben SKU derivados del SKU del producto e inician con stock cero.
+
 Al editar un producto, **Visibilidad y SEO** presenta el título meta y la descripción meta devueltos por el detalle administrativo. Al guardar, ambos campos se incluyen en la actualización con el resto de los datos.
 
 ## Paleta y componentes reutilizables

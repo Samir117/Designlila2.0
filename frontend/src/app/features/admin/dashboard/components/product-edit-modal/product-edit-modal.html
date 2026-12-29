@@ -157,9 +157,9 @@
       <div class="product-edit-modal__variants-header">
         <div>
           <h3 id="edit-product-variants-title">Variantes del producto</h3>
-          <p>
-            Edita SKU, nombre, atributos y precio. El stock actual se administra desde los ajustes
-            de inventario; al quitar una variante, se desactiva.
+          <p class="product-edit-modal__variant-stock">
+            Genera combinaciones o edita SKU, nombre, atributos y precio. El stock actual se
+            administra desde los ajustes de inventario; al quitar una variante, se desactiva.
           </p>
         </div>
         <app-button
@@ -170,6 +170,69 @@
           (click)="addVariant()"
         />
       </div>
+
+      <section
+        class="product-edit-modal__variant-builder product-edit-modal__variant"
+        aria-labelledby="edit-variant-builder-title"
+      >
+        <div>
+          <h4 id="edit-variant-builder-title">Crear combinaciones automáticamente</h4>
+          <p class="product-edit-modal__variant-stock">
+            Las opciones existentes se cargan aquí. Sepáralas por comas, punto y coma o saltos de
+            línea; se agregarán solo las combinaciones que aún no existan, hasta un total de 100.
+          </p>
+        </div>
+        <div formArrayName="variantDimensions">
+          @for (dimension of variantDimensions.controls; track $index; let index = $index) {
+          <div class="product-edit-modal__variant-attribute" [formGroupName]="index">
+            <app-input
+              [id]="'edit-variant-dimension-name-' + index"
+              label="Atributo"
+              formControlName="name"
+              placeholder="Ej.: Material"
+            />
+            <app-textarea
+              [id]="'edit-variant-dimension-values-' + index"
+              label="Opciones"
+              formControlName="values"
+              placeholder="Ej.: Lino, Algodón"
+              [rows]="2"
+            />
+            <app-button
+              label=""
+              variant="soft"
+              [iconOnly]="true"
+              icon="trash-2"
+              [ariaLabel]="'Quitar atributo ' + (index + 1)"
+              type="button"
+              [disabled]="variantDimensions.length <= 1"
+              (click)="removeVariantDimension(index)"
+            />
+          </div>
+          }
+        </div>
+        <div
+          class="product-edit-modal__variants-header product-edit-modal__variant-builder-actions"
+        >
+          <app-button
+            label="Agregar atributo"
+            icon="plus"
+            type="button"
+            variant="soft"
+            (click)="addVariantDimension()"
+          />
+          <app-button
+            label="Agregar combinaciones"
+            icon="plus"
+            type="button"
+            variant="outline"
+            (click)="generateVariantCombinations()"
+          />
+        </div>
+        @if (variantMessage()) {
+        <p class="product-edit-modal__variant-stock" role="status">{{ variantMessage() }}</p>
+        }
+      </section>
 
       <div class="product-edit-modal__variant-list" formArrayName="variants">
         @for (variant of variants.controls; track $index; let index = $index) {

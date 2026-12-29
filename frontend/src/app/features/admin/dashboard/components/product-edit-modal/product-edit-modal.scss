@@ -82,7 +82,8 @@
 }
 
 .product-edit-modal__variants h3,
-.product-edit-modal__variant-attributes h4 {
+.product-edit-modal__variant-attributes h4,
+.product-edit-modal__variant-builder h4 {
   margin: 0;
   color: var(--color-ink);
 }
@@ -125,7 +126,8 @@
   gap: var(--space-2);
 }
 
-.product-edit-modal__variant-attribute app-input {
+.product-edit-modal__variant-attribute app-input,
+.product-edit-modal__variant-attribute app-textarea {
   flex: 1;
   min-width: 0;
 }

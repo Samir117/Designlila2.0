@@ -109,7 +109,7 @@ describe('ProductEditModal', () => {
 
   it('loads active variants and their attributes into the editor', () => {
     const variantFields = fixture.nativeElement.querySelectorAll(
-      '.product-edit-modal__variant',
+      '.product-edit-modal__variant-list > .product-edit-modal__variant',
     ) as NodeListOf<HTMLElement>;
     const nameInput = fixture.nativeElement.querySelector(
       '#edit-variant-name-0',
@@ -121,6 +121,81 @@ describe('ProductEditModal', () => {
     expect(variantFields).toHaveLength(1);
     expect(nameInput?.value).toBe('Talla M');
     expect(attributeValueInput?.value).toBe('Lila');
+  });
+
+  it('preloads attribute options and adds only missing combinations while editing', async () => {
+    const tallaOptions = fixture.nativeElement.querySelector(
+      '#edit-variant-dimension-values-0',
+    ) as HTMLTextAreaElement | null;
+    const colorOptions = fixture.nativeElement.querySelector(
+      '#edit-variant-dimension-values-1',
+    ) as HTMLTextAreaElement | null;
+    expect(tallaOptions?.value).toBe('M');
+    expect(colorOptions?.value).toBe('Lila');
+
+    if (!tallaOptions || !colorOptions) throw new Error('Variant option fields were not rendered.');
+    tallaOptions.value = 'M, S';
+    tallaOptions.dispatchEvent(new Event('input', { bubbles: true }));
+    colorOptions.value = 'Lila, Azul';
+    colorOptions.dispatchEvent(new Event('input', { bubbles: true }));
+
+    const generateButton = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((button) => button.textContent?.includes('Agregar combinaciones'));
+    expect(generateButton).toBeDefined();
+    generateButton?.click();
+    fixture.detectChanges();
+
+    expect(
+      fixture.nativeElement.querySelectorAll(
+        '.product-edit-modal__variant-list > .product-edit-modal__variant',
+      ),
+    ).toHaveLength(4);
+    expect(fixture.nativeElement.textContent).toContain('Se agregaron 3 variantes.');
+
+    generateButton?.click();
+    fixture.detectChanges();
+    expect(
+      fixture.nativeElement.querySelectorAll(
+        '.product-edit-modal__variant-list > .product-edit-modal__variant',
+      ),
+    ).toHaveLength(4);
+
+    const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const savedVariants = productsService.editarProducto.mock.calls[0][1].variants;
+    expect(savedVariants).toHaveLength(4);
+    expect(savedVariants[0]).toEqual(
+      expect.objectContaining({
+        id: 21,
+        attributes: { talla: 'M', color: 'Lila' },
+      }),
+    );
+    expect(savedVariants.slice(1)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          sku: 'CAM-001-001',
+          name: 'M / Azul',
+          attributes: { talla: 'M', color: 'Azul' },
+          stock: 0,
+        }),
+        expect.objectContaining({
+          sku: 'CAM-001-002',
+          name: 'S / Lila',
+          attributes: { talla: 'S', color: 'Lila' },
+          stock: 0,
+        }),
+        expect.objectContaining({
+          sku: 'CAM-001-003',
+          name: 'S / Azul',
+          attributes: { talla: 'S', color: 'Azul' },
+          stock: 0,
+        }),
+      ]),
+    );
   });
 
   it('loads saved meta fields and keeps them in the product update', async () => {
