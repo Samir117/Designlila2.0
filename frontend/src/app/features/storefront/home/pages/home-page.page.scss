@@ -139,6 +139,7 @@
   }
 
   .hero-banner__content {
+    display: none;
     position: relative;
     inset: auto;
     order: 2;
@@ -415,6 +416,7 @@
     }
     .hero-banner__content {
       display: flex;
+      display: none;
       flex-direction: column;
       justify-content: center;
       align-items: center;
