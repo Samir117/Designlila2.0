@@ -45,6 +45,7 @@
   img {
     width: 100%;
     object-fit: contain;
+    border-radius: 16px;
   }
 }
 
@@ -155,5 +156,4 @@
     gap: 1.5rem;
     padding-block: 3rem;
   }
-
 }
