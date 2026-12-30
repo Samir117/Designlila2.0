@@ -42,11 +42,6 @@ describe('CategoryGridComponent', () => {
 
     expect(element.querySelector('img')?.getAttribute('src')).toBe(categoria.imagen);
     expect(element.querySelector('h3')?.textContent).toContain(categoria.nombre);
-    expect(
-      element
-        .querySelector('.category-grid__list')
-        ?.classList.contains('category-grid__list--moving'),
-    ).toBe(false);
     expect(element.querySelector('.category-card__link')?.getAttribute('href')).toBe(
       `/categorias/${categoria.slug}`,
     );
@@ -55,7 +50,7 @@ describe('CategoryGridComponent', () => {
     );
   });
 
-  it('desplaza una sola fila y clona sus tarjetas para un ciclo continuo', () => {
+  it('muestra una sola fila sin clonar tarjetas ni moverlas automáticamente', () => {
     const categorias = [categoria, { ...categoria, id: 2, nombre: 'Cuadernos', slug: 'cuadernos' }];
     categoriasPublicas.listarActivas.mockReturnValueOnce(of(categorias));
     fixture = TestBed.createComponent(CategoryGridComponent);
@@ -68,15 +63,47 @@ describe('CategoryGridComponent', () => {
       fixture.nativeElement.querySelectorAll('.category-card__link'),
     ) as HTMLAnchorElement[];
 
-    expect(list.classList.contains('category-grid__list--moving')).toBe(true);
-    expect(elementos).toHaveLength(4);
+    expect(elementos).toHaveLength(2);
+    expect(list.querySelectorAll('li[aria-hidden="true"]')).toHaveLength(0);
     expect(
       elementos.map((elemento) =>
         elemento.querySelector('.category-card__title')?.textContent?.trim(),
       ),
-    ).toEqual(['Agendas', 'Cuadernos', 'Agendas', 'Cuadernos']);
-    expect(elementos[2].tabIndex).toBe(-1);
-    expect(elementos[2].closest('li')?.getAttribute('aria-hidden')).toBe('true');
+    ).toEqual(['Agendas', 'Cuadernos']);
+    expect(
+      fixture.nativeElement.querySelector('[aria-label="Mostrar categorías anteriores"]'),
+    ).not.toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('[aria-label="Mostrar categorías siguientes"]'),
+    ).not.toBeNull();
+  });
+
+  it('desplaza las categorías al pulsar las flechas', () => {
+    const categorias = [categoria, { ...categoria, id: 2, nombre: 'Cuadernos', slug: 'cuadernos' }];
+    categoriasPublicas.listarActivas.mockReturnValueOnce(of(categorias));
+    fixture = TestBed.createComponent(CategoryGridComponent);
+    fixture.detectChanges();
+
+    const viewport = fixture.nativeElement.querySelector(
+      '.category-grid__viewport',
+    ) as HTMLDivElement;
+    const scrollBy = vi.fn();
+    Object.defineProperty(viewport, 'clientWidth', { configurable: true, value: 800 });
+    Object.defineProperty(viewport, 'scrollBy', { configurable: true, value: scrollBy });
+
+    (
+      fixture.nativeElement.querySelector(
+        '[aria-label="Mostrar categorías siguientes"]',
+      ) as HTMLButtonElement
+    ).click();
+    (
+      fixture.nativeElement.querySelector(
+        '[aria-label="Mostrar categorías anteriores"]',
+      ) as HTMLButtonElement
+    ).click();
+
+    expect(scrollBy).toHaveBeenNthCalledWith(1, { left: 600 });
+    expect(scrollBy).toHaveBeenNthCalledWith(2, { left: -600 });
   });
 
   it('muestra únicamente las subcategorías del padre sin repetir tarjetas', () => {
@@ -103,6 +130,7 @@ describe('CategoryGridComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Agendas escolares');
     expect(fixture.nativeElement.textContent).toContain('Agendas de oficina');
     expect(fixture.nativeElement.textContent).not.toContain('Cuadernos');
+    expect(fixture.nativeElement.querySelector('.category-grid__arrow')).toBeNull();
     expect(categoriasPublicas.listarActivas).not.toHaveBeenCalled();
   });
 

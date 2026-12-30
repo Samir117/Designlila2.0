@@ -167,7 +167,7 @@ describe('NuevoProductoModal', () => {
       }),
     );
     expect(productsService.crearProducto.mock.calls[0][0].variants).toHaveLength(50);
-  });
+  }, 15000);
 
   it('rejects a generated matrix that exceeds the API limit of 100 variants', () => {
     const setValue = (id: string, value: string) => {

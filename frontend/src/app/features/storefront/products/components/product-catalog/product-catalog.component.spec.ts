@@ -34,7 +34,7 @@ describe('ProductCatalogComponent', () => {
   };
   const respuesta: ProductosPublicosPaginados<ProductoCatalogoPublico> = {
     items: [producto],
-    pagination: { page: 1, per_page: 6, total: 7 },
+    pagination: { page: 1, per_page: 8, total: 7 },
   };
   const productosPublicos = {
     listarCatalogo: vi.fn(),
@@ -56,7 +56,7 @@ describe('ProductCatalogComponent', () => {
     }).compileComponents();
   });
 
-  it('carga seis productos por página y presenta los datos del catálogo', () => {
+  it('carga ocho productos por página y presenta los datos del catálogo', () => {
     fixture = TestBed.createComponent(ProductCatalogComponent);
     fixture.detectChanges();
 
@@ -64,7 +64,7 @@ describe('ProductCatalogComponent', () => {
 
     expect(productosPublicos.listarCatalogo).toHaveBeenCalledWith({
       page: 1,
-      perPage: 6,
+      perPage: 8,
       sort: 'newest',
     });
     expect(element.textContent).toContain('7 productos');
@@ -101,7 +101,7 @@ describe('ProductCatalogComponent', () => {
       .mockReturnValueOnce(
         of({
           items: [productoSiguiente],
-          pagination: { page: 2, per_page: 6, total: 7 },
+          pagination: { page: 2, per_page: 8, total: 7 },
         }),
       )
       .mockReturnValue(of(respuesta));
@@ -117,7 +117,7 @@ describe('ProductCatalogComponent', () => {
 
     expect(productosPublicos.listarCatalogo).toHaveBeenLastCalledWith({
       page: 2,
-      perPage: 6,
+      perPage: 8,
       sort: 'newest',
     });
     expect(fixture.nativeElement.querySelectorAll('.product-card')).toHaveLength(2);
@@ -129,7 +129,7 @@ describe('ProductCatalogComponent', () => {
 
     expect(productosPublicos.listarCatalogo).toHaveBeenLastCalledWith({
       page: 1,
-      perPage: 6,
+      perPage: 8,
       sort: 'price_asc',
     });
     expect(fixture.nativeElement.querySelectorAll('.product-card')).toHaveLength(1);
@@ -146,7 +146,7 @@ describe('ProductCatalogComponent', () => {
     productosPublicos.listarCatalogo.mockReturnValueOnce(
       of({
         ...respuesta,
-        pagination: { page: 1, per_page: 6, total: 1 },
+        pagination: { page: 1, per_page: 8, total: 1 },
       }),
     );
     fixture = TestBed.createComponent(ProductCatalogComponent);
@@ -163,7 +163,7 @@ describe('ProductCatalogComponent', () => {
 
     expect(productosPublicos.listarCatalogo).toHaveBeenCalledWith({
       page: 1,
-      perPage: 6,
+      perPage: 8,
       sort: 'newest',
       category: 'agendas',
     });

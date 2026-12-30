@@ -1,6 +1,6 @@
 # Revisión de fuentes SEO para migración
 
-Fecha de análisis: 7 de noviembre de 2026. Fuente canónica observada: `https://www.designlila.com/`. Este documento y la matriz son un inventario de planificación, no autorizan cambios en producción.
+Análisis original: 7 de noviembre de 2026. Fuente canónica observada: `https://www.designlila.com/`. La sección final registra decisiones posteriores (2026-12-29) y reemplaza las conclusiones de planificación que quedaron superadas; no implica que se haya desplegado en producción.
 
 ## Dominio de pruebas y dominio final
 
@@ -13,11 +13,11 @@ El frontend se probará en `https://dev.designlila.com/` y, al migrar, se servir
 
 ## Conclusión ejecutiva
 
-Los archivos permiten iniciar el diseño y priorizar URLs de la migración, pero no constituyen una exportación completa de los metadatos por página ni de las redirecciones de WordPress. La decisión más segura para el primer lanzamiento es conservar las rutas actuales de páginas, artículos, productos y categorías, además del host `www`, HTTPS y las barras finales; no renombrar slugs ni cambiar prefijos durante la migración inicial.
+En el análisis original, los archivos solo permitían iniciar el mapa: faltaban metadatos individuales y reglas WordPress. La usuaria confirmó después que la matriz de 225 URLs sí contiene las URLs históricas reales y solicitó redirigir a destinos actuales cuando sean pertinentes. La política de corte conserva host `www`, HTTPS y rutas canónicas actuales; no renombra slugs.
 
-Search Console muestra URLs con rendimiento que no figuran en los sitemaps entregados. Por eso el sitemap no debe ser la única fuente para decidir qué rutas conservar. `/shop/` tiene clics y actualmente redirige con HTTP 301 a la URL larga de tienda. Se debe preservar esa ruta alternativa y su destino o decidir, con pruebas, una única canonical nueva y redirecciones directas a ella.
+Search Console muestra URLs con rendimiento que no figuran en los sitemaps entregados. Por eso el sitemap no debe ser la única fuente para decidir qué rutas conservar. En la captura original, `/shop/` respondía con 301 a la URL larga de tienda; la nueva migración redirige tanto esa variante como la URL larga/paginada a `/tienda/`.
 
-No ejecutar un cambio de dominio, ruta o slug en producción hasta completar el mapa de URLs, obtener las reglas de redirección y validar el nuevo sitio en staging.
+El mapa y las equivalencias solicitadas ya están documentados; falta validarlos en el hosting y respaldar WordPress antes del corte. No desplegar hasta completar esos prerrequisitos.
 
 ## Archivos recibidos y alcance
 
@@ -99,23 +99,37 @@ Las rutas de artículos en la raíz y las páginas estáticas pueden compartir e
 - La propietaria confirmó que el nombre comercial público correcto es «Design Lila». La exportación histórica de Yoast conserva `website_name = "Designlila"`, `company_name = "Desing Lila"` y `company_alternate_name = "DSL"`; corregir y verificar esos valores en Yoast antes de la migración, sin asumir que «DSL» es un nombre alternativo oficial.
 - Adaptar `robots.txt`, conservar el sitemap final y no bloquear por `robots.txt` URLs que Google aún necesita rastrear para ver una redirección o una etiqueta `noindex`.
 
-## Faltantes antes del mapa final
+## Datos históricos faltantes y validación pendiente
 
-1. Confirmar el rango de fechas y filtros de `Consultas.csv` y `Páginas.csv` recibidos el 2026-12-16. Si es posible, obtener/copiar las URLs específicas de 404, redirección, «Rastreada: actualmente sin indexar», «Descubierta: actualmente sin indexar» y `noindex`; el CSV actual solo contiene conteos. No hace falta volver a descargar los archivos que no se pudieron obtener: también sirven capturas o una lista copiada de Search Console.
-2. Obtener exportación de páginas, publicaciones, productos y términos con los metadatos SEO individuales de Yoast: slug/permalink, título, descripción, canonical, `index/noindex`, Open Graph y tipo de schema. El dump de opciones globales que se recibió no basta.
-3. Identificar qué plugin o mecanismo gestiona las redirecciones existentes y exportar sus reglas (origen, destino, código y estado). El `.htaccess` recibido no contiene reglas 301 explícitas y la base actual no tiene tabla `redirecciones_seo`; no asumir que la redirección observada de `/shop/` proviene de ese archivo.
-4. Verificar en staging las redirecciones del `.htaccess`: `/shop/` y la URL larga de tienda apuntan a `/tienda/`; las rutas antiguas de contacto, nosotros, privacidad, carrito y checkout tienen equivalentes directos. Productos y categorías solo se redirigen cuando el slug coincide y el HTML del destino existe. Confirmar aún los productos con tráfico, especialmente carpeta prenatal (todavía no está publicada), bolsa PVC y botellas.
-5. Productos, artículos y categorías se sirven ahora con el shell CSR de Angular desde PHP y se validan contra el contenido vigente de la base de datos. PHP genera `sitemap.xml` dinámicamente y `robots.txt` solo lo anuncia en el host de producción. Esta alternativa evita recompilar al publicar contenido, pero no ofrece SSR: el HTML inicial no contiene el contenido ni sus metadatos dinámicos. Falta validar las respuestas HTTP desplegadas y revisar la matriz completa de URLs antiguas. Mantener el `noindex` global hasta finalizar esas comprobaciones y aprobar el mapa de migración.
+1. Confirmar, si está disponible, el rango/filtros de `Consultas.csv` y `Páginas.csv` del 2026-12-16 y obtener las URLs específicas de estados de cobertura que hoy solo aparecen como conteos. Estos datos sirven para monitoreo y priorización; no bloquean el mapa de las 225 URLs confirmadas.
+2. La exportación de metadatos SEO individuales de Yoast no se recibió. La aplicación usa los metadatos actuales disponibles en su base de datos; si se necesita preservar los textos históricos exactos, hace falta comparar/exportar título, descripción, canonical, `index/noindex`, Open Graph y schema por URL.
+3. No se identificó qué plugin gestionaba las redirecciones WordPress. Las equivalencias definidas aquí se sirven desde `.htaccess` y PHP; no se requiere una tabla `redirecciones_seo`.
+4. En código, `/shop/`, la URL larga y su paginación redirigen a `/tienda/`; también se configuraron equivalencias para páginas antiguas, archivos de blog/tienda y testimonios. Productos, categorías y artículos solo redirigen si el recurso actual está activo/publicado y conserva el slug. Los seis casos sin destino semántico responden 404. Falta probar respuestas reales y existencia de cada destino en el hosting.
+5. PHP sirve en el HTML inicial el título, descripción, canonical, Open Graph y schema de productos, categorías y artículos, pero el cuerpo de esas páginas se carga en Angular (no hay SSR del contenido). El sitemap se genera dinámicamente con productos/categorías activos y artículos publicados. El hosting aún debe validar HTTP, robots, sitemap y renderizado; staging conserva su `noindex`.
 
 ## Matriz de URLs
 
-La matriz [legacy-url-inventory.csv](./legacy-url-inventory.csv) contiene 225 URLs: 207 URLs únicas de sitemaps, enriquecidas con métricas del informe anterior cuando coinciden, y 18 URLs adicionales vistas en el informe de rendimiento anterior. No se mezclaron los nuevos totales del 2026-12-16 porque su período es desconocido. `performance_data_status = not_in_page_performance_export` solo significa que no hay una fila en ese CSV; **no significa que la URL esté desindexada**. Las propuestas son provisionales y deben cerrarse tras los faltantes anteriores.
+La matriz [legacy-url-inventory.csv](./legacy-url-inventory.csv) contiene 225 filas: 207 URLs únicas de sitemaps, enriquecidas con métricas del informe anterior cuando coinciden, y 18 URLs adicionales vistas en el informe de rendimiento anterior. La usuaria confirmó que esas URLs históricas son reales. La columna `initial_action` documenta acciones concretas: 198 redirecciones condicionales por slug, 19 301 estáticas, 2 URLs que se sirven directamente y 6 404 por falta de equivalente semántico. No se mezclaron los nuevos totales del 2026-12-16 porque su período es desconocido. `performance_data_status = not_in_page_performance_export` solo significa que no hay una fila en ese CSV; **no significa que la URL esté desindexada**.
 
 ## Secuencia segura de migración
 
 1. Respaldar WordPress, base de datos, archivos y reglas vigentes; mantener WordPress disponible como rollback.
-2. Completar inventario y clasificar cada URL en conservar, redirigir a equivalente, noindex/retirar con cuidado, o 404/410 cuando el contenido realmente desaparezca y no tenga equivalente.
+2. Usar la matriz ya clasificada; mantener las redirecciones condicionales por slug y revisar en la base productiva qué destinos están realmente activos/publicados. No renombrar slugs durante el corte.
 3. Cargar muestras y contenido en `dev.designlila.com`, con autenticación y `noindex`. Verificar las URLs prioritarias, y probar explícitamente la configuración de producción para que canonicales, enlaces absolutos y sitemap usen `www.designlila.com`; evitar cadenas/loops y canonicales inconsistentes.
 4. Revisar HTML de respuesta inicial, metadatos, imágenes, JSON-LD, breadcrumbs, sitemap, robots, enlaces internos y páginas de paginación.
-5. Ejecutar un crawl comparativo de todas las URLs antiguas y destinos, aprobar el mapa 1:1 y la política de páginas noindex antes del lanzamiento.
+5. Ejecutar un crawl comparativo de todas las URLs antiguas y destinos en el hosting, verificando que no haya cadenas/loops, 301 incorrectas ni soft 404; los seis destinos sin equivalencia deben permanecer en 404.
 6. Desplegar con rollback listo, enviar el nuevo sitemap y monitorear Search Console, logs 404, URLs excluidas, consultas y conversiones. Mantener las redirecciones mientras las URLs antiguas sigan recibiendo enlaces o tráfico.
+
+## Actualización de decisiones y preparación de producción (2026-12-30)
+
+La usuaria confirmó que las 225 URLs de `legacy-url-inventory.csv` son las URLs históricas reales y pidió redirigir únicamente cuando exista un destino actual razonable. La matriz fue actualizada con los destinos/acciones de migración y `.htaccess` implementa:
+
+- Productos y categorías: 301 a `/productos/{slug}/` y `/categorias/{slug}/` solo si el producto/categoría con el mismo slug está activo.
+- Artículos históricos en la raíz: 301 a `/blog/{slug}/` solo si el artículo con ese slug está publicado.
+- Páginas antiguas de tienda, contacto, nosotros, privacidad, términos, carrito y checkout: 301 al equivalente actual.
+- Archivos antiguos de autor/categoría de blog al índice `/blog/`; marca, etiqueta y paginación de tienda al catálogo `/tienda/`; testimonios a `/#testimonios`.
+- Eventos retirados, plantillas Elementor y rutas de administración sin equivalente público: 404, sin redirección a la portada o a una página irrelevante.
+
+El `.cpanel.yml` ahora apunta a `/home/designli/public_html` y deja el backend en `/home/designli/designlila-backend`, fuera del document root. La tarea no elimina el WordPress anterior; exige el `.env` privado y falla si detecta los archivos principales de WordPress. El respaldo del sitio y la conservación de medios necesarios son prerrequisitos. La usuaria confirmó que aplicó manualmente todas las migraciones de la base productiva; no se verificó directamente el esquema y no deben repetirse.
+
+El cambio está preparado en código, pero no se ha hecho push ni despliegue. Quedan por confirmar en el hosting las rutas/archivos reales, el `.env` privado, la disponibilidad de Composer/PHP, respuestas 200/301/404, canonicales, `robots.txt`, sitemap y datos estructurados. El sitemap dinámico agrega automáticamente productos activos nuevos, lo que permite su descubrimiento al volver a rastrearlo; Google determina cuándo y si los indexa. No se recibieron los metadatos individuales históricos de Yoast, por lo que se usan los metadatos actuales disponibles en la aplicación.

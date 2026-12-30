@@ -44,12 +44,12 @@ describe('AdminAuthService', () => {
       expect(token).toBe('csrf-token');
     });
 
-    http.expectOne('/api/v1/auth/csrf').flush({
+    http.expectOne((request) => request.url.endsWith('/api/v1/auth/csrf')).flush({
       success: true,
       data: { token: 'csrf-token' },
     });
 
-    const loginRequest = http.expectOne('/api/v1/auth/login');
+    const loginRequest = http.expectOne((request) => request.url.endsWith('/api/v1/auth/login'));
     expect(loginRequest.request.method).toBe('POST');
     expect(loginRequest.request.withCredentials).toBe(true);
     expect(loginRequest.request.headers.get('X-CSRF-Token')).toBe('csrf-token');
@@ -69,7 +69,7 @@ describe('AdminAuthService', () => {
       currentUser = result;
     });
 
-    const request = http.expectOne('/api/v1/auth/me');
+    const request = http.expectOne((request) => request.url.endsWith('/api/v1/auth/me'));
     expect(request.request.method).toBe('GET');
     expect(request.request.withCredentials).toBe(true);
     request.flush({

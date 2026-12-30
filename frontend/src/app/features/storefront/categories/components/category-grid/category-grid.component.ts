@@ -1,4 +1,14 @@
-import { Component, DestroyRef, OnInit, inject, input, signal, computed } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  OnInit,
+  computed,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
@@ -8,12 +18,6 @@ import { AppSkeletonComponent } from '../../../../../shared/components/atoms/app
 import { AppErrorMessageComponent } from '../../../../../shared/components/molecules/app-error-message/app-error-message.component';
 import type { CategoriaPublica } from '../../modelos/categoria-publica.models';
 import { CategoriasPublicasService } from '../../services/categorias-publicas.service';
-
-interface CategoriaCarruselItem {
-  categoria: CategoriaPublica;
-  clon: boolean;
-  clave: string;
-}
 
 @Component({
   selector: 'app-category-grid',
@@ -33,36 +37,12 @@ export class CategoryGridComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly categoriasService = inject(CategoriasPublicasService);
   private readonly mensajeError = inject(MensajeErrorService);
+  private readonly viewport = viewChild<ElementRef<HTMLDivElement>>('categoryViewport');
   protected readonly categoriasFiltradas = computed(() =>
     this.categorias().filter((categoria) => categoria.categoria_padre_id === this.parentId()),
   );
   protected readonly categoriasVisibles = computed(() => {
     return this.categoriasFiltradas();
-  });
-  protected readonly animarCarrusel = computed(
-    () => this.carousel() && this.categoriasVisibles().length > 1,
-  );
-  protected readonly duracionCarrusel = computed(
-    () => `${Math.max(20, this.categoriasVisibles().length * 7)}s`,
-  );
-  protected readonly elementosCarrusel = computed<CategoriaCarruselItem[]>(() => {
-    const categorias = this.categoriasVisibles();
-    const elementos = categorias.map((categoria) => ({
-      categoria,
-      clon: false,
-      clave: `${categoria.id}-original`,
-    }));
-
-    if (!this.animarCarrusel()) return elementos;
-
-    return [
-      ...elementos,
-      ...categorias.map((categoria) => ({
-        categoria,
-        clon: true,
-        clave: `${categoria.id}-clon`,
-      })),
-    ];
   });
 
   ngOnInit(): void {
@@ -103,5 +83,12 @@ export class CategoryGridComponent implements OnInit {
             }),
           ),
       });
+  }
+
+  protected desplazarCategorias(direccion: -1 | 1): void {
+    const viewport = this.viewport()?.nativeElement;
+    if (!viewport) return;
+
+    viewport.scrollBy({ left: direccion * viewport.clientWidth * 0.75 });
   }
 }

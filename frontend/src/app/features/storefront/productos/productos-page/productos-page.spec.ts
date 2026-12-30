@@ -168,11 +168,23 @@ describe('ProductosPage', () => {
     parametrosRuta.next(convertToParamMap({ slug: 'producto-con-variantes' }));
     fixture.detectChanges();
 
-    const option = fixture.nativeElement.querySelector(
-      '#product-variant option[value="21"]',
+    const sizeSelect = fixture.nativeElement.querySelector(
+      '#product-attr-0',
+    ) as HTMLSelectElement;
+    const sizeOption = fixture.nativeElement.querySelector(
+      '#product-attr-0 option[value="M"]',
     ) as HTMLOptionElement;
 
-    expect(option.textContent?.trim()).toBe('M · Lila');
+    expect(sizeOption.textContent?.trim()).toBe('M');
+    sizeSelect.value = 'M';
+    sizeSelect.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+
+    const colorOption = fixture.nativeElement.querySelector(
+      '#product-attr-1 option[value="Lila"]',
+    ) as HTMLOptionElement;
+
+    expect(colorOption.textContent?.trim()).toBe('Lila');
   });
 });
 

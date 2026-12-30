@@ -17,8 +17,8 @@ describe('StorefrontFooterComponent', () => {
     const footer = fixture.nativeElement as HTMLElement;
 
     expect(footer.querySelector('footer')).not.toBeNull();
-    expect(footer.textContent).toContain('Explorar');
-    expect(footer.textContent).toContain('Categorías');
+    expect(footer.textContent).toContain('Enlaces rápidos');
+    expect(footer.textContent).toContain('Productos');
     expect(footer.querySelector('a[href="mailto:contacto@designlila.com"]')).not.toBeNull();
     expect(footer.textContent).toContain('Todos los derechos reservados.');
   });

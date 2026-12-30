@@ -52,7 +52,7 @@ npm test -- --watch=false
 npm run build
 ```
 
-El build de verificación se genera en `dist/frontend/browser`, ignorado por Git. Antes de cada push a `main` para subir cambios, incluso si solo cambió el backend, ejecuta un build de despliegue nuevo con `npm run build:deploy`; genera `deploy/browser`, que consume cPanel. Incluye en el commit los artefactos generados y no hagas push si falla. El sitio conserva `noindex, nofollow`; no se debe habilitar indexación ni desplegar a producción.
+El build de verificación se genera en `dist/frontend/browser`, ignorado por Git. Antes de cada despliegue, incluso si solo cambió el backend, ejecuta `npm run build:deploy`; genera `deploy/browser`, que consume cPanel. Incluye en el commit los artefactos generados y no publiques si falla. El HTML no lleva un `noindex` global: staging recibe `X-Robots-Tag: noindex, nofollow` desde Apache; producción usa el dominio canónico `https://www.designlila.com`.
 
 Configura el origen de la API antes de compilar para que las páginas estáticas que consumen datos puedan consultar el backend:
 
@@ -64,14 +64,20 @@ npm run build
 # Artefacto estático para staging:
 $env:DESIGNLILA_API_ORIGIN = "https://dev.designlila.com"
 npm run build:deploy
+
+# Build definitivo para producción, cuando su API ya esté disponible:
+$env:DESIGNLILA_API_ORIGIN = "https://www.designlila.com"
+npm run build:deploy
 Remove-Item Env:DESIGNLILA_API_ORIGIN
 ```
 
-El document root de cPanel prioriza `index.csr.html` y `.htaccess` evita que el navegador y los proxies almacenen ese HTML de entrada. La tarea de cPanel rechaza el despliegue si detecta cambios de código/configuración del frontend sin artefactos nuevos en `deploy/browser`; después de copiar el build elimina únicamente bundles Angular antiguos no incluidos en el build actual, sin limpiar el backend ni las cargas de usuarios. Al desplegar, verifica que el `main-*.js` enlazado desde el HTML publicado coincida con el del artefacto local. Si no coincide, el build desplegable no se generó o no se incluyó en el commit.
+El dominio principal sirve el frontend desde `/home/designli/public_html` y mantiene el backend en `/home/designli/designlila-backend`, fuera del document root. Un wrapper PHP en `public_html/index.php` carga el entrypoint del backend y este sirve el shell y el 404 desde la raíz pública. `.cpanel.yml` excluye `.env*`, no elimina archivos del sitio anterior y falla si detecta `wp-config.php` en el document root. Antes del corte respalda WordPress y conserva los medios aún usados. El build final debe generarse contra la API productiva para que el prerender de `nosotros` no incorpore contenido de staging; si primero se hizo un corte con el build de staging, vuelve a compilar y desplegar después de tener la API productiva disponible. cPanel instala dependencias con PHP 8.4.
 
 La variable se usa durante el build y, en el navegador, la aplicación consulta la API del mismo host. Productos, artículos y categorías se sirven con el shell cliente desde PHP y cargan los datos actuales de la API, así que publicarlos o editarlos no requiere reconstruir el frontend.
 
-PHP genera `sitemap.xml` en cada solicitud a partir de productos y categorías activos y artículos publicados; `robots.txt` solo anuncia ese sitemap en `designlila.com` o `www.designlila.com`. El sitemap omite carrito, checkout, consulta de pedidos y administración. Las páginas dinámicas siguen siendo una SPA: sus datos y metadatos se completan en el navegador; esto no es SSR y Google debe ejecutar JavaScript para verlos. No publiques el build de producción hasta retirar el `noindex, nofollow` global de `src/index.html` y validar las directivas específicas de rutas privadas.
+PHP genera `sitemap.xml` en cada solicitud a partir de productos y categorías activos y artículos publicados; `robots.txt` solo anuncia ese sitemap en `designlila.com` o `www.designlila.com`. Al activar un producto, aparece automáticamente en el sitemap y el HTML de su ruta recibe metadatos `Product` actuales desde el backend, sin rebuild. Google puede descubrirlo al volver a consultar el sitemap, pero ningún cambio de código garantiza que Google lo indexe de inmediato. El sitemap omite carrito, checkout, consulta de pedidos y administración. El contenido visual de las páginas dinámicas sigue cargándose en Angular; PHP entrega sus metadatos, canonical y datos estructurados en el HTML inicial.
+
+Las rutas canónicas actuales son `/productos/{slug}/`, `/categorias/{slug}/` y `/blog/{slug}/`. La usuaria confirmó que las 225 URLs históricas inventariadas son reales; las rutas de producto, categoría y artículo solo redirigen si el mismo slug sigue activo/publicado. Se prepararon equivalencias estáticas para tienda, páginas, archivos de blog y testimonios; eventos y plantillas sin destino semántico reciben 404. No se inventan destinos para slugs distintos. La validación de HTTP/canonical/sitemap en el hosting sigue pendiente. Staging queda en `noindex, nofollow` por cabecera HTTP; las rutas de administración, carrito, checkout y consulta de pedidos también se excluyen de indexación.
 
 El `.htaccess` envía las rutas de productos, categorías y artículos a PHP incluso si quedó HTML antiguo en el despliegue. PHP valida que el contenido siga publicado, entrega una respuesta 404 real si no existe y redirige las URLs antiguas de producto/categoría/artículo solo cuando su destino está disponible.
 
@@ -146,7 +152,7 @@ El componente standalone `app-migajas-de-pan`, en `src/app/shared/components/mol
 <app-migajas-de-pan [migajas]="migajas" [origenSitio]="origenCanonico" />
 ```
 
-`origenSitio` debe ser el origen HTTPS canónico (por ejemplo, `https://www.ejemplo.com`, sin ruta ni barra final). El JSON-LD se omite si falta un origen válido o si una miga apunta a otro dominio. No fijes el dominio de staging como canónico; el entorno de pruebas debe seguir con `noindex, nofollow` hasta completar la revisión SEO del proyecto.
+`origenSitio` debe ser el origen HTTPS canónico (por ejemplo, `https://www.ejemplo.com`, sin ruta ni barra final). El JSON-LD se omite si falta un origen válido o si una miga apunta a otro dominio. No fijes el dominio de staging como canónico; staging recibe `X-Robots-Tag: noindex, nofollow` y la producción usa `https://www.designlila.com/`.
 
 ## Carga de imágenes administrativas
 

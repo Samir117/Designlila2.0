@@ -26,7 +26,7 @@ describe('CategoriesPage', () => {
     fixture = TestBed.createComponent(CategoriesPage);
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain('Categorías');
+    expect(fixture.nativeElement.querySelector('app-page-header')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('app-category-grid')).not.toBeNull();
   });
 });

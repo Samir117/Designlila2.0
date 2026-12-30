@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace DesignLila\Mail;
 
+use DesignLila\Config\Env;
 use DesignLila\Database\Connection;
+use DesignLila\Support\SmtpMailer;
 use PDO;
-use PHPMailer\PHPMailer\PHPMailer;
 use Throwable;
 
 /** Correos de pedidos. Ningún método lanza errores: un fallo de correo no debe romper el pedido. */
@@ -76,7 +77,6 @@ final class OrderMailer
 
   private static function notificar(array $pedido, string $titulo, string $mensaje, bool $avisarAdmin): void
   {
-    $config = require dirname(__DIR__, 2) . '/config/mail.php';
     $e = static fn(mixed $texto): string => htmlspecialchars((string) $texto, ENT_QUOTES, 'UTF-8');
     $dinero = static fn(mixed $valor): string => '$' . number_format((float) $valor, 0, ',', '.');
 
@@ -86,7 +86,11 @@ final class OrderMailer
     $query->execute(['id' => $pedido['id']]);
     $items = $query->fetchAll(PDO::FETCH_ASSOC);
     $asunto = "{$titulo} - {$pedido['referencia']}";
-    $logo = (string) $config['logo'];
+    $siteOrigin = rtrim(Env::get('APP_BASE_URL', 'https://www.designlila.com') ?? 'https://www.designlila.com', '/');
+    $logo = trim(Env::get('MAIL_LOGO_URL') ?? '');
+    if ($logo === '') {
+      $logo = $siteOrigin . '/assets/LOGO%20LILA%20EDITABLE.svg';
+    }
 
     // Las variables de este método quedan disponibles dentro de la plantilla.
     $plantilla = static function (bool $esAdmin) use ($logo, $titulo, $mensaje, $pedido, $items, $e, $dinero): string {
@@ -101,43 +105,35 @@ final class OrderMailer
 
     // Cada correo va aparte: si falla el del cliente, el del admin igual se intenta.
     self::seguro(static fn() => self::enviar(
-      $config,
       (string) $pedido['email_cliente'],
+      (string) $pedido['nombre_cliente'],
       $asunto,
       $plantilla(false),
     ));
 
     if ($avisarAdmin) {
-      self::seguro(static fn() => self::enviar(
-        $config,
-        (string) $config['admin'],
-        "[Admin] {$asunto}",
-        $plantilla(true),
-      ));
+      $adminEmail = Env::get('MAIL_ADMIN_ADDRESS');
+      if ($adminEmail === null || trim($adminEmail) === '') {
+        error_log('OrderMailer: MAIL_ADMIN_ADDRESS is not configured.');
+      } else {
+        self::seguro(static fn() => self::enviar(
+          $adminEmail,
+          'Administración',
+          "[Admin] {$asunto}",
+          $plantilla(true),
+        ));
+      }
     }
   }
 
-  private static function enviar(array $config, string $para, string $asunto, string $html): void
+  private static function enviar(string $para, string $nombre, string $asunto, string $html): void
   {
-    if (!class_exists(PHPMailer::class)) {
-      require_once dirname(__DIR__, 2) . '/vendor/autoload.php';
-    }
-    $mail = new PHPMailer(true);
-    $mail->isSMTP();
-    $mail->Host = $config['host'];
-    $mail->Port = $config['port'];
-    $mail->SMTPAuth = true;
-    $mail->Username = $config['user'];
-    $mail->Password = $config['password'];
-    $mail->SMTPSecure = $config['port'] === 465 ? PHPMailer::ENCRYPTION_SMTPS : PHPMailer::ENCRYPTION_STARTTLS;
-    $mail->Timeout = 10;
-    $mail->CharSet = 'UTF-8';
-    $mail->setFrom($config['user'], 'Design Lila');
-    $mail->addAddress($para);
-    $mail->isHTML(true);
-    $mail->Subject = $asunto;
-    $mail->Body = $html;
-    $mail->AltBody = trim(strip_tags(str_replace(['</p>', '</tr>', '<br>'], "\n", $html)));
-    $mail->send();
+    SmtpMailer::sendMessage(
+      $para,
+      $nombre,
+      $asunto,
+      $html,
+      trim(strip_tags(str_replace(['</p>', '</tr>', '<br>'], "\n", $html))),
+    );
   }
 }

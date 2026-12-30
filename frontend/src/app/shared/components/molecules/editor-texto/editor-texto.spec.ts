@@ -1,17 +1,19 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { EditorTexto } from './editor-texto';
+import { EditorTextoComponent } from './editor-texto';
 
-describe('EditorTexto', () => {
-  let component: EditorTexto;
-  let fixture: ComponentFixture<EditorTexto>;
+describe('EditorTextoComponent', () => {
+  let component: EditorTextoComponent;
+  let fixture: ComponentFixture<EditorTextoComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [EditorTexto],
+      imports: [EditorTextoComponent],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(EditorTexto);
+    fixture = TestBed.createComponent(EditorTextoComponent);
+    fixture.componentRef.setInput('inputId', 'editor-texto-test');
+    fixture.detectChanges();
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

@@ -9,7 +9,9 @@ API REST para la tienda y su panel administrativo. Está implementada para PHP 8
 - Acceso a la base de datos MariaDB existente.
 - Document root del sitio apuntando a `backend/public`; conserva `.env` y `storage` fuera de la raíz pública.
 
-Para desarrollo local con MySQL de XAMPP, configura `backend/.env` con `DB_HOST=localhost`, `DB_PORT=3306`, `DB_NAME=designli_database`, `DB_USER=root` y `DB_PASSWORD=` (vacío, valor predeterminado de XAMPP). Si definiste una contraseña para `root`, colócala en `DB_PASSWORD`. La configuración local también debe tener `SESSION_COOKIE_SECURE=false` para que las sesiones funcionen por HTTP. `backend/.env.example` contiene estos valores como referencia; no se sube `.env` a Git. Mantén `SESSION_COOKIE_SECURE=true` y credenciales propias en producción HTTPS.
+Para desarrollo local con MySQL de XAMPP, configura `backend/.env` con `DB_HOST=localhost`, `DB_PORT=3306`, `DB_NAME=designli_database`, `DB_USER=root` y `DB_PASSWORD=` (vacío, valor predeterminado de XAMPP). Si definiste una contraseña para `root`, colócala en `DB_PASSWORD`. La configuración local también debe tener `SESSION_COOKIE_SECURE=false` para que las sesiones funcionen por HTTP. `backend/.env.example` contiene únicamente nombres de variables y valores vacíos o de ejemplo; no guardes credenciales allí. `.env` está excluido de Git y el despliegue lo omite para conservar la configuración privada del servidor. Mantén `SESSION_COOKIE_SECURE=true` y credenciales propias en producción HTTPS.
+
+**Antes de publicar:** se retiraron del estado actual de Git archivos que habían contenido credenciales. Quitarlos del último árbol no los elimina del historial Git: revoca y rota esas credenciales con sus proveedores antes de desplegar, y no vuelvas a agregarlas al repositorio.
 
 ```text
 APP_DEBUG=false
@@ -26,6 +28,8 @@ MAIL_PASSWORD=
 MAIL_ENCRYPTION=tls
 MAIL_FROM_ADDRESS=
 MAIL_FROM_NAME=Design Lila
+MAIL_ADMIN_ADDRESS=
+MAIL_LOGO_URL=
 
 CLOUDINARY_CLOUD_NAME=
 CLOUDINARY_API_KEY=
@@ -172,7 +176,7 @@ No se requiere CSRF para solicitudes de lectura (`GET`). El usuario obtiene acce
 | `GET /api/v1/products/{slug}`           | Detalle, imágenes, variantes, disponibilidad y descuento por cantidad |
 | `GET /api/v1/blog`                      | Artículos publicados y programados cuya fecha ya llegó           |
 | `GET /api/v1/blog/{slug}`               | Detalle de un artículo público                                   |
-| `POST /api/v1/orders`                   | Checkout de invitado                                             |
+| `POST /api/v1/orders/checkout`          | Crear pedido de invitado y reportar su comprobante               |
 | `GET /api/v1/orders/{reference}/status` | Consultar públicamente el estado del pedido usando su referencia |
 | `POST /api/v1/payments/report`          | Reportar pago y adjuntar comprobante                             |
 | `GET /api/v1/digital-downloads/{token}` | Descargar un archivo digital con acceso autorizado               |
@@ -184,7 +188,7 @@ Los productos incluyen `descuento_cantidad`, que es `null` si no tienen una regl
 ### Checkout
 
 El servidor vuelve a consultar precio, estado y disponibilidad; nunca confía en precios enviados por el navegador. `shipping` es obligatorio si el carrito contiene al menos un producto físico; los pedidos solo digitales no requieren dirección, registro de envío ni tarifa. Los carritos mixtos sí requieren envío. El catálogo DIVIPOLA contiene 1.103 municipios oficiales. Las tarifas fijas son Puerto Colombia ($17.000), Barranquilla ($13.000), Galapa ($15.000) y Soledad ($10.000). Los demás municipios permiten crear el pedido con `envio_por_cotizar = 1`; `costo_envio` queda en cero y no se suma al total. El administrador los muestra como “Por cotizar”; la tarifa posterior se coordina manualmente.
-Usa `GET /api/v1/shipping-rates` para listar los municipios por departamento. `rate_type` distingue `fixed` de `carrier_quote`; los destinos sin tarifa fija tienen `shipping_cost: null`. `POST /api/v1/orders` valida el municipio en el catálogo y calcula la tarifa fija en el servidor. Los pedidos físicos y mixtos guardan el costo en `costo_envio`; los pedidos digitales conservan costo cero.
+Usa `GET /api/v1/shipping-rates` para listar los municipios por departamento. `rate_type` distingue `fixed` de `carrier_quote`; los destinos sin tarifa fija tienen `shipping_cost: null`. `POST /api/v1/orders/checkout` valida el municipio en el catálogo y calcula la tarifa fija en el servidor. Los pedidos físicos y mixtos guardan el costo en `costo_envio`; los pedidos digitales conservan costo cero.
 Aunque `impuesto_porcentaje` se entrega en la configuración pública y puede administrarse, actualmente no se suma al total: el esquema existente no conserva la tasa aplicada al pedido. Mantén ese valor en `0` hasta acordar la regla fiscal y cómo guardar su snapshot.
 
 ### Consulta pública del pedido
@@ -206,7 +210,9 @@ Ejemplo de respuesta:
 
 `payment_status` será `null` si todavía no existe un registro de pago. Si ya se envió un comprobante, normalmente será `reportado` hasta que el administrador lo apruebe o rechace.
 
-Ejemplo de `POST /api/v1/orders`:
+`POST /api/v1/orders/checkout` recibe `multipart/form-data`: el campo `order` contiene el JSON del pedido, `method` indica el medio de pago, `transaction_reference` es opcional y `receipt` contiene el comprobante. La operación crea el pedido y reporta el pago en una transacción; si falla la carga del comprobante, no crea el pedido.
+
+Ejemplo del JSON que va dentro del campo `order`:
 
 ```json
 {
@@ -239,7 +245,7 @@ Para una compra solo digital, omite la propiedad `shipping`; para un carrito mix
 
 ### Descuentos por cantidad
 
-La migración `backend/database/migrations/20261219_create_product_quantity_discounts.sql` crea una regla por producto en `producto_descuentos_cantidad`. **La migración está pendiente de aplicación en la base de datos.** Haz primero un respaldo de la base de pruebas, revisa los resultados de preflight y verifica que `productos` use InnoDB y que `productos.id` sea `BIGINT UNSIGNED`. Aplica el SQL una sola vez antes de desplegar esta versión del backend; la API consulta la tabla al listar el catálogo y al calcular pedidos. No ejecutes la migración en producción ni en la base del hosting sin autorización.
+La migración `backend/database/migrations/20261219_create_product_quantity_discounts.sql` crea una regla por producto en `producto_descuentos_cantidad`. La usuaria confirmó que aplicó manualmente todas las migraciones en la base productiva; no se verificó directamente el esquema y no se debe volver a ejecutar allí. Para otra base, respalda primero, ejecuta el preflight y confirma que `productos` use InnoDB y que `productos.id` sea `BIGINT UNSIGNED`; aplica únicamente las migraciones que falten. La API consulta la tabla al listar el catálogo y al calcular pedidos.
 
 El panel usa `GET /api/v1/admin/quantity-discounts` para buscar productos (incluye físicos/digitales y activos/inactivos). Con `discounted_only=1`, el endpoint devuelve paginados únicamente los productos que ya tienen una regla, para alimentar la tabla administrativa. `PUT /api/v1/admin/products/{id}/quantity-discount` guarda `percentage` (0,01–99,99) y `minimum_quantity` (2–99); `DELETE` en esa misma ruta quita la regla. Todas requieren sesión, `productos.editar` y CSRF en las escrituras. No se agrega un permiso nuevo ni se cambia el proceso de despliegue; los cambios se consultan desde la API.
 
@@ -249,7 +255,7 @@ El módulo **Precios por cantidad** configura un precio unitario fijo para cada 
 
 Los precios por tramo y los descuentos porcentuales son reglas distintas y no pueden coexistir en el mismo producto. Antes de crear una regla, elimina manualmente la regla activa del otro módulo. El panel muestra el conflicto y la API también rechaza la operación con HTTP 409; los precios se vuelven a calcular en el servidor al crear el pedido.
 
-La migración `backend/database/migrations/20261228_create_product_quantity_prices.sql` crea `producto_precios_cantidad` y **está pendiente de aplicación**. Antes de aplicarla, respalda una base de pruebas, revisa los resultados de preflight y confirma que `productos` use InnoDB y que `productos.id` sea `BIGINT UNSIGNED`. Aplica el script una sola vez en una base autorizada; no ejecutes la migración en producción ni en la base del hosting sin autorización. No se ejecuta automáticamente.
+La migración `backend/database/migrations/20261228_create_product_quantity_prices.sql` crea `producto_precios_cantidad`. La usuaria confirmó que aplicó manualmente todas las migraciones en la base productiva; no se verificó directamente el esquema y no se debe volver a ejecutar allí. Para otra base, respalda primero, revisa el preflight y confirma que `productos` use InnoDB y que `productos.id` sea `BIGINT UNSIGNED`; aplica únicamente las migraciones que falten. No se ejecuta automáticamente.
 
 El panel usa `GET /api/v1/admin/quantity-price-tiers` para buscar productos; con `tiered_only=1` devuelve solo productos que ya tienen tramos. `PUT /api/v1/admin/products/{id}/quantity-price-tiers` recibe `tiers`, una lista de entre 1 y 100 rangos consecutivos desde 1, con `quantity_from`, `quantity_to` y `unit_price`. Cada `quantity_to` puede llegar hasta 999; solo el último rango se deja en `null` para cubrir las cantidades siguientes. `DELETE` en la misma ruta elimina los tramos del producto. Todas requieren sesión y `productos.editar`; las escrituras también requieren CSRF. El contrato de catálogo devuelve `precio_por_cantidad`, cuyos campos son `cantidad_desde`, `cantidad_hasta` (`null` para el tramo abierto) y `precio_unitario`.
 
@@ -298,7 +304,7 @@ Todos requieren sesión y permiso correspondiente. Las operaciones que cambian d
 | `GET /api/v1/admin/metrics/payment-methods?from=YYYY-MM-DD&to=YYYY-MM-DD`                                                                                      | Agrupa pagos aprobados por método y fecha de aprobación; `items` incluye `method`, `sales_count`, `approved_payments_count` y `approved_total`; requiere `metricas.ver` |
 | `GET /api/v1/admin/roles`, `GET /api/v1/admin/users`, `POST /api/v1/admin/users`, `PUT /api/v1/admin/users/{id}`                                               | `usuarios.gestionar`                                                                                                                                                           |
 
-Antes de publicar estos reportes, aplica la migración `database/migrations/20261211_add_payment_approval_timestamp.sql`. La migración guarda `fecha_aprobacion` al aprobar pagos nuevos y recupera la fecha histórica desde `pagos.updated_at`.
+La usuaria confirmó que aplicó manualmente todas las migraciones productivas, incluida `database/migrations/20261211_add_payment_approval_timestamp.sql`; no se verificó directamente la base. Para nuevas bases, revisa el esquema antes de aplicar migraciones faltantes. Esta migración guarda `fecha_aprobacion` al aprobar pagos nuevos y recupera la fecha histórica desde `pagos.updated_at`.
 
 Los listados paginados aceptan `page` y `per_page` (máximo 100); pedidos, pagos y envíos también aceptan `status`, y los listados de productos/clientes/inventario admiten búsqueda según el módulo.
 
@@ -374,7 +380,7 @@ La migración `backend/database/migrations/20261126_create_blog.sql` ya se aplic
 
 El cuerpo de `POST /api/v1/admin/blog` y `PUT /api/v1/admin/blog/{id}` usa `title`, `slug`, `excerpt`, `content`, `category`, `tags` (lista de textos), `cover_image`, `cover_image_alt`, `meta_title`, `meta_description`, `status` (`borrador`, `publicado` o `programado`) y `published_at` en formato `YYYY-MM-DDTHH:mm` para programación. El título y el slug son obligatorios; publicar requiere contenido; el slug debe ser único.
 
-Las rutas públicas Angular `/blog` y `/blog/{slug}` están conectadas a estos endpoints y permanecen en `noindex` hasta completar la revisión SEO del sitio. El build prerenderiza cada artículo publicado con sus metadatos y `BlogPosting`, usando `DESIGNLILA_API_ORIGIN`; después de publicar o editar contenido hay que volver a compilar y desplegar. La generación/sincronización del sitemap y la activación de indexación en producción siguen pendientes.
+Las rutas públicas `/blog` y `/blog/{slug}` usan los datos publicados de la API. Para cada solicitud de artículo, PHP inserta en el HTML inicial el título, la descripción, el canonical, Open Graph y `BlogPosting` actuales; publicar o editar un artículo no requiere recompilar. `sitemap.xml` se genera desde la base de datos en cada solicitud e incluye los artículos publicados y programados cuya fecha ya llegó.
 
 ### Productos y pedidos digitales
 
@@ -420,9 +426,7 @@ En categorías se envía en `slug`, en productos también en `slug` y en artícu
 
 Las categorías aceptan `name`, `slug`, `parent_id`, `description`, `image`, `meta_title`, `meta_description` y `order`. `parent_id` es opcional; al enviarlo debe referirse a una categoría principal activa. Se admite un solo nivel de subcategorías. La tienda muestra las subcategorías al entrar a la categoría principal y conserva el catálogo de productos asociados directamente a esa categoría; al entrar a una subcategoría muestra los productos asociados a ella. Crear subcategorías no cambia las relaciones existentes en `producto_categoria`. Para cambiar el estado usa `PATCH /api/v1/admin/categories/{id}` con `{"active": true}` para activar o `{"active": false}` para desactivar. El `PUT` de edición conserva el estado actual y las categorías nuevas se crean activas.
 
-Las imágenes de categorías y productos se cargan con `POST /api/v1/admin/catalog/images` como `multipart/form-data`, usando el campo `file`. Requiere sesión administrativa, token CSRF y al menos uno de estos permisos: `categorias.gestionar`, `productos.crear` o `productos.editar`. Acepta JPEG, PNG y WebP de hasta 5 MiB y 50 megapíxeles. El backend valida el MIME y las dimensiones, genera un nombre aleatorio y conserva los bytes originales sin recodificar. La respuesta incluye una ruta como `/media/catalog/<nombre>`, que se guarda en `image` de la categoría o en `path` de `images` del producto.
-
-Los archivos públicos quedan en `backend/public/media/catalog`, fuera del almacenamiento privado `backend/storage`. Esa carpeta se ignora en Git y bloquea la ejecución de scripts mediante `.htaccess`; los despliegues copian archivos nuevos sin borrar los medios ya cargados. Configura PHP en el servidor y en local con `upload_max_filesize=6M` y `post_max_size=8M` como mínimo. El tope de 5 MiB es por archivo, no una cuota total: revisa el espacio e inodes disponibles de cPanel antes de cargar grandes colecciones y respalda la carpeta junto con el sitio.
+Las imágenes de productos, categorías y portadas de blog se cargan con `POST /api/v1/admin/media/images` como `multipart/form-data`, enviando uno o más campos `files[]`. Requiere sesión administrativa, token CSRF y permiso de gestión del módulo. Acepta JPEG, PNG y WebP, con un máximo de 10 MiB por archivo y 25 MiB por solicitud; el backend valida el contenido y las dimensiones y las almacena en Cloudinary. La respuesta incluye la URL HTTPS que se guarda en el producto, categoría o artículo. Configura `upload_max_filesize=10M`, `post_max_size=26M` y `max_file_uploads=5` en el PHP que atiende las solicitudes.
 
 Los productos aceptan `category_id`, `sku`, `name`, `slug`, `description`, `short_description`, `price`, `sale_price`, `stock_control`, `stock`, `weight`, `meta_title`, `meta_description`, `featured`, `inventory_mode` y `delivery_type`. `stock` representa las unidades disponibles y puede cambiarse al crear o editar productos simples; cada variante acepta su propio `stock`. `minimum_stock` ya no se usa y se guarda en cero. Montos (`price`, `sale_price`) deben ser cadenas decimales. `inventory_mode` admite `simple` o `variantes` y no se cambia después de crear el producto; `delivery_type` admite `fisico` o `digital`. Para un producto digital envía `stock_control: false`. Para editar variantes se envía la lista `variants`, por ejemplo:
 
@@ -479,22 +483,23 @@ Los usuarios administrativos se crean con `POST /api/v1/admin/users` y `{ "name"
 
 ## Despliegue en cPanel
 
-El archivo `.cpanel.yml` publica el backend y el build estático incluido del frontend en `/home/designli/dev.designlila.com/backend`; el document root del subdominio es `/home/designli/dev.designlila.com/backend/public`. El build se genera localmente en `frontend/deploy/browser` y se versiona para que cPanel no necesite Node.js. El directorio clonado en Git Version Control debe estar fuera del document root, por ejemplo `/home/designli/repositories/Designlila2.0`; no clones el repositorio dentro del document root, porque el despliegue copiaría archivos dentro del propio repositorio y cPanel lo marcaría como modificado. El despliegue verifica que el `index.csr.html` copiado coincida con el artefacto del repositorio.
+`.cpanel.yml` prepara el destino confirmado por la usuaria: frontend en `/home/designli/public_html` y backend fuera del document root en `/home/designli/designlila-backend`. El wrapper `public_html/index.php` carga el entrypoint PHP externo; este lee el shell Angular y el 404 desde `public_html`, mientras que `.env`, `vendor`, `src` y el resto del backend permanecen fuera del directorio público. La copia excluye `.env*` y conserva el archivo privado existente. El build se genera localmente en `frontend/deploy/browser` y se versiona para que cPanel no necesite Node.js. Clona el repositorio en una ruta fuera del document root, por ejemplo `/home/designli/repositories/Designlila2.0`.
 
-1. Antes de cada push a `main` para subir cambios, incluso si solo cambió el backend, genera un build nuevo desde `frontend` con `npm run build:deploy` (en PowerShell: `$env:DESIGNLILA_API_ORIGIN='https://dev.designlila.com'; npm run build:deploy`). Verifica que `frontend/deploy/browser/index.csr.html` exista y conserve `noindex, nofollow`; las rutas prerenderizadas adicionales se generan bajo sus carpetas correspondientes. No hagas push si el build falla.
-2. Haz commit y push a `main`, incluyendo el artefacto generado en `frontend/deploy/browser`.
-3. En cPanel, ejecuta **Update from Remote** y luego **Deploy HEAD Commit**. El archivo de despliegue tiene como destino únicamente el entorno `dev.designlila.com`; elimina el `index.html` antiguo del destino y prioriza `index.csr.html`, que es el shell generado por Angular. El backend requiere PHP `^8.3` (PHP 8.3 o superior dentro de la serie 8.x). Composer se ejecuta explícitamente mediante `/usr/local/bin/ea-php84` para que la instalación use un CLI conocido; esto es independiente de la versión PHP que atiende la web. El registro de despliegue debe mostrar PHP 8.4 antes de instalar dependencias. Si la página sigue sin cargar, revisa el registro por un fallo en la copia, en la comprobación de `index.csr.html` o en la instalación de Composer.
-4. Conserva el document root del subdominio en `/home/designli/dev.designlila.com/backend/public`.
-5. Crea `/home/designli/dev.designlila.com/backend/.env` con las credenciales de la base de pruebas, los secretos de descarga y la configuración SMTP; cPanel no lo reemplaza durante el despliegue.
-6. Verifica `https://dev.designlila.com/`, `https://dev.designlila.com/admin/login`, `https://dev.designlila.com/api/v1/health` y `https://dev.designlila.com/api/v1/health/database`.
+1. Antes del corte, respalda WordPress, su base de datos, archivos y `.htaccess`; conserva o migra las imágenes y descargas que sigan siendo necesarias. La tarea de cPanel falla intencionalmente si encuentra archivos núcleo de WordPress (`wp-config.php`, `wp-admin`, `wp-includes`, plugins o temas), no borra archivos del sitio anterior y permite conservar `wp-content/uploads` si aún se necesita. No despliegues hasta completar el respaldo y retirar de forma controlada el código anterior del document root.
+2. Crea `/home/designli/designlila-backend/` si aún no existe y, antes de desplegar, crea allí `.env` con las credenciales productivas, secretos y configuración SMTP. Manténlo privado, fuera de `public_html`; `.cpanel.yml` exige que exista y no lo copia ni lo reemplaza. La usuaria confirmó que las migraciones de producción ya se aplicaron manualmente; no vuelvas a ejecutarlas durante el despliegue.
+3. Genera el artefacto Angular desde `frontend` con `npm run build:deploy` y verifica `deploy/browser/index.csr.html`, `.htaccess` y las rutas prerenderizadas. Para staging usa `$env:DESIGNLILA_API_ORIGIN='https://dev.designlila.com'`. El build definitivo debe prerenderizar con `https://www.designlila.com` cuando el backend productivo ya esté disponible, pues `nosotros` consulta artículos al prerenderizar. Si el primer corte se hizo con un build de staging, vuelve a compilar y desplegar para actualizar esa página estática con datos de producción.
+4. Haz commit/push del código y del artefacto solo cuando esté aprobado. En cPanel ejecuta **Update from Remote** y luego **Deploy HEAD Commit**. El backend requiere PHP `^8.3`; Composer se ejecuta con `/usr/local/bin/ea-php84`. El despliegue no se ha ejecutado ni validado en el hosting.
+5. Comprueba en `https://www.designlila.com/` la página principal, `/admin/login`, `/api/v1/health`, `/api/v1/health/database`, `/robots.txt`, `/sitemap.xml`, `/docs/`, productos y categorías. Verifica también las 301/404 del inventario, canonicales, JSON-LD, HTTPS y redirección apex → `www`.
 
-El push por sí solo no despliega los cambios: el paso de despliegue se inicia desde cPanel. No apuntes este flujo al dominio principal; cualquier despliegue de producción requiere autorización expresa de la usuaria.
+El push no despliega por sí solo; cPanel inicia la publicación. No hay que borrar el document root de forma automática: el respaldo, la conservación de medios y el retiro controlado de WordPress son prerrequisitos del corte.
 
-## Tareas pendientes antes de migrar el SEO
+## SEO, indexación y migración de URLs
 
-- Recopilar y conservar las URLs actualmente indexadas, sus títulos y descripciones, `sitemap.xml`, `robots.txt`, canonicales, datos estructurados y reglas de redirección. No modificar slugs existentes durante este inventario.
-- El frontend Angular prerenderiza fichas de producto y artículos publicados con schemas `Product`/`BlogPosting` y canonicales, usando `DESIGNLILA_API_ORIGIN` durante el build. Falta validar el HTML HTTP en staging, automatizar la actualización del sitemap, conciliar canonicales/redirecciones y retirar `noindex` únicamente antes de la publicación aprobada en el dominio principal.
-- La base de datos actual no contiene una tabla `redirecciones_seo`. Antes de implementar redirecciones, identificar y exportar las reglas del mecanismo existente (plugin, `.htaccess`, cPanel u otro); no asumir ni crear esa tabla como parte de esta tarea.
-- Comparar las rutas antiguas y nuevas, probar sitemap/redirecciones y revisar una exportación de Search Console antes de publicar la migración.
+- `sitemap.xml` se calcula en cada solicitud con productos y categorías activos y artículos publicados; activar un producto nuevo lo añade automáticamente, sin recompilar. Esto permite que los buscadores lo descubran al volver a consultar el sitemap, pero no garantiza indexación inmediata ni aprobación de Google.
+- El backend añade al HTML inicial de producto, categoría y artículo el título, descripción, canonical, Open Graph y datos estructurados calculados con los datos públicos actuales. Angular actualiza los mismos metadatos al cargar la página.
+- `robots.txt` anuncia el sitemap canónico solo en `designlila.com` y `www.designlila.com`. Staging conserva `noindex, nofollow` mediante una cabecera HTTP; carrito, checkout, consulta de pedidos y administración también quedan excluidos de indexación.
+- Las rutas canónicas de Angular son `/productos/{slug}/`, `/categorias/{slug}/` y `/blog/{slug}/`. Las rutas históricas `/product/{slug}/`, `/product-category/{slug}/` y `/{slug}/` se redirigen solo si el recurso está activo/publicado y conserva el mismo slug. La matriz histórica fue confirmada por la usuaria; se asignaron destinos equivalentes para páginas estáticas, archivos de blog/tienda y testimonios. Las URLs de eventos y plantillas sin equivalente reciben 404; no se inventan equivalencias para slugs distintos.
+- El sitemap dinámico incluye automáticamente productos/categorías activos y artículos publicados; esto facilita el descubrimiento, pero no garantiza indexación inmediata. La matriz ya no es provisional como fuente de URLs. Antes de considerar cerrada la migración, falta validar en el hosting los destinos por slug, todas las respuestas 301/404, canonicales y el sitemap. Los metadatos individuales históricos de Yoast no fueron suministrados.
+- La base de datos no contiene una tabla `redirecciones_seo`; no crearla ni usarla sin una decisión de arquitectura. No incluyas `.env`, credenciales, tokens ni accesos a Search Console en Git o documentación.
 
-El frontend Angular ya está en el repositorio. Para continuar, hacen falta las exportaciones sin credenciales de las URLs y redirecciones actuales, `sitemap.xml`, `robots.txt`, la configuración del plugin y los metadatos individuales de Yoast; contrástalas con las rutas actuales antes de aprobar el mapa. No incluyas `.env`, credenciales, tokens ni accesos a Search Console. No desplegar la migración ni cambiar slugs hasta completar este inventario y validar el plan de redirecciones.
+Para comprobar el renderizado de metadatos y el formato del sitemap sin conectar a la base de datos, ejecuta `php scripts/test-seo-rendering.php` desde `backend`.

@@ -18,32 +18,7 @@ final class SmtpMailer
         string $orderReference,
         array $downloads,
     ): void {
-        try {
-            $host = self::requiredSetting('MAIL_HOST');
-            $port = filter_var(self::requiredSetting('MAIL_PORT'), FILTER_VALIDATE_INT);
-            $username = self::requiredSetting('MAIL_USERNAME');
-            $password = self::requiredSetting('MAIL_PASSWORD');
-            $encryption = self::requiredSetting('MAIL_ENCRYPTION');
-            $fromAddress = self::requiredSetting('MAIL_FROM_ADDRESS');
-            $fromName = Env::get('MAIL_FROM_NAME', 'Design Lila') ?? 'Design Lila';
-            $baseUrl = self::httpsBaseUrl(self::requiredSetting('APP_BASE_URL'));
-        } catch (MailDeliveryException $exception) {
-            throw $exception;
-        }
-
-        if ($port === false || $port < 1 || $port > 65535) {
-            throw new MailDeliveryException('SMTP port configuration is invalid.');
-        }
-        if (!in_array($encryption, ['tls', 'ssl'], true)) {
-            throw new MailDeliveryException('SMTP encryption must be tls or ssl.');
-        }
-        if (
-            filter_var($email, FILTER_VALIDATE_EMAIL) === false
-            || filter_var($fromAddress, FILTER_VALIDATE_EMAIL) === false
-            || preg_match('/[\r\n]/', $fromName) === 1
-        ) {
-            throw new MailDeliveryException('Email delivery configuration or recipient is invalid.');
-        }
+        $baseUrl = self::httpsBaseUrl(self::requiredSetting('APP_BASE_URL'));
 
         $customerName = preg_replace('/[\x00-\x1F\x7F]/u', '', $customerName) ?? '';
         $htmlItems = [];
@@ -65,6 +40,53 @@ final class SmtpMailer
 
         $safeName = htmlspecialchars($customerName, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $safeReference = htmlspecialchars($orderReference, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        self::sendMessage(
+            $email,
+            $customerName,
+            'Tus archivos digitales - pedido ' . $orderReference,
+            '<!doctype html><html lang="es"><body>'
+                . '<p>Hola ' . $safeName . ',</p><p>Tu pago del pedido <strong>' . $safeReference
+                . '</strong> fue aprobado. Ya puedes descargar tus archivos:</p><ul>'
+                . implode('', $htmlItems)
+                . '</ul><p>Los enlaces son personales y tienen un límite de descargas.</p>'
+                . '<p>Design Lila</p></body></html>',
+            'Hola ' . $customerName . ', tu pago del pedido ' . $orderReference
+                . ' fue aprobado. Descarga tus archivos:' . "\n\n"
+                . implode("\n", $textItems)
+                . "\n\nLos enlaces son personales y tienen un límite de descargas.\nDesign Lila",
+        );
+    }
+
+    public static function sendMessage(
+        string $email,
+        string $recipientName,
+        string $subject,
+        string $html,
+        string $text,
+    ): void {
+        $host = self::requiredSetting('MAIL_HOST');
+        $port = filter_var(self::requiredSetting('MAIL_PORT'), FILTER_VALIDATE_INT);
+        $username = self::requiredSetting('MAIL_USERNAME');
+        $password = self::requiredSetting('MAIL_PASSWORD');
+        $encryption = self::requiredSetting('MAIL_ENCRYPTION');
+        $fromAddress = self::requiredSetting('MAIL_FROM_ADDRESS');
+        $fromName = Env::get('MAIL_FROM_NAME', 'Design Lila') ?? 'Design Lila';
+
+        if ($port === false || $port < 1 || $port > 65535) {
+            throw new MailDeliveryException('SMTP port configuration is invalid.');
+        }
+        if (!in_array($encryption, ['tls', 'ssl'], true)) {
+            throw new MailDeliveryException('SMTP encryption must be tls or ssl.');
+        }
+        if (
+            filter_var($email, FILTER_VALIDATE_EMAIL) === false
+            || filter_var($fromAddress, FILTER_VALIDATE_EMAIL) === false
+            || preg_match('/[\r\n]/', $fromName . $subject . $recipientName) === 1
+        ) {
+            throw new MailDeliveryException('Email delivery configuration or recipient is invalid.');
+        }
+
+        $recipientName = preg_replace('/[\x00-\x1F\x7F]/u', '', $recipientName) ?? '';
         try {
             $mailer = new PHPMailer(true);
             $mailer->isSMTP();
@@ -79,22 +101,14 @@ final class SmtpMailer
             $mailer->Timeout = 15;
             $mailer->CharSet = PHPMailer::CHARSET_UTF8;
             $mailer->setFrom($fromAddress, $fromName);
-            $mailer->addAddress($email, $customerName);
-            $mailer->Subject = 'Tus archivos digitales - pedido ' . $orderReference;
+            $mailer->addAddress($email, $recipientName);
+            $mailer->Subject = $subject;
             $mailer->isHTML(true);
-            $mailer->Body = '<!doctype html><html lang="es"><body>'
-                . '<p>Hola ' . $safeName . ',</p><p>Tu pago del pedido <strong>' . $safeReference
-                . '</strong> fue aprobado. Ya puedes descargar tus archivos:</p><ul>'
-                . implode('', $htmlItems)
-                . '</ul><p>Los enlaces son personales y tienen un límite de descargas.</p>'
-                . '<p>Design Lila</p></body></html>';
-            $mailer->AltBody = 'Hola ' . $customerName . ', tu pago del pedido ' . $orderReference
-                . ' fue aprobado. Descarga tus archivos:' . "\n\n"
-                . implode("\n", $textItems)
-                . "\n\nLos enlaces son personales y tienen un límite de descargas.\nDesign Lila";
+            $mailer->Body = $html;
+            $mailer->AltBody = $text;
             $mailer->send();
         } catch (PHPMailerException $exception) {
-            error_log('Digital download email delivery failed: ' . $exception->getMessage());
+            error_log('Email delivery failed: ' . $exception->getMessage());
             throw new MailDeliveryException('SMTP delivery failed.', $exception);
         }
     }

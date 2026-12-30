@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 $requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+$publicRoot = defined('DESIGNLILA_PUBLIC_ROOT') ? DESIGNLILA_PUBLIC_ROOT : __DIR__;
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && ($requestPath === '/docs' || $requestPath === '/docs/')) {
     header('Content-Type: text/html; charset=UTF-8');
@@ -28,6 +29,7 @@ use DesignLila\Http\ApiRoutes;
 use DesignLila\Http\JsonResponse;
 use DesignLila\Http\Request;
 use DesignLila\Http\Router;
+use DesignLila\Seo\SeoHtmlService;
 use DesignLila\Seo\SitemapService;
 use DesignLila\Support\HttpException;
 
@@ -56,10 +58,13 @@ try {
     date_default_timezone_set(Env::get('APP_TIMEZONE', 'America/Bogota') ?? 'America/Bogota');
 
     $router = new Router();
-    $serveApplication = static function (): never {
-        $html = file_get_contents(__DIR__ . '/index.csr.html');
+    $serveApplication = static function (array $seoMetadata = []) use ($publicRoot): never {
+        $html = file_get_contents($publicRoot . '/index.csr.html');
         if ($html === false) {
             throw new RuntimeException('The client-rendered application shell is unavailable.');
+        }
+        if ($seoMetadata !== []) {
+            $html = SeoHtmlService::apply($html, $seoMetadata);
         }
 
         header('Content-Type: text/html; charset=UTF-8');
@@ -67,8 +72,8 @@ try {
         echo $html;
         exit;
     };
-    $serveNotFound = static function (): never {
-        $html = file_get_contents(__DIR__ . '/404.html');
+    $serveNotFound = static function () use ($publicRoot): never {
+        $html = file_get_contents($publicRoot . '/404.html');
         if ($html === false) {
             throw new RuntimeException('The not-found page is unavailable.');
         }
@@ -98,30 +103,68 @@ try {
         exit;
     });
 
-    foreach (['/blog', '/categorias', '/tienda'] as $path) {
-        $router->get($path, $serveApplication);
-    }
+    $router->get('/', static function () use ($serveApplication): never {
+        $serveApplication(SeoHtmlService::home());
+    });
+    $router->get('/blog', static function () use ($serveApplication): never {
+        $serveApplication(SeoHtmlService::page(
+            '/blog',
+            'Blog | Design Lila',
+            'Ideas, novedades y recomendaciones de productos personalizados de Design Lila.',
+        ));
+    });
+    $router->get('/categorias', static function () use ($serveApplication): never {
+        $serveApplication(SeoHtmlService::page(
+            '/categorias',
+            'Categorías | Design Lila',
+            'Explora las categorías de productos personalizados de Design Lila.',
+        ));
+    });
+    $router->get('/tienda', static function () use ($serveApplication): never {
+        $serveApplication(SeoHtmlService::page(
+            '/tienda',
+            'Tienda | Design Lila',
+            'Compra productos personalizados en la tienda virtual de Design Lila.',
+        ));
+    });
 
     $router->get('/productos/{slug}', static function (array $params) use ($serveApplication, $serveNotFound): never {
-        if (!CatalogService::hasActiveProductSlug($params['slug'])) {
-            $serveNotFound();
+        try {
+            $product = CatalogService::getProduct($params['slug']);
+        } catch (HttpException $exception) {
+            if ($exception->status() === 404) {
+                $serveNotFound();
+            }
+            throw $exception;
         }
 
-        $serveApplication();
+        $serveApplication(SeoHtmlService::product($product));
     });
     $router->get('/blog/{slug}', static function (array $params) use ($serveApplication, $serveNotFound): never {
-        if (!BlogService::hasPublishedSlug($params['slug'])) {
-            $serveNotFound();
+        try {
+            $article = BlogService::getPostBySlug($params['slug']);
+        } catch (HttpException $exception) {
+            if ($exception->status() === 404) {
+                $serveNotFound();
+            }
+            throw $exception;
         }
 
-        $serveApplication();
+        $serveApplication(SeoHtmlService::article($article));
     });
     $router->get('/categorias/{slug}', static function (array $params) use ($serveApplication, $serveNotFound): never {
-        if (!CatalogService::hasActiveCategorySlug($params['slug'])) {
+        $category = null;
+        foreach (CatalogService::listCategories() as $candidate) {
+            if (($candidate['slug'] ?? null) === $params['slug']) {
+                $category = $candidate;
+                break;
+            }
+        }
+        if ($category === null) {
             $serveNotFound();
         }
 
-        $serveApplication();
+        $serveApplication(SeoHtmlService::category($category));
     });
     $router->get('/product/{slug}', static function (array $params) use ($redirect, $serveNotFound): never {
         if (!CatalogService::hasActiveProductSlug($params['slug'])) {

@@ -249,7 +249,7 @@ describe('OrderDetailModalComponent', () => {
     expect(select.value).toBe('en_preparacion');
 
     const submit = fixture.nativeElement.querySelector(
-      'button[type="submit"]',
+      'section[aria-labelledby="change-heading"] button[type="submit"]',
     ) as HTMLButtonElement;
     submit.click();
     fixture.detectChanges();
@@ -289,7 +289,7 @@ describe('OrderDetailModalComponent', () => {
     select.dispatchEvent(new Event('change', { bubbles: true }));
     fixture.detectChanges();
     const submit = fixture.nativeElement.querySelector(
-      'button[type="submit"]',
+      'section[aria-labelledby="change-heading"] button[type="submit"]',
     ) as HTMLButtonElement;
     submit.click();
     fixture.detectChanges();

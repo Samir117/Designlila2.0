@@ -77,7 +77,7 @@ describe('StorePage', () => {
     fixture.detectChanges();
 
     expect(
-      fixture.nativeElement.querySelector('.store-header .page-header--centered'),
+      fixture.nativeElement.querySelector('.store-banner app-page-header'),
     ).not.toBeNull();
   });
 });

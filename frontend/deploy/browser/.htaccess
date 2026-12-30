@@ -11,24 +11,42 @@ ErrorDocument 404 /404.html
   </FilesMatch>
 </IfModule>
 
+<IfModule mod_setenvif.c>
+  SetEnvIfNoCase Host "^dev\.designlila\.com$" DL_NOINDEX
+  SetEnvIfNoCase Request_URI "^/(?:admin(?:/|$)|carrito(?:/|$)|checkout(?:/|$)|consulta-pedido(?:/|$))" DL_NOINDEX
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set X-Robots-Tag "noindex, nofollow" env=DL_NOINDEX
+</IfModule>
+
 RewriteCond %{HTTP_HOST} ^(?:www\.)?designlila\.com$ [NC]
 RewriteCond %{HTTPS} !=on [OR]
 RewriteCond %{HTTP_HOST} ^designlila\.com$ [NC]
 RewriteRule ^ https://www.designlila.com%{REQUEST_URI} [R=301,L,NE]
 
+RewriteRule ^$ index.php [QSA,L]
 RewriteRule ^api(?:/|$) index.php [QSA,L]
 RewriteRule ^(?:sitemap\.xml|robots\.txt)$ index.php [QSA,L]
+RewriteRule ^docs(?:/|$) index.php [QSA,L]
 RewriteRule ^(?:productos|blog|categorias)/[^/]+/?$ index.php [QSA,L]
 RewriteRule ^(?:blog|categorias|tienda)/?$ index.php [QSA,L]
 
 RewriteRule ^shop/?$ /tienda/ [R=301,L,NE]
-RewriteRule ^descubre-papeleria-personalizada-en-colombia-agendas-libretas-y-productos-unicos-disenados-a-tu-estilo-en-design-lila/shop/?$ /tienda/ [R=301,L,NE]
+RewriteRule ^descubre-papeleria-personalizada-en-colombia-agendas-libretas-y-productos-unicos-disenados-a-tu-estilo-en-design-lila/shop(?:/page/[0-9]+)?/?$ /tienda/ [R=301,L,NE]
 RewriteRule ^sobre-nosotros/?$ /nosotros/ [R=301,L,NE]
 RewriteRule ^contacto-papeleria-personalizada-barranquilla/?$ /contacto/ [R=301,L,NE]
+RewriteRule ^terminos-y-condiciones/?$ /terminosycondiciones/ [R=301,L,NE]
 RewriteRule ^politica-privacidad/?$ /politicas-privacidad/ [R=301,L,NE]
 RewriteRule ^politicas-de-privacidad/?$ /politicas-privacidad/ [R=301,L,NE]
 RewriteRule ^cart-2/?$ /carrito/ [R=301,L,NE]
 RewriteRule ^checkout-2/?$ /checkout/ [R=301,L,NE]
+RewriteRule ^author/[^/]+/?$ /blog/ [R=301,L,NE]
+RewriteRule ^category/[^/]+/?$ /blog/ [R=301,L,NE]
+RewriteRule ^marca/[^/]+(?:/page/[0-9]+)?/?$ /tienda/ [R=301,L,NE]
+RewriteRule ^product_brand/[^/]+/?$ /tienda/ [R=301,L,NE]
+RewriteRule ^product-tag/[^/]+/?$ /tienda/ [R=301,L,NE]
+RewriteRule ^testimonial/?$ /#testimonios [R=301,L,NE]
 
 RewriteRule ^product/[^/]+/?$ index.php [QSA,L]
 RewriteRule ^product-category/[^/]+/?$ index.php [QSA,L]
@@ -39,7 +57,6 @@ RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^([^/]+)/?$ index.php [QSA,L]
 
-RewriteCond %{REQUEST_URI} ^/(?:admin|carrito)(?:/|$) [NC]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^ index.csr.html [L]
+RewriteRule ^(?:admin|carrito|checkout|consulta-pedido|politicas-privacidad|terminosycondiciones|contacto|nosotros)(?:/.*)?$ index.csr.html [L]

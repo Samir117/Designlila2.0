@@ -9,7 +9,7 @@ use DesignLila\Catalog\CatalogService;
 
 final class SitemapService
 {
-    private const SITE_ORIGIN = 'https://www.designlila.com';
+    public const SITE_ORIGIN = 'https://www.designlila.com';
 
     public static function xml(): string
     {

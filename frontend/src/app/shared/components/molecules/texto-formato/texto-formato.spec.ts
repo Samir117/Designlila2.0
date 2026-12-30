@@ -1,17 +1,17 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { TextoFormato } from './texto-formato';
+import { TextoFormatoComponent } from './texto-formato';
 
-describe('TextoFormato', () => {
-  let component: TextoFormato;
-  let fixture: ComponentFixture<TextoFormato>;
+describe('TextoFormatoComponent', () => {
+  let component: TextoFormatoComponent;
+  let fixture: ComponentFixture<TextoFormatoComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [TextoFormato],
+      imports: [TextoFormatoComponent],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(TextoFormato);
+    fixture = TestBed.createComponent(TextoFormatoComponent);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });
