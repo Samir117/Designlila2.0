@@ -136,6 +136,7 @@ export class ProductosPage implements OnInit {
   protected readonly optimizedImageUrl = cloudinaryImageUrl;
   protected readonly imageSrcset = cloudinaryImageSrcset;
   protected readonly imagenSeleccionada = signal<ImagenProductoPublico | null>(null);
+  protected readonly imagenPrincipalCargada = signal(false);
   protected readonly indiceImagenActual = computed(() => {
     const selectedImageId = this.imagenSeleccionada()?.id;
     const index = (this.producto()?.images ?? []).findIndex(
@@ -248,6 +249,7 @@ export class ProductosPage implements OnInit {
         switchMap((slug) => {
           this.producto.set(null);
           this.imagenSeleccionada.set(null);
+          this.imagenPrincipalCargada.set(false);
           this.varianteControl.reset('');
           this.varianteSeleccionadaId.set(null);
           this.cantidad.set(1);
@@ -464,7 +466,12 @@ export class ProductosPage implements OnInit {
     if (images.length < 2) return;
 
     const nextIndex = (this.indiceImagenActual() + delta + images.length) % images.length;
+    this.imagenPrincipalCargada.set(false);
     this.imagenSeleccionada.set(images[nextIndex]);
+  }
+
+  protected marcarImagenPrincipalCargada(): void {
+    this.imagenPrincipalCargada.set(true);
   }
 
   protected cambiarCantidad(delta: number): void {

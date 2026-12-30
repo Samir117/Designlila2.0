@@ -25,15 +25,26 @@
     <app-migajas-de-pan [migajas]="migajas()" [origenSitio]="origenCanonico" />
     <div class="contenedor-imagen_principal">
       @if (imagenSeleccionada(); as imagen) {
+      @if (!imagenPrincipalCargada()) {
+      <app-skeleton
+        class="producto-imagen-skeleton"
+        shape="rectangle"
+        height="100%"
+        [label]="'Cargando imagen del producto'"
+      />
+      }
       <img
         [src]="optimizedImageUrl(imagen.ruta, 1280)"
         [srcset]="imageSrcset(imagen.ruta, imageWidths)"
         sizes="(max-width: 768px) 100vw, 50vw"
         class="producto-galeria__principal"
+        [class.producto-galeria__principal--cargando]="!imagenPrincipalCargada()"
         [alt]="imagen.texto_alternativo || producto.nombre"
         loading="eager"
         fetchpriority="high"
         decoding="async"
+        (load)="marcarImagenPrincipalCargada()"
+        (error)="marcarImagenPrincipalCargada()"
       />
       } @else {
       <p class="imagen-sin-contenido">Este producto no tiene imágenes.</p>

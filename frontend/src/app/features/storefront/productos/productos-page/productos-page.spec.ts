@@ -76,6 +76,12 @@ describe('ProductosPage', () => {
     const imagen = fixture.nativeElement.querySelector(
       '.producto-galeria__principal',
     ) as HTMLImageElement;
+    expect(fixture.nativeElement.querySelector('.producto-imagen-skeleton')).not.toBeNull();
+
+    imagen.dispatchEvent(new Event('load'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.producto-imagen-skeleton')).toBeNull();
+
     const next = fixture.nativeElement.querySelector(
       '[aria-label="Ver imagen siguiente"]',
     ) as HTMLButtonElement;
@@ -89,6 +95,7 @@ describe('ProductosPage', () => {
     next.click();
     fixture.detectChanges();
     expect(imagen.getAttribute('src')).toBe('/foto-2.jpg');
+    expect(fixture.nativeElement.querySelector('.producto-imagen-skeleton')).not.toBeNull();
     expect(
       fixture.nativeElement.querySelector('.producto-galeria__contador')?.textContent,
     ).toContain('2 / 3');
