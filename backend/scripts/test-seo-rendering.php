@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/src/Seo/SitemapService.php';
 require_once dirname(__DIR__) . '/src/Seo/SeoHtmlService.php';
+require_once dirname(__DIR__) . '/src/Seo/LegacyProductRedirects.php';
 
+use DesignLila\Seo\LegacyProductRedirects;
 use DesignLila\Seo\SeoHtmlService;
 use DesignLila\Seo\SitemapService;
 
@@ -60,6 +62,15 @@ $expect(
 $expect(
     str_contains($sitemap, '<loc>https://www.designlila.com/blog/articulo-nuevo/</loc>'),
     'Published articles must be included by the dynamic sitemap renderer.',
+);
+$expect(
+    LegacyProductRedirects::targetProductSlug('carpeta-prenatal-personalizada')
+        === 'carpeta-prenatal-personalizada-ositos',
+    'The legacy prenatal-folder URL must resolve to its current product slug.',
+);
+$expect(
+    LegacyProductRedirects::targetProductSlug('producto-sin-cambio') === 'producto-sin-cambio',
+    'Product slugs without an explicit legacy mapping must remain unchanged.',
 );
 
 echo "SEO rendering and dynamic sitemap checks passed." . PHP_EOL;

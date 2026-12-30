@@ -29,6 +29,7 @@ use DesignLila\Http\ApiRoutes;
 use DesignLila\Http\JsonResponse;
 use DesignLila\Http\Request;
 use DesignLila\Http\Router;
+use DesignLila\Seo\LegacyProductRedirects;
 use DesignLila\Seo\SeoHtmlService;
 use DesignLila\Seo\SitemapService;
 use DesignLila\Support\HttpException;
@@ -167,11 +168,12 @@ try {
         $serveApplication(SeoHtmlService::category($category));
     });
     $router->get('/product/{slug}', static function (array $params) use ($redirect, $serveNotFound): never {
-        if (!CatalogService::hasActiveProductSlug($params['slug'])) {
+        $targetSlug = LegacyProductRedirects::targetProductSlug($params['slug']);
+        if (!CatalogService::hasActiveProductSlug($targetSlug)) {
             $serveNotFound();
         }
 
-        $redirect('/productos/' . rawurlencode($params['slug']) . '/');
+        $redirect('/productos/' . rawurlencode($targetSlug) . '/');
     });
     $router->get('/product-category/{slug}', static function (array $params) use ($redirect, $serveNotFound): never {
         if (!CatalogService::hasActiveCategorySlug($params['slug'])) {
