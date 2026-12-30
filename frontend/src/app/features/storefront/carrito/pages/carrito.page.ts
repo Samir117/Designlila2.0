@@ -5,6 +5,7 @@ import { MigajasDePanComponent } from '../../../../shared/components/molecules/m
 import type { MigajaDePan } from '../../../../shared/modelos/migajas-de-pan.models';
 import { AppPageHeaderComponent } from '../../../../shared/components/organisms/app-page-header/app-page-header.component';
 import { MonedaPipe } from '../../../../shared/pipes/moneda.pipe';
+import { cloudinaryImageUrl } from '../../../../shared/utils/cloudinary-image-url';
 import { AppAlertService } from '../../../../shared/services/app-alert.service';
 import { SeoDocumentService } from '../../../../core/seo/seo-document.service';
 import type { LineaCarrito } from '../modelos/carrito.models';
@@ -31,6 +32,7 @@ export class CarritoPage implements OnInit {
   ];
 
   protected readonly carrito = inject(CarritoService);
+  protected readonly optimizedImageUrl = cloudinaryImageUrl;
   private readonly seoDocument = inject(SeoDocumentService);
   protected readonly productosFisicos = computed(() =>
     this.carrito.lineas().filter((linea) => linea.producto.tipoEntrega === 'fisico'),

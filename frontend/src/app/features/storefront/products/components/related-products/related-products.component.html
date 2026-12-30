@@ -42,7 +42,9 @@
             @if (producto.imagen) {
               <img
                 class="product-card__image"
-                [src]="producto.imagen"
+                [src]="optimizedImageUrl(producto.imagen, 640)"
+                [srcset]="imageSrcset(producto.imagen, imageWidths)"
+                sizes="(max-width: 760px) 80vw, 225px"
                 [alt]="producto.nombre"
                 loading="lazy"
                 decoding="async"

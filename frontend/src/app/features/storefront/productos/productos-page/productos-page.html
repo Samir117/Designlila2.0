@@ -1,20 +1,41 @@
+@if (cargando()) {
+<div class="storefront-container contenedor-padre producto-detalle-skeleton" aria-busy="true">
+  <div class="izq">
+    <app-skeleton
+      shape="rectangle"
+      height="clamp(18rem, 42vw, 36rem)"
+      [label]="'Cargando producto'"
+    />
+  </div>
+  <div class="der">
+    <app-skeleton width="8rem" height="1.5rem" />
+    <app-skeleton width="85%" height="2.5rem" />
+    <app-skeleton shape="rectangle" height="7rem" />
+    <app-skeleton width="8rem" height="2rem" />
+    <app-skeleton width="100%" height="3rem" />
+    <app-skeleton width="100%" height="3rem" />
+    <app-skeleton width="100%" height="3rem" />
+  </div>
+</div>
+} @else if (error()) {
+<p class="storefront-container" role="alert">{{ error() }}</p>
+} @else if (producto(); as producto) {
 <div class="storefront-container contenedor-padre">
-  @if(cargando()){
-  <p>cargando productoss</p>
-  }@else if(error()){
-  <p role="alert">{{error()}}</p>
-  } @else if (producto(); as producto) {
-
   <div class="izq">
     <app-migajas-de-pan [migajas]="migajas()" [origenSitio]="origenCanonico" />
     <div class="contenedor-imagen_principal">
-      @if(imagenSeleccionada(); as imagen){
+      @if (imagenSeleccionada(); as imagen) {
       <img
-        [src]="imagen.ruta"
+        [src]="optimizedImageUrl(imagen.ruta, 1280)"
+        [srcset]="imageSrcset(imagen.ruta, imageWidths)"
+        sizes="(max-width: 768px) 100vw, 50vw"
         class="producto-galeria__principal"
         [alt]="imagen.texto_alternativo || producto.nombre"
+        loading="eager"
+        fetchpriority="high"
+        decoding="async"
       />
-      }@else{
+      } @else {
       <p class="imagen-sin-contenido">Este producto no tiene imágenes.</p>
       } @if (mostrarAvisoImagen()) {
       <div class="pie-imagen">
@@ -98,7 +119,9 @@
         }
       </ul>
       @if (producto.modo_inventario === 'variantes') {
-      <p>Las unidades se cuentan por cada variante; no se suman entre tallas o colores distintos.</p>
+      <p>
+        Las unidades se cuentan por cada variante; no se suman entre tallas o colores distintos.
+      </p>
       }
     </section>
     } @if (producto.modo_inventario === 'variantes' && producto.variants.length > 0) {
@@ -173,8 +196,8 @@
       </div>
     </div>
   </div>
-  }
 </div>
+}
 <div class="productos-relacionaos storefront-container">
   <app-page-header title="Productos relacionados" />
   @if (producto(); as productoActual) {

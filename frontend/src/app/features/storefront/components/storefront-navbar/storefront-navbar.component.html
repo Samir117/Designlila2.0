@@ -102,7 +102,12 @@
                           (click)="cerrarBusqueda(); cerrarMenuConFoco()"
                         >
                           @if (producto.imagen) {
-                            <img [src]="producto.imagen" [alt]="" loading="lazy" decoding="async" />
+                            <img
+                              [src]="optimizedImageUrl(producto.imagen, 160)"
+                              [alt]=""
+                              loading="lazy"
+                              decoding="async"
+                            />
                           } @else {
                             <span
                               class="navbar-search__image-placeholder"

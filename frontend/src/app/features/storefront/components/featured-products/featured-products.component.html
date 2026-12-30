@@ -1,14 +1,11 @@
-<section
-  class="featured-products storefront-container"
-  aria-label="Productos destacados"
->
+<section class="featured-products storefront-container" aria-label="Productos destacados">
   @if (cargando()) {
     <div class="featured-products__grid" aria-busy="true">
       @for (placeholder of skeletonCards; track placeholder) {
         <article class="featured-product featured-product--skeleton">
           <app-skeleton
             shape="rectangle"
-            height="6.4rem"
+            height="12rem"
             [label]="placeholder === 1 ? 'Cargando productos destacados' : null"
           />
           <app-skeleton width="75%" />
@@ -23,12 +20,7 @@
   } @else if (errorApi()) {
     <div class="featured-products__error">
       <app-error-message [message]="errorApi()" />
-      <app-button
-        label="Reintentar"
-        size="small"
-        variant="outline"
-        (click)="cargarProductos()"
-      />
+      <app-button label="Reintentar" size="small" variant="outline" (click)="cargarProductos()" />
     </div>
   } @else if (productos().length === 0) {
     <p class="featured-products__empty" role="status">
@@ -49,7 +41,9 @@
                 @if (producto.imagen) {
                   <img
                     class="featured-product__image"
-                    [src]="producto.imagen"
+                    [src]="optimizedImageUrl(producto.imagen, 640)"
+                    [srcset]="imageSrcset(producto.imagen, imageWidths)"
+                    sizes="(max-width: 760px) 90vw, 25vw"
                     [alt]="producto.nombre"
                     loading="lazy"
                     decoding="async"

@@ -18,6 +18,7 @@ import { AppIconComponent } from '../../../../shared/components/atoms/app-icon/a
 import { ProductosPublicosService } from '../../products/services/productos-publicos.service';
 import type { ProductoCatalogoPublico } from '../../products/modelos/producto-publico.models';
 import { MonedaPipe } from '../../../../shared/pipes/moneda.pipe';
+import { cloudinaryImageUrl } from '../../../../shared/utils/cloudinary-image-url';
 import { catchError, debounceTime, distinctUntilChanged, of, switchMap, tap } from 'rxjs';
 @Component({
   selector: 'app-storefront-navbar',
@@ -41,6 +42,7 @@ export class StorefrontNavbarComponent {
   protected readonly carrito = inject(CarritoService);
   protected readonly searchControl = new FormControl('', { nonNullable: true });
   protected readonly resultadosBusqueda = signal<ProductoCatalogoPublico[]>([]);
+  protected readonly optimizedImageUrl = cloudinaryImageUrl;
   protected readonly buscando = signal(false);
   protected readonly errorBusqueda = signal(false);
   protected readonly terminoBusqueda = signal('');

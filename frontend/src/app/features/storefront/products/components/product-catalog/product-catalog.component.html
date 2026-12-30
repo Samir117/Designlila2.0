@@ -2,7 +2,13 @@
   <div class="product-catalog__toolbar">
     <div class="product-catalog__summary" aria-live="polite">
       @if (cargando() && total() === 0) {
-        <p class="product-catalog__count">Cargando productos...</p>
+        <app-skeleton width="7rem" height="0.9rem" aria-hidden="true" />
+        <app-skeleton
+          class="product-catalog__availability"
+          width="11rem"
+          height="0.7rem"
+          aria-hidden="true"
+        />
       } @else {
         <p class="product-catalog__count">{{ total() }} productos</p>
         @if (categoryName(); as category) {
@@ -31,12 +37,12 @@
   </div>
 
   @if (cargando()) {
-    <ul class="product-catalog__grid" aria-busy="true">
+    <ul class="product-catalog__grid" aria-busy="true" aria-label="Cargando productos">
       @for (placeholder of skeletonCards; track placeholder) {
         <li class="product-catalog__item product-catalog__item--skeleton">
           <app-skeleton
             shape="rectangle"
-            height="11rem"
+            height="298px"
             [label]="placeholder === 1 ? 'Cargando productos' : null"
           />
           <app-skeleton width="72%" />
@@ -55,7 +61,7 @@
       No hay productos disponibles en la tienda todavía.
     </p>
   } @else {
-    <ul class="product-catalog__grid">
+    <ul class="product-catalog__grid" [attr.aria-busy]="cargandoMas() ? 'true' : 'false'">
       @for (producto of productos(); track producto.id) {
         <li class="product-catalog__item">
           <article class="product-card">
@@ -69,7 +75,9 @@
                 @if (producto.imagen) {
                   <img
                     class="product-card__image"
-                    [src]="producto.imagen"
+                    [src]="optimizedImageUrl(producto.imagen, 640)"
+                    [srcset]="imageSrcset(producto.imagen, imageWidths)"
+                    sizes="225px"
                     [alt]="producto.nombre"
                     loading="lazy"
                     decoding="async"
@@ -122,6 +130,16 @@
           </article>
         </li>
       }
+      @if (cargandoMas()) {
+        @for (placeholder of skeletonCards; track placeholder) {
+          <li class="product-catalog__item product-catalog__item--skeleton">
+            <app-skeleton shape="rectangle" height="298px" />
+            <app-skeleton width="72%" />
+            <app-skeleton width="45%" />
+            <app-skeleton shape="rectangle" height="2.5rem" />
+          </li>
+        }
+      }
     </ul>
 
     @if (errorApi()) {
@@ -136,13 +154,12 @@
       </div>
     }
 
-    @if (hayMasProductos() && !errorApi()) {
+    @if (hayMasProductos() && !errorApi() && !cargandoMas()) {
       <div class="product-catalog__load-more">
         <app-button
-          [label]="cargandoMas() ? 'Cargando...' : 'Ver más'"
+          label="Ver más"
           size="medium"
           variant="outline"
-          [disabled]="cargandoMas()"
           (click)="cargarMasProductos()"
         />
       </div>

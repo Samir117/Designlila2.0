@@ -55,7 +55,12 @@
         ) {
           <li>
             @if (linea.producto.imagen) {
-              <img [src]="linea.producto.imagen" [alt]="linea.producto.nombre" />
+              <img
+                [src]="optimizedImageUrl(linea.producto.imagen, 160)"
+                [alt]="linea.producto.nombre"
+                loading="lazy"
+                decoding="async"
+              />
             } @else {
               <span class="sin-imagen"></span>
             }

@@ -1,7 +1,4 @@
-<section
-  class="storefront-product-gallery storefront-container"
-  aria-label="Galería de productos"
->
+<section class="storefront-product-gallery storefront-container" aria-label="Galería de productos">
   @if (cargando()) {
     <ul class="storefront-product-gallery__grid" aria-busy="true">
       @for (placeholder of skeletonCards; track placeholder) {
@@ -20,12 +17,7 @@
   } @else if (errorApi()) {
     <div class="storefront-product-gallery__error">
       <app-error-message [message]="errorApi()" />
-      <app-button
-        label="Reintentar"
-        size="small"
-        variant="outline"
-        (click)="cargarProductos()"
-      />
+      <app-button label="Reintentar" size="small" variant="outline" (click)="cargarProductos()" />
     </div>
   } @else if (productos().length === 0) {
     <p class="storefront-product-gallery__empty" role="status">
@@ -43,7 +35,9 @@
             >
               <img
                 class="storefront-product-gallery__image"
-                [src]="producto.imagen"
+                [src]="optimizedImageUrl(producto.imagen, 640)"
+                [srcset]="imageSrcset(producto.imagen, imageWidths)"
+                sizes="(max-width: 760px) 90vw, 25vw"
                 alt=""
                 loading="lazy"
                 decoding="async"

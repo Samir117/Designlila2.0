@@ -20,6 +20,10 @@ import { AppButtonComponent } from '../../../../../shared/components/atoms/app-b
 import { AppSkeletonComponent } from '../../../../../shared/components/atoms/app-skeleton/app-skeleton.component';
 import { AppErrorMessageComponent } from '../../../../../shared/components/molecules/app-error-message/app-error-message.component';
 import { MonedaPipe } from '../../../../../shared/pipes/moneda.pipe';
+import {
+  cloudinaryImageSrcset,
+  cloudinaryImageUrl,
+} from '../../../../../shared/utils/cloudinary-image-url';
 import type { ProductoCatalogoPublico } from '../../modelos/producto-publico.models';
 import { ProductosRelacionadosService } from '../../services/productos-relacionados.service';
 
@@ -44,6 +48,9 @@ export class RelatedProductsComponent implements OnChanges {
   protected readonly cargando = signal(true);
   protected readonly errorApi = signal<string | null>(null);
   protected readonly skeletonCards = [1, 2, 3, 4];
+  protected readonly imageWidths = [320, 480, 640];
+  protected readonly optimizedImageUrl = cloudinaryImageUrl;
+  protected readonly imageSrcset = cloudinaryImageSrcset;
 
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);

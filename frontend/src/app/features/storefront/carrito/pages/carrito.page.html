@@ -29,7 +29,7 @@
             @if (linea.producto.imagen) {
             <img
               class="carrito-item__imagen"
-              [src]="linea.producto.imagen"
+              [src]="optimizedImageUrl(linea.producto.imagen, 240)"
               [alt]="linea.producto.nombre"
               loading="lazy"
             />
@@ -42,8 +42,8 @@
               </a>
               <p class="carrito-item__detalle">{{ descripcionLinea(linea) }}</p>
               <p class="carrito-item__precio">
-                @if (linea.descuentoPorcentaje || linea.precioPorCantidadAplicado) {
-                @if (linea.mostrarPrecioBase) {
+                @if (linea.descuentoPorcentaje || linea.precioPorCantidadAplicado) { @if
+                (linea.mostrarPrecioBase) {
                 <del>{{ linea.precioUnitario | moneda }}</del>
                 }
                 <strong>{{ linea.precioUnitarioFinal | moneda }}</strong>
@@ -114,7 +114,7 @@
             @if (linea.producto.imagen) {
             <img
               class="carrito-item__imagen"
-              [src]="linea.producto.imagen"
+              [src]="optimizedImageUrl(linea.producto.imagen, 240)"
               [alt]="linea.producto.nombre"
               loading="lazy"
             />
@@ -127,8 +127,8 @@
               </a>
               <p class="carrito-item__detalle">{{ descripcionLinea(linea) }}</p>
               <p class="carrito-item__precio">
-                @if (linea.descuentoPorcentaje || linea.precioPorCantidadAplicado) {
-                @if (linea.mostrarPrecioBase) {
+                @if (linea.descuentoPorcentaje || linea.precioPorCantidadAplicado) { @if
+                (linea.mostrarPrecioBase) {
                 <del>{{ linea.precioUnitario | moneda }}</del>
                 }
                 <strong>{{ linea.precioUnitarioFinal | moneda }}</strong>

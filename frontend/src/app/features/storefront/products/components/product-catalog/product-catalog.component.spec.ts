@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { MensajeErrorService } from '../../../../../core/api/mensaje-error.service';
 import type {
   ProductoCatalogoPublico,
@@ -76,6 +76,21 @@ describe('ProductCatalogComponent', () => {
     expect(element.querySelector('.product-catalog__load-more button')?.textContent).toContain(
       'Ver más',
     );
+  });
+
+  it('muestra tarjetas skeleton sin un mensaje visible mientras carga el catálogo', () => {
+    productosPublicos.listarCatalogo.mockReturnValueOnce(
+      new Subject<ProductosPublicosPaginados<ProductoCatalogoPublico>>(),
+    );
+    fixture = TestBed.createComponent(ProductCatalogComponent);
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelectorAll('.product-catalog__item--skeleton')).toHaveLength(8);
+    expect(element.querySelector('.product-catalog__summary app-skeleton')).not.toBeNull();
+    expect(element.querySelector('.product-catalog__summary p')).toBeNull();
+    expect(element.querySelector('.product-catalog__grid[aria-busy="true"]')).not.toBeNull();
   });
 
   it('abre el producto al presionar su imagen', () => {

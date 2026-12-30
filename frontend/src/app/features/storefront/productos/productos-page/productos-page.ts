@@ -54,6 +54,11 @@ import { RelatedProductsComponent } from '../../products/components/related-prod
 import { MigajasDePanComponent } from '../../../../shared/components/molecules/migajas-de-pan/migajas-de-pan.component';
 import type { MigajaDePan } from '../../../../shared/modelos/migajas-de-pan.models';
 import { TextoFormatoComponent } from '../../../../shared/components/molecules/texto-formato/texto-formato';
+import { AppSkeletonComponent } from '../../../../shared/components/atoms/app-skeleton/app-skeleton.component';
+import {
+  cloudinaryImageSrcset,
+  cloudinaryImageUrl,
+} from '../../../../shared/utils/cloudinary-image-url';
 @Component({
   selector: 'app-productos-page',
   templateUrl: './productos-page.html',
@@ -64,6 +69,7 @@ import { TextoFormatoComponent } from '../../../../shared/components/molecules/t
     MonedaPipe,
     AppBadgeComponent,
     AppSelectComponent,
+    AppSkeletonComponent,
     ReactiveFormsModule,
     RelatedProductsComponent,
     MigajasDePanComponent,
@@ -126,6 +132,9 @@ export class ProductosPage implements OnInit {
     ];
   });
   protected readonly origenCanonico = CANONICAL_SITE_ORIGIN;
+  protected readonly imageWidths = [640, 960, 1280];
+  protected readonly optimizedImageUrl = cloudinaryImageUrl;
+  protected readonly imageSrcset = cloudinaryImageSrcset;
   protected readonly imagenSeleccionada = signal<ImagenProductoPublico | null>(null);
   protected readonly indiceImagenActual = computed(() => {
     const selectedImageId = this.imagenSeleccionada()?.id;

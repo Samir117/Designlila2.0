@@ -39,6 +39,16 @@ describe('ProductosPage', () => {
     expect(component).toBeTruthy();
   });
 
+  it('muestra el skeleton del detalle mientras carga el producto', () => {
+    const loadingFixture = TestBed.createComponent(ProductosPage);
+    loadingFixture.detectChanges();
+
+    const element = loadingFixture.nativeElement as HTMLElement;
+
+    expect(element.querySelector('.producto-detalle-skeleton[aria-busy="true"]')).not.toBeNull();
+    expect(element.querySelector('.producto-detalle-skeleton p')).toBeNull();
+  });
+
   it('muestra las unidades que quedan y las actualiza al cambiar la cantidad', () => {
     expect(fixture.nativeElement.textContent).toContain('Imagenes de referencia');
 
@@ -168,9 +178,7 @@ describe('ProductosPage', () => {
     parametrosRuta.next(convertToParamMap({ slug: 'producto-con-variantes' }));
     fixture.detectChanges();
 
-    const sizeSelect = fixture.nativeElement.querySelector(
-      '#product-attr-0',
-    ) as HTMLSelectElement;
+    const sizeSelect = fixture.nativeElement.querySelector('#product-attr-0') as HTMLSelectElement;
     const sizeOption = fixture.nativeElement.querySelector(
       '#product-attr-0 option[value="M"]',
     ) as HTMLOptionElement;

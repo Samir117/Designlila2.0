@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { MonedaPipe } from '../../../../../shared/pipes/moneda.pipe';
+import { cloudinaryImageUrl } from '../../../../../shared/utils/cloudinary-image-url';
 import type { LineaCarrito } from '../../modelos/carrito.models';
 import { CarritoService } from '../../services/carrito.service';
 
@@ -14,6 +15,7 @@ import { CarritoService } from '../../services/carrito.service';
 })
 export class CarritoFlotanteComponent {
   protected readonly carrito = inject(CarritoService);
+  protected readonly optimizedImageUrl = cloudinaryImageUrl;
   private readonly router = inject(Router);
   private readonly panel = viewChild.required<ElementRef<HTMLDialogElement>>('panel');
 
